@@ -85,6 +85,9 @@ Public Class ServicioPlazos
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Confirmar plazo - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo confirmar el plazo"))
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
         Catch ex As Exception
             RegistroErrores.Escribir("Confirmar plazo", ex)
             Return Respuesta.Fallo("No se pudo confirmar el plazo. Verifique los datos y la conexión con la base de datos.")
@@ -98,6 +101,9 @@ Public Class ServicioPlazos
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Actualizar plazos vencidos - conflicto transitorio de base de datos", ex)
             ' Este método conserva el contrato numérico: -1 indica fallo de infraestructura.
+            Return -1
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return -1
         Catch ex As Exception
             RegistroErrores.Escribir("Actualizar plazos vencidos", ex)
@@ -118,6 +124,9 @@ Public Class ServicioPlazos
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Marcar actuación cumplida - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo marcar la actuación como cumplida"))
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
         Catch ex As Exception
             RegistroErrores.Escribir("Marcar actuación cumplida", ex)
             Return Respuesta.Fallo("No se pudo actualizar la actuación. Verifique la conexión y vuelva a intentarlo.")
