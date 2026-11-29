@@ -63,6 +63,9 @@ Public Class ServicioCasos
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As InvalidOperationException
             Return Respuesta.Fallo(ex.Message)
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Casos - guardar - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar el caso"))
         Catch ex As Exception
             RegistroErrores.Escribir("Casos - guardar", ex)
             Return Respuesta.Fallo("No se pudo guardar el caso. Verifique los datos y la conexión.")
