@@ -225,6 +225,15 @@ Public Class CasoRepositorio
         actuacion.Observaciones = If(actuacion.Observaciones, "").Trim()
         Return EnTransaccion(
             Function(conexion As MySqlConnection, transaccion As MySqlTransaction) As Integer
+                If actuacion.ID = 0 Then
+                    ' La clave identifica el intento lógico, no los datos de negocio.
+                    ' Consultarla antes de validar el estado actual permite reconocer
+                    ' una inserción ya confirmada aunque el expediente haya cambiado después.
+                    Dim idReconciliado As Integer = BuscarActuacionPorClaveEnTransaccion(
+                        conexion, transaccion, actuacion)
+                    If idReconciliado > 0 Then Return idReconciliado
+                End If
+
                 ' Bloquear el expediente antes de registrar o modificar actuaciones.
                 ' Así se evita confirmar plazos sobre expedientes cerrados/archivados,
                 ' incluso si otro usuario cambia el estado simultáneamente.
@@ -237,8 +246,8 @@ Public Class CasoRepositorio
                 If actuacion.ID = 0 Then
                     Dim nuevoId As Integer = InsertarYObtenerId(conexion, transaccion,
                         "INSERT INTO Actuaciones_Procesales (ID_Caso, ID_Tipo_Actuacion, Fecha_Notificacion, " &
-                        "Plazo_Legal_Dias, Fecha_Vencimiento_Calculada, Estado, Fecha_Confirmacion, Usuario_Confirma, Observaciones) " &
-                        "VALUES (@caso, @tipo, @notificacion, @plazo, @vencimiento, 'Pendiente', NOW(), @usuario, @observaciones)",
+                        "Plazo_Legal_Dias, Fecha_Vencimiento_Calculada, Estado, Fecha_Confirmacion, Usuario_Confirma, Observaciones, Clave_Idempotencia) " &
+                        "VALUES (@caso, @tipo, @notificacion, @plazo, @vencimiento, 'Pendiente', NOW(), @usuario, @observaciones, @clave)",
                         Sub(comando As MySqlCommand)
                             AgregarParametrosActuacion(comando, actuacion)
                         End Sub)
@@ -323,6 +332,65 @@ Public Class CasoRepositorio
                     actuacion.ID, detalleAuditoria)
                 Return actuacion.ID
             End Function)
+    End Function
+
+    ''' <summary>
+    ''' Reconciliación por UUID: solo devuelve el ID si el contenido y el usuario
+    ''' coinciden exactamente. Una clave reutilizada con datos distintos es conflicto.
+    ''' </summary>
+    Public Function ReconciliarActuacion(actuacion As ActuacionProcesal) As Integer
+        If Not Permisos.TieneAcceso("casos.confirmar_plazo") Then Throw New UnauthorizedAccessException("No tiene permiso para consultar actuaciones.")
+        If actuacion Is Nothing OrElse String.IsNullOrWhiteSpace(actuacion.ClaveIdempotencia) Then Return 0
+        Dim tabla As DataTable = Consultar(
+            "SELECT ID, ID_Caso, ID_Tipo_Actuacion, Fecha_Notificacion, Plazo_Legal_Dias, " &
+            "Fecha_Vencimiento_Calculada, Observaciones, Usuario_Confirma " &
+            "FROM Actuaciones_Procesales WHERE Clave_Idempotencia = @clave",
+            Sub(comando As MySqlCommand)
+                Parametro(comando, "@clave", actuacion.ClaveIdempotencia)
+            End Sub)
+        If tabla.Rows.Count = 0 Then Return 0
+        If tabla.Rows.Count <> 1 Then Throw New InvalidOperationException("La clave de idempotencia está duplicada. Requiere revisión administrativa.")
+        Dim fila As DataRow = tabla.Rows(0)
+        Dim coincide As Boolean =
+            Convert.ToInt32(fila("ID_Caso")) = actuacion.IDCaso AndAlso
+            Convert.ToInt32(fila("ID_Tipo_Actuacion")) = actuacion.IDTipoActuacion AndAlso
+            Convert.ToDateTime(fila("Fecha_Notificacion")).Date = actuacion.FechaNotificacion.Date AndAlso
+            Convert.ToInt32(fila("Plazo_Legal_Dias")) = actuacion.PlazoLegalDias AndAlso
+            Not Convert.IsDBNull(fila("Fecha_Vencimiento_Calculada")) AndAlso
+            Convert.ToDateTime(fila("Fecha_Vencimiento_Calculada")).Date = actuacion.FechaVencimiento.Value.Date AndAlso
+            String.Equals(Convert.ToString(fila("Observaciones")), If(actuacion.Observaciones, "").Trim(), StringComparison.Ordinal) AndAlso
+            String.Equals(Convert.ToString(fila("Usuario_Confirma")), Sesion.NombreUsuario, StringComparison.Ordinal)
+        If Not coincide Then Throw New InvalidOperationException("La clave de confirmación ya está asociada a otra actuación o a datos distintos. No repita la operación; revise el historial.")
+        Return Convert.ToInt32(fila("ID"))
+    End Function
+
+    Private Function BuscarActuacionPorClaveEnTransaccion(conexion As MySqlConnection,
+                                                           transaccion As MySqlTransaction,
+                                                           actuacion As ActuacionProcesal) As Integer
+        If String.IsNullOrWhiteSpace(actuacion.ClaveIdempotencia) Then
+            Throw New ArgumentException("La clave de idempotencia de la actuación es obligatoria.", NameOf(actuacion))
+        End If
+        Using comando As New MySqlCommand(
+            "SELECT ID, ID_Caso, ID_Tipo_Actuacion, Fecha_Notificacion, Plazo_Legal_Dias, " &
+            "Fecha_Vencimiento_Calculada, Observaciones, Usuario_Confirma " &
+            "FROM Actuaciones_Procesales WHERE Clave_Idempotencia = @clave FOR UPDATE",
+            conexion, transaccion)
+            Parametro(comando, "@clave", actuacion.ClaveIdempotencia)
+            Using lector As MySqlDataReader = comando.ExecuteReader()
+                If Not lector.Read() Then Return 0
+                Dim coincide As Boolean =
+                    Convert.ToInt32(lector("ID_Caso")) = actuacion.IDCaso AndAlso
+                    Convert.ToInt32(lector("ID_Tipo_Actuacion")) = actuacion.IDTipoActuacion AndAlso
+                    Convert.ToDateTime(lector("Fecha_Notificacion")).Date = actuacion.FechaNotificacion.Date AndAlso
+                    Convert.ToInt32(lector("Plazo_Legal_Dias")) = actuacion.PlazoLegalDias AndAlso
+                    Not Convert.IsDBNull(lector("Fecha_Vencimiento_Calculada")) AndAlso
+                    Convert.ToDateTime(lector("Fecha_Vencimiento_Calculada")).Date = actuacion.FechaVencimiento.Value.Date AndAlso
+                    String.Equals(Convert.ToString(lector("Observaciones")), If(actuacion.Observaciones, "").Trim(), StringComparison.Ordinal) AndAlso
+                    String.Equals(Convert.ToString(lector("Usuario_Confirma")), Sesion.NombreUsuario, StringComparison.Ordinal)
+                If Not coincide Then Throw New InvalidOperationException("La clave de confirmación ya está asociada a otra actuación o a datos distintos. No repita la operación; revise el historial.")
+                Return Convert.ToInt32(lector("ID"))
+            End Using
+        End Using
     End Function
 
     Public Function MarcarVencidas() As Integer
@@ -614,6 +682,7 @@ Public Class CasoRepositorio
         Parametro(comando, "@vencimiento", If(actuacion.FechaVencimiento.HasValue, CObj(actuacion.FechaVencimiento.Value), DBNull.Value))
         Parametro(comando, "@usuario", Sesion.NombreUsuario)
         Parametro(comando, "@observaciones", actuacion.Observaciones)
+        Parametro(comando, "@clave", If(String.IsNullOrWhiteSpace(actuacion.ClaveIdempotencia), CObj(DBNull.Value), CObj(actuacion.ClaveIdempotencia)))
     End Sub
 
 End Class
