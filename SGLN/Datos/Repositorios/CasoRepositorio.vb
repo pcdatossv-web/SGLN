@@ -65,6 +65,36 @@ Public Class CasoRepositorio
         Return EnTransaccion(
             Function(conexion As MySqlConnection, transaccion As MySqlTransaction) As Integer
                 ValidarClienteActivo(conexion, transaccion, caso.IDCliente)
+
+                ' El número de expediente y el juzgado forman la identidad de negocio.
+                ' <=> compara también NULL: evita que un reintento tras un COMMIT cuya
+                ' respuesta se perdió cree un segundo expediente sin juzgado asignado.
+                Using consultarExistente As New MySqlCommand(
+                    "SELECT ID, ID_Cliente, Materia, Descripcion, Estado, Fecha_Apertura, Responsable " &
+                    "FROM Casos WHERE Numero_Expediente = @expediente AND ID_Juzgado <=> @juzgado " &
+                    "FOR UPDATE",
+                    conexion, transaccion)
+                    Parametro(consultarExistente, "@expediente", caso.NumeroExpediente)
+                    Parametro(consultarExistente, "@juzgado",
+                        If(caso.IDJuzgado.HasValue, CObj(caso.IDJuzgado.Value), DBNull.Value))
+                    Using lector As MySqlDataReader = consultarExistente.ExecuteReader()
+                        If lector.Read() Then
+                            Dim mismoRegistro As Boolean =
+                                Convert.ToInt32(lector("ID_Cliente")) = caso.IDCliente AndAlso
+                                String.Equals(Convert.ToString(lector("Materia")), caso.Materia, StringComparison.Ordinal) AndAlso
+                                String.Equals(If(lector.IsDBNull(lector.GetOrdinal("Descripcion")), "", Convert.ToString(lector("Descripcion"))),
+                                              If(caso.Descripcion, ""), StringComparison.Ordinal) AndAlso
+                                String.Equals(Convert.ToString(lector("Estado")), caso.Estado, StringComparison.Ordinal) AndAlso
+                                Convert.ToDateTime(lector("Fecha_Apertura")).Date = caso.FechaApertura.Date AndAlso
+                                String.Equals(If(lector.IsDBNull(lector.GetOrdinal("Responsable")), "", Convert.ToString(lector("Responsable"))),
+                                              If(caso.Responsable, ""), StringComparison.Ordinal)
+                            If mismoRegistro Then Return Convert.ToInt32(lector("ID"))
+                            Throw New InvalidOperationException(
+                                "Ya existe un expediente con ese número y juzgado, pero sus datos son distintos. Verifique el registro antes de continuar.")
+                        End If
+                    End Using
+                End Using
+
                 Dim nuevoId As Integer = InsertarYObtenerId(conexion, transaccion,
                     "INSERT INTO Casos (ID_Cliente, Numero_Expediente, Materia, ID_Juzgado, Descripcion, Estado, Fecha_Apertura, Responsable) " &
                     "VALUES (@cliente, @expediente, @materia, @juzgado, @descripcion, @estado, @apertura, @responsable)",
