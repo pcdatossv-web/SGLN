@@ -504,7 +504,7 @@ Public Class CumplimientoRepositorio
 
     Private Sub ValidarSolicitudNueva(solicitud As SolicitudArco)
         If solicitud.IDCliente <= 0 Then Throw New ArgumentException("Seleccione un cliente válido.", NameOf(solicitud))
-        If Array.IndexOf(New String() {"Acceso", "Rectificación", "Cancelación", "Oposición"},
+        If Array.IndexOf(New String() {"Acceso", "Rectificación", "Cancelación", "Oposición", "Portabilidad", "Olvido"},
                            If(solicitud.TipoDerecho, "")) < 0 Then
             Throw New ArgumentException("El tipo de derecho ARCO no es válido.", NameOf(solicitud))
         End If
