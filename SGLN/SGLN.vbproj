@@ -97,6 +97,7 @@
     <Compile Include="Servicios\Permisos.vb" />
     <Compile Include="Servicios\SeguridadClave.vb" />
     <Compile Include="Servicios\RegistroErrores.vb" />
+    <Compile Include="Servicios\ManejoErroresMySql.vb" />
     <Compile Include="Servicios\ValidadorIdentidad.vb" />
     <Compile Include="Servicios\CalculadoraDiasHabiles.vb" />
     <Compile Include="Servicios\ServicioAlertas.vb" />
