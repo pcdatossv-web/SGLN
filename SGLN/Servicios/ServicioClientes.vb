@@ -47,10 +47,10 @@ Public Class ServicioClientes
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Clientes - guardar - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar el cliente"))
-        Catch ex As Exception
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
             RegistroErrores.Escribir("Clientes - guardar", ex)
             Return Respuesta.Fallo("No se pudo guardar el cliente y su perfil. Verifique los datos y la conexión con la base de datos.")
         End Try
@@ -69,10 +69,10 @@ Public Class ServicioClientes
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Clientes - desactivar - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo desactivar el cliente"))
-        Catch ex As Exception
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
             RegistroErrores.Escribir("Clientes - desactivar", ex)
             Return Respuesta.Fallo("No se pudo desactivar el cliente. Verifique la conexión con la base de datos.")
         End Try
