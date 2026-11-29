@@ -55,6 +55,9 @@ Public Class FrmUsuarios
         End If
 
         If Not Permisos.Puede("config.usuarios") Then
+            MessageBox.Show(
+                "Su rol ya no tiene permiso para administrar usuarios. El formulario se cerrará.",
+                "Acceso actualizado", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Close()
             Return
         End If
