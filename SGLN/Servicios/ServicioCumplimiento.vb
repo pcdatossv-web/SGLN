@@ -1,5 +1,6 @@
 Imports System
 Imports System.Data
+Imports MySql.Data.MySqlClient
 
 ''' <summary>
 ''' Reglas de negocio de cumplimiento LDA/FT y derechos ARCO.
@@ -122,6 +123,9 @@ Public Class ServicioCumplimiento
             End If
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Cumplimiento - guardar operación - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la operación"))
         Catch ex As Exception
             RegistroErrores.Escribir("Cumplimiento - guardar operación", ex)
             Return Respuesta.Fallo("No se pudo guardar la operación. Verifique los datos y la conexión con la base de datos.")
@@ -185,6 +189,9 @@ Public Class ServicioCumplimiento
             End If
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Cumplimiento - marcar operación reportada - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo marcar la operación como reportada"))
         Catch ex As Exception
             RegistroErrores.Escribir("Cumplimiento - marcar operación reportada", ex)
             Return Respuesta.Fallo("No se pudo registrar el reporte. Verifique la conexión.")
@@ -215,6 +222,9 @@ Public Class ServicioCumplimiento
             If _repositorio.Descartar(id) = 0 Then Return Respuesta.Fallo("La operación cambió de estado. Actualice la lista.")
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Cumplimiento - descartar operación - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo descartar la operación"))
         Catch ex As Exception
             RegistroErrores.Escribir("Cumplimiento - descartar operación", ex)
             Return Respuesta.Fallo("No se pudo descartar la operación. Verifique la conexión.")
@@ -341,6 +351,9 @@ Public Class ServicioCumplimiento
             End If
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Cumplimiento - guardar solicitud ARCO - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la solicitud ARCO"))
         Catch ex As Exception
             RegistroErrores.Escribir("Cumplimiento - guardar solicitud ARCO", ex)
             Return Respuesta.Fallo("No se pudo guardar la solicitud. Verifique los datos y la conexión con la base de datos.")
@@ -390,6 +403,9 @@ Public Class ServicioCumplimiento
             End If
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Cumplimiento - responder solicitud ARCO - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo registrar la respuesta ARCO"))
         Catch ex As Exception
             RegistroErrores.Escribir("Cumplimiento - responder solicitud ARCO", ex)
             Return Respuesta.Fallo("No se pudo registrar la respuesta. Verifique la conexión.")
