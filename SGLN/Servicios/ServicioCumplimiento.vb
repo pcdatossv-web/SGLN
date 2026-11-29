@@ -68,6 +68,9 @@ Public Class ServicioCumplimiento
             Catch ex As UnauthorizedAccessException
                 Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
             Catch ex As Exception
+            Catch ex As ResultadoTransaccionInciertoException
+                RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+                Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
                 RegistroErrores.Escribir("Cumplimiento - consultar operación para edición", ex)
                 Return Respuesta.Fallo("No se pudo consultar la operación. Verifique la conexión.")
             End Try
@@ -108,6 +111,9 @@ Public Class ServicioCumplimiento
             Catch ex As UnauthorizedAccessException
                 Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
             Catch ex As Exception
+            Catch ex As ResultadoTransaccionInciertoException
+                RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+                Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
                 RegistroErrores.Escribir("Cumplimiento - calcular plazos LDA/FT", ex)
                 Return Respuesta.Fallo("No se pudieron calcular los plazos de cumplimiento. Verifique la configuración de feriados y días hábiles.")
             End Try
@@ -127,6 +133,9 @@ Public Class ServicioCumplimiento
             RegistroErrores.Escribir("Cumplimiento - guardar operación - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la operación"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Cumplimiento - guardar operación", ex)
             Return Respuesta.Fallo("No se pudo guardar la operación. Verifique los datos y la conexión con la base de datos.")
         End Try
@@ -162,6 +171,9 @@ Public Class ServicioCumplimiento
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Cumplimiento - consultar operación para reporte", ex)
             Return Respuesta.Fallo("No se pudo consultar la operación. Verifique la conexión.")
         End Try
@@ -193,6 +205,9 @@ Public Class ServicioCumplimiento
             RegistroErrores.Escribir("Cumplimiento - marcar operación reportada - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo marcar la operación como reportada"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Cumplimiento - marcar operación reportada", ex)
             Return Respuesta.Fallo("No se pudo registrar el reporte. Verifique la conexión.")
         End Try
@@ -209,6 +224,9 @@ Public Class ServicioCumplimiento
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Cumplimiento - consultar operación para descarte", ex)
             Return Respuesta.Fallo("No se pudo consultar la operación. Verifique la conexión.")
         End Try
@@ -226,6 +244,9 @@ Public Class ServicioCumplimiento
             RegistroErrores.Escribir("Cumplimiento - descartar operación - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo descartar la operación"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Cumplimiento - descartar operación", ex)
             Return Respuesta.Fallo("No se pudo descartar la operación. Verifique la conexión.")
         End Try
@@ -277,6 +298,9 @@ Public Class ServicioCumplimiento
             Catch ex As UnauthorizedAccessException
                 Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
             Catch ex As Exception
+            Catch ex As ResultadoTransaccionInciertoException
+                RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+                Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
                 RegistroErrores.Escribir("Cumplimiento - consultar solicitud ARCO para edición", ex)
                 Return Respuesta.Fallo("No se pudo consultar la solicitud. Verifique la conexión.")
             End Try
@@ -320,6 +344,9 @@ Public Class ServicioCumplimiento
             Catch ex As UnauthorizedAccessException
                 Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
             Catch ex As Exception
+            Catch ex As ResultadoTransaccionInciertoException
+                RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+                Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
                 RegistroErrores.Escribir("Cumplimiento - calcular plazo inicial ARCO", ex)
                 Return Respuesta.Fallo("No se pudo calcular el vencimiento ARCO. Verifique la configuración de días hábiles y feriados.")
             End Try
@@ -333,6 +360,9 @@ Public Class ServicioCumplimiento
                 Catch ex As UnauthorizedAccessException
                     Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
                 Catch ex As Exception
+                Catch ex As ResultadoTransaccionInciertoException
+                    RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+                    Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
                     RegistroErrores.Escribir("Cumplimiento - calcular prórroga ARCO", ex)
                     Return Respuesta.Fallo("No se pudo calcular la prórroga ARCO. Verifique la configuración de días hábiles y feriados.")
                 End Try
@@ -355,6 +385,9 @@ Public Class ServicioCumplimiento
             RegistroErrores.Escribir("Cumplimiento - guardar solicitud ARCO - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la solicitud ARCO"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Cumplimiento - guardar solicitud ARCO", ex)
             Return Respuesta.Fallo("No se pudo guardar la solicitud. Verifique los datos y la conexión con la base de datos.")
         End Try
@@ -378,6 +411,9 @@ Public Class ServicioCumplimiento
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Cumplimiento - consultar solicitud ARCO para respuesta", ex)
             Return Respuesta.Fallo("No se pudo consultar la solicitud. Verifique la conexión.")
         End Try
@@ -407,6 +443,9 @@ Public Class ServicioCumplimiento
             RegistroErrores.Escribir("Cumplimiento - responder solicitud ARCO - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo registrar la respuesta ARCO"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Cumplimiento - responder solicitud ARCO", ex)
             Return Respuesta.Fallo("No se pudo registrar la respuesta. Verifique la conexión.")
         End Try
