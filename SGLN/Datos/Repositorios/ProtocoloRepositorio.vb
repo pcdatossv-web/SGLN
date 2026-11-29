@@ -610,6 +610,8 @@ Public Class ProtocoloRepositorio
                            "Escritura " & instrumento.NumeroEscritura,
                            detalleAuditoria))
                     ConfirmarTransaccion(transaccion)
+                Catch ex As ResultadoTransaccionInciertoException
+                    Throw
                 Catch
                     Try
                         transaccion.Rollback()
