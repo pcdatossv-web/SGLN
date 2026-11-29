@@ -512,7 +512,7 @@ Public Class FrmCumplimiento
             txtObservacionesOp.Text = If(p.Observaciones, "")
             _cargando = False
             _claveOperacionPendiente = p.Clave
-            _operacionIntentoIncierto = False
+            _operacionIntentoIncierto = True
             _estadoOperacion = "Registrada"
             _operacionReportada = False
             EvaluarUmbral()
@@ -573,7 +573,7 @@ Public Class FrmCumplimiento
             txtDetalleArco.Text = If(p.Detalle, "")
             _cargando = False
             _claveSolicitudPendiente = p.Clave
-            _solicitudIntentoIncierto = False
+            _solicitudIntentoIncierto = True
             _solicitudRespondida = False
             ActualizarFechasArco()
             ActualizarAccionesSolicitud()

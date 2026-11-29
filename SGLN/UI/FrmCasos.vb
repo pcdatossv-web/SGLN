@@ -695,7 +695,8 @@ Public Class FrmCasos
             _cargando = False
             _fechaPropuesta = _plazos.CalcularVencimiento(pendiente.FechaNotificacion.Date, pendiente.PlazoLegalDias)
             _claveIdempotenciaActuacion = pendiente.Clave
-            _confirmacionPlazoIncierta = False
+            _confirmacionPlazoIncierta = True
+            AplicarPermisosInterfaz()
             lblPropuesta.Text = "Intento recuperado. Vencimiento recalculado: " & _fechaPropuesta.Value.ToString("dd/MM/yyyy") &
                 ". Verifique nuevamente el plazo legal y los feriados antes de confirmar."
             lblPropuesta.ForeColor = Color.DarkOrange
