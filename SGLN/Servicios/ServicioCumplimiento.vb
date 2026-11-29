@@ -432,6 +432,10 @@ Public Class ServicioCumplimiento
         If fechaRespuesta.Date > Date.Today Then
             Return Respuesta.Fallo("La fecha de respuesta no puede ser futura.")
         End If
+        Dim fechaSolicitud As Date = Convert.ToDateTime(tabla.Rows(0)("Fecha_Solicitud")).Date
+        If fechaRespuesta.Date < fechaSolicitud Then
+            Return Respuesta.Fallo("La fecha de respuesta no puede ser anterior a la solicitud.")
+        End If
 
         If Not tabla.Rows(0).IsNull("Fecha_Respuesta") OrElse
            Convert.ToString(tabla.Rows(0)("Estado")) = "Respondida" Then
@@ -444,11 +448,6 @@ Public Class ServicioCumplimiento
             End If
             Return Respuesta.Fallo("La solicitud ARCO ya fue respondida con una fecha distinta. Verifique el registro.")
         End If
-        Dim fechaSolicitud As Date = Convert.ToDateTime(tabla.Rows(0)("Fecha_Solicitud")).Date
-        If fechaRespuesta.Date < fechaSolicitud Then
-            Return Respuesta.Fallo("La fecha de respuesta no puede ser anterior a la solicitud.")
-        End If
-
         Try
             If _repositorio.Responder(id, fechaRespuesta.Date) = 0 Then
                 Return Respuesta.Fallo("La solicitud cambió de estado. Actualice la lista.")
