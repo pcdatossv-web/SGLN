@@ -93,6 +93,8 @@ Public Class ServicioDocumentos
         Dim destinoPublicadoPorEstaImportacion As Boolean = False
         Dim rutaRegistrada As String = ""
         Dim hashRegistrado As String = ""
+        Dim archivoReferenciado As Boolean = False
+        Dim reconciliacionVerificada As Boolean = False
         Try
             Dim carpeta As String = RutaBaseDocumentosInterna()
 
@@ -201,12 +203,12 @@ Public Class ServicioDocumentos
                     ' archivo publicado, reconciliar por ruta y SHA-256. Si la
                     ' consulta falla, conservar el archivo: una referencia rota
                     ' en la base de datos es más grave que un posible huérfano.
-                    Dim archivoReferenciado As Boolean = False
                     Try
                         If Not String.IsNullOrWhiteSpace(rutaRegistrada) AndAlso
                            Not String.IsNullOrWhiteSpace(hashRegistrado) Then
                             archivoReferenciado = _repositorio.ExisteRegistroArchivo(
                                 rutaRegistrada, hashRegistrado)
+                            reconciliacionVerificada = True
                         End If
                     Catch exReconciliacion As Exception
                         archivoReferenciado = True
@@ -237,6 +239,21 @@ Public Class ServicioDocumentos
             RegistroErrores.Escribir("Documentos - importar", ex)
             If TypeOf ex Is UnauthorizedAccessException Then
                 Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+            End If
+            If TypeOf ex Is ResultadoTransaccionInciertoException Then
+                If reconciliacionVerificada AndAlso archivoReferenciado Then
+                    Return Respuesta.Fallo(
+                        "La conexión se perdió durante la confirmación, pero se verificó que el documento ya quedó registrado. " &
+                        "Actualice la lista y no vuelva a importarlo.")
+                End If
+                If reconciliacionVerificada AndAlso Not archivoReferenciado Then
+                    Return Respuesta.Fallo(
+                        "La conexión se perdió durante la confirmación y no se encontró el registro del documento. " &
+                        "El archivo publicado se limpió después de verificar la base de datos. Actualice la lista antes de reintentar.")
+                End If
+                Return Respuesta.Fallo(
+                    "La conexión se perdió durante la confirmación y no fue posible verificar el registro. " &
+                    "El archivo se conserva para evitar una referencia rota. No vuelva a importarlo hasta que un administrador compruebe el registro.")
             End If
             If TypeOf ex Is MySqlException AndAlso
                ManejoErroresMySql.EsConflictoTransitorio(DirectCast(ex, MySqlException)) Then
