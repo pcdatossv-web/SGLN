@@ -709,6 +709,9 @@ Public Class UsuarioRepositorio
     ''' intento fallido y no permite eludir la política de bloqueo.
     ''' </summary>
     Public Function VerificarClave(idUsuario As Integer, clave As String) As Boolean
+        ' La reautenticación no debe validar únicamente la contraseña: también
+        ' confirma que la sesión y el rol sigan vigentes en el servidor.
+        If Not Permisos.RevalidarSesion() Then Return False
         If Sesion.UsuarioActual Is Nothing OrElse Sesion.UsuarioActual.ID <> idUsuario OrElse
            idUsuario <= 0 OrElse String.IsNullOrEmpty(clave) OrElse clave.Length > 128 Then
             Return False
