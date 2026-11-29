@@ -16,10 +16,10 @@ Public Module ManejoErroresMySql
 
     Public Function MensajeReintento(operacion As String) As String
         Dim nombre As String = If(String.IsNullOrWhiteSpace(operacion), "La operación", operacion.Trim())
-        Return nombre & " no pudo confirmarse porque la base de datos detectó " &
+        Return nombre & " no pudo completarse porque la base de datos detectó " &
                "un conflicto de concurrencia o agotó el tiempo de espera de un bloqueo. " &
-               "La transacción fue cancelada. Espere unos segundos, actualice la información " &
-               "y vuelva a intentarlo. Si el problema persiste, contacte al administrador."
+               "El cambio afectado no se confirmó. Actualice la información antes de reintentar. " &
+               "Si el problema persiste, contacte al administrador."
     End Function
 
 End Module
