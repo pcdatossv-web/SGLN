@@ -2,22 +2,21 @@
    SGLN - Integridad de números de expediente sin juzgado
    Requiere MySQL 8.0.18+.
 
-   Ejecutar UNA SOLA VEZ en bases existentes que ya tengan la tabla
-   Casos y el índice UX_Casos_Expediente anterior.
+   Ejecutar en bases existentes que tengan la tabla Casos y el índice
+   UX_Casos_Expediente anterior. No ejecutar en una base nueva cuyo
+   Esquema_MySQL.sql ya incorpore ID_Juzgado_Unico.
 
-   IMPORTANTE:
-   1. Revisar primero el resultado de la consulta de duplicados.
-   2. Si devuelve filas, detenerse y resolver manualmente cada colisión
-      conservando el historial y las referencias de cada caso.
-   3. No eliminar expedientes para hacer pasar la migración.
-   4. Ejecutar después los ALTER TABLE en el orden indicado.
+   La migración:
+   - Se detiene con SIGNAL si detecta colisiones históricas.
+   - Añade una columna generada que convierte NULL en 0 para la clave.
+   - Crea la nueva restricción única antes de retirar la anterior.
+   - Puede reanudarse si falla después de crear la columna o el índice.
 
-   La columna generada convierte ID_Juzgado NULL en 0 únicamente para
-   la clave única. Los IDs reales de Juzgados son positivos; el valor 0
-   representa exclusivamente "sin juzgado asignado".
+   Los IDs reales de Juzgados son positivos; 0 representa exclusivamente
+   "sin juzgado asignado". No se eliminan ni modifican expedientes.
    ============================================================ */
 
--- PREVALIDACIÓN: debe devolver cero filas antes de continuar.
+-- PREVALIDACIÓN informativa: debe devolver cero filas.
 SELECT
     Numero_Expediente,
     IFNULL(ID_Juzgado, 0) AS Juzgado_Clave,
@@ -27,16 +26,53 @@ FROM Casos
 GROUP BY Numero_Expediente, IFNULL(ID_Juzgado, 0)
 HAVING COUNT(*) > 1;
 
--- Agrega una clave no nula equivalente para el juzgado.
-ALTER TABLE Casos
-    ADD COLUMN ID_Juzgado_Unico INT
-        GENERATED ALWAYS AS (IFNULL(ID_Juzgado, 0)) STORED;
+DROP PROCEDURE IF EXISTS sp_MigrarExpedientesSinJuzgadoDuplicados;
+DELIMITER $$
+CREATE PROCEDURE sp_MigrarExpedientesSinJuzgadoDuplicados()
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM Casos
+        GROUP BY Numero_Expediente, IFNULL(ID_Juzgado, 0)
+        HAVING COUNT(*) > 1
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Migracion detenida: existen numeros de expediente duplicados para el mismo juzgado o sin juzgado. Corrija las colisiones conservando historial y referencias.';
+    END IF;
 
--- Crea la restricción nueva antes de retirar la anterior.
-ALTER TABLE Casos
-    ADD UNIQUE KEY UX_Casos_Expediente_Sin_Nulos
-        (Numero_Expediente, ID_Juzgado_Unico);
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'Casos'
+          AND COLUMN_NAME = 'ID_Juzgado_Unico'
+    ) THEN
+        ALTER TABLE Casos
+            ADD COLUMN ID_Juzgado_Unico INT
+                GENERATED ALWAYS AS (IFNULL(ID_Juzgado, 0)) STORED;
+    END IF;
 
--- La nueva clave ya protege tanto IDs de juzgado como valores NULL.
-ALTER TABLE Casos
-    DROP INDEX UX_Casos_Expediente;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'Casos'
+          AND INDEX_NAME = 'UX_Casos_Expediente_Sin_Nulos'
+    ) THEN
+        ALTER TABLE Casos
+            ADD UNIQUE KEY UX_Casos_Expediente_Sin_Nulos
+                (Numero_Expediente, ID_Juzgado_Unico);
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM information_schema.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'Casos'
+          AND INDEX_NAME = 'UX_Casos_Expediente'
+    ) THEN
+        ALTER TABLE Casos
+            DROP INDEX UX_Casos_Expediente;
+    END IF;
+END$$
+DELIMITER ;
+
+CALL sp_MigrarExpedientesSinJuzgadoDuplicados();
+DROP PROCEDURE IF EXISTS sp_MigrarExpedientesSinJuzgadoDuplicados;
