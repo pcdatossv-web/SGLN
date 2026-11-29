@@ -81,6 +81,9 @@ Public Class ServicioDocumentos
                 Return Respuesta.Fallo("El archivo supera el límite de " & TamanoMaximoMb & " MB.")
             End If
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Documentos - validar archivo de origen", ex)
             Return Respuesta.Fallo("No se pudo acceder al archivo seleccionado. Verifique la ruta y los permisos.")
         End Try
@@ -275,6 +278,9 @@ Public Class ServicioDocumentos
             RegistroErrores.Escribir("Documentos - actualizar metadatos - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo actualizar los metadatos del documento"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Documentos - actualizar metadatos", ex)
             Return Respuesta.Fallo("No se pudieron actualizar los metadatos. Verifique los vínculos, la conexión y los datos.")
         End Try
@@ -329,6 +335,9 @@ Public Class ServicioDocumentos
             RegistroErrores.Escribir("Documentos - verificar integridad - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo verificar la integridad del documento"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Documentos - verificar integridad", ex)
             Return Respuesta.Fallo("No se pudo verificar el documento. Revise la ruta, los permisos y la conexión.")
         End Try
