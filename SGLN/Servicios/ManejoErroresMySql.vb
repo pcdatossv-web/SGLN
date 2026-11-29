@@ -25,6 +25,13 @@ Public Module ManejoErroresMySql
                 Dim numero As Integer = DirectCast(actual, MySqlException).Number
                 If numero = 2006 OrElse numero = 2013 OrElse numero = 2055 Then Return True
             End If
+
+            ' MySql.Data puede propagar la causa de transporte como excepción
+            ' interna en lugar de conservar un código MySQL específico.
+            If TypeOf actual Is System.IO.IOException OrElse
+               TypeOf actual Is System.Net.Sockets.SocketException OrElse
+               TypeOf actual Is TimeoutException Then Return True
+
             actual = actual.InnerException
         End While
         Return False
