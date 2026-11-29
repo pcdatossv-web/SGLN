@@ -17,6 +17,8 @@ Public Class FrmCasos
     Private _actuacionesDisponibles As Boolean
     Private _tablaTiposActuacion As DataTable
     Private _fechaPropuesta As Date?
+    Private _claveIdempotenciaActuacion As String = ""
+    Private _confirmacionPlazoIncierta As Boolean
     ' Se reutiliza durante toda la vida del formulario para evitar crear fuentes GDI en cada selección.
     Private _fuenteEstadoActuacion As Font
 
@@ -111,11 +113,12 @@ Public Class FrmCasos
         cboJuzgado.Enabled = puedeGestionar
         dtpFechaApertura.Enabled = puedeGestionar
 
-        cboTipoActuacion.Enabled = _puedeConfirmarPlazo
-        dtpFechaNotificacion.Enabled = _puedeConfirmarPlazo
-        nudPlazoDias.Enabled = _puedeConfirmarPlazo
-        txtObservaciones.Enabled = _puedeConfirmarPlazo
-        btnCalcular.Enabled = _puedeConfirmarPlazo
+        Dim capturaHabilitada As Boolean = _puedeConfirmarPlazo AndAlso Not _confirmacionPlazoIncierta
+        cboTipoActuacion.Enabled = capturaHabilitada
+        dtpFechaNotificacion.Enabled = capturaHabilitada
+        nudPlazoDias.Enabled = capturaHabilitada
+        txtObservaciones.Enabled = capturaHabilitada
+        btnCalcular.Enabled = capturaHabilitada
 
         ActualizarAccionesPlazo()
     End Sub
@@ -466,6 +469,8 @@ Public Class FrmCasos
 
     Private Sub LimpiarPlazo()
         _fechaPropuesta = Nothing
+        _claveIdempotenciaActuacion = ""
+        _confirmacionPlazoIncierta = False
         lblPropuesta.Text = "Sin cálculo. Presione ""Calcular"" y confirme el resultado."
         lblPropuesta.ForeColor = Color.DimGray
         dtpFechaNotificacion.Value = Date.Today
@@ -599,6 +604,9 @@ Public Class FrmCasos
         Try
             Dim dias As Integer = Convert.ToInt32(nudPlazoDias.Value)
             _fechaPropuesta = _plazos.CalcularVencimiento(dtpFechaNotificacion.Value.Date, dias)
+            If String.IsNullOrWhiteSpace(_claveIdempotenciaActuacion) Then
+                _claveIdempotenciaActuacion = Guid.NewGuid().ToString("D")
+            End If
 
             lblPropuesta.Text = "Cálculo referencial: " & _fechaPropuesta.Value.ToString("dd/MM/yyyy") &
                 " (" & dias & " días hábiles). Verifique el plazo legal, la notificación y los feriados aplicables antes de confirmar."
@@ -616,7 +624,7 @@ Public Class FrmCasos
     Private Sub ActualizarAccionesPlazo()
         Dim historialDisponible As Boolean = _actuacionesDisponibles AndAlso _idCaso > 0
         Dim tipoActuacionValido As Boolean = UtileriasUI.ValorCombo(cboTipoActuacion) > 0
-        btnCalcular.Enabled = _puedeConfirmarPlazo AndAlso tipoActuacionValido
+        btnCalcular.Enabled = _puedeConfirmarPlazo AndAlso tipoActuacionValido AndAlso Not _confirmacionPlazoIncierta
         btnConfirmarPlazo.Enabled = _puedeConfirmarPlazo AndAlso historialDisponible AndAlso
                                     tipoActuacionValido AndAlso _fechaPropuesta.HasValue
 
@@ -661,6 +669,7 @@ Public Class FrmCasos
 
         Dim actuacion As New ActuacionProcesal With {
             .IDCaso = _idCaso,
+            .ClaveIdempotencia = _claveIdempotenciaActuacion,
             .IDTipoActuacion = UtileriasUI.ValorCombo(cboTipoActuacion),
             .FechaNotificacion = dtpFechaNotificacion.Value.Date,
             .PlazoLegalDias = Convert.ToInt32(nudPlazoDias.Value),
@@ -670,10 +679,15 @@ Public Class FrmCasos
 
         Dim respuesta As Respuesta = _plazos.Confirmar(actuacion)
         If Not respuesta.Exito Then
+            If respuesta.ResultadoIncierto Then
+                _confirmacionPlazoIncierta = True
+                AplicarPermisosInterfaz()
+            End If
             MostrarMensaje(respuesta.Mensaje, False)
             Return
         End If
 
+        _confirmacionPlazoIncierta = False
         CargarActuaciones()
         LimpiarPlazo()
         If _actuacionesDisponibles Then
@@ -1005,6 +1019,8 @@ Public Class FrmCasos
 
     Private Sub cboTipoActuacion_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboTipoActuacion.SelectedIndexChanged
         If _cargando Then Return
+        _claveIdempotenciaActuacion = ""
+        _confirmacionPlazoIncierta = False
         _fechaPropuesta = Nothing
         lblPropuesta.Text = "Sin cálculo. Presione ""Calcular"" y confirme el resultado."
         lblPropuesta.ForeColor = Color.DimGray
@@ -1014,6 +1030,8 @@ Public Class FrmCasos
 
     Private Sub dtpFechaNotificacion_ValueChanged(sender As Object, e As EventArgs) Handles dtpFechaNotificacion.ValueChanged
         If _cargando Then Return
+        _claveIdempotenciaActuacion = ""
+        _confirmacionPlazoIncierta = False
         _fechaPropuesta = Nothing
         lblPropuesta.Text = "Sin cálculo. Presione ""Calcular"" y confirme el resultado."
         lblPropuesta.ForeColor = Color.DimGray
@@ -1022,6 +1040,8 @@ Public Class FrmCasos
 
     Private Sub nudPlazoDias_ValueChanged(sender As Object, e As EventArgs) Handles nudPlazoDias.ValueChanged
         If _cargando Then Return
+        _claveIdempotenciaActuacion = ""
+        _confirmacionPlazoIncierta = False
         _fechaPropuesta = Nothing
         lblPropuesta.Text = "Sin cálculo. Presione ""Calcular"" y confirme el resultado."
         lblPropuesta.ForeColor = Color.DimGray
