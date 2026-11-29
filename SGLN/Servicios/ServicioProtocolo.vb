@@ -525,7 +525,7 @@ Public Class ServicioProtocolo
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Protocolo - ConfirmarIndiceGenerado - conflicto transitorio de base de datos", ex)
-            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo confirmar la generación del índice"))
+            Return Respuesta.Fallo("El CSV se exportó, pero no se pudo registrar la generación del índice por un conflicto de concurrencia o tiempo de espera. Actualice la información antes de reintentar el registro.")
         Catch ex As Exception
             RegistroErrores.Escribir("Protocolo - ConfirmarIndiceGenerado", ex)
             Return Respuesta.Fallo("El CSV se exportó, pero no se pudo registrar la generación del índice. Verifique la conexión.")
