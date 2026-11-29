@@ -351,15 +351,30 @@ Public Class EntidadRepositorio
                     conexion, transaccion)
                     Parametro(consultar, "@id", id)
                     Using lector As MySqlDataReader = consultar.ExecuteReader()
-                        If Not lector.Read() Then Return 0
-                        detalleHistorico = "Representante: " & Convert.ToString(lector("Nombres")) & " " &
-                            Convert.ToString(lector("Apellidos")) & "; DUI: " &
-                            If(lector.IsDBNull(lector.GetOrdinal("DUI")), "No registrado", Convert.ToString(lector("DUI"))) &
-                            "; entidad: " & Convert.ToString(lector("Razon_Social")) & "; cargo: " &
-                            Convert.ToString(lector("Cargo")) & "; representación: " &
-                            Convert.ToString(lector("Tipo_Representacion"))
+                        If lector.Read() Then
+                            detalleHistorico = "Representante: " & Convert.ToString(lector("Nombres")) & " " &
+                                Convert.ToString(lector("Apellidos")) & "; DUI: " &
+                                If(lector.IsDBNull(lector.GetOrdinal("DUI")), "No registrado", Convert.ToString(lector("DUI"))) &
+                                "; entidad: " & Convert.ToString(lector("Razon_Social")) & "; cargo: " &
+                                Convert.ToString(lector("Cargo")) & "; representación: " &
+                                Convert.ToString(lector("Tipo_Representacion"))
+                        End If
                     End Using
                 End Using
+
+                If detalleHistorico Is Nothing Then
+                    ' La bitácora inmutable confirma si una solicitud anterior
+                    ' eliminó este ID antes de que se perdiera la respuesta.
+                    Using consultarAuditoria As New MySqlCommand(
+                        "SELECT COUNT(*) FROM Audit_Log " &
+                        "WHERE Tabla_Afectada = 'Representantes_Legales' " &
+                        "AND ID_Registro = @id AND Accion = 'ELIMINAR'",
+                        conexion, transaccion)
+                        Parametro(consultarAuditoria, "@id", id)
+                        If Convert.ToInt32(consultarAuditoria.ExecuteScalar()) > 0 Then Return 1
+                    End Using
+                    Return 0
+                End If
 
                 Dim filas As Integer = Ejecutar(conexion, transaccion,
                     "DELETE FROM Representantes_Legales WHERE ID = @id",
