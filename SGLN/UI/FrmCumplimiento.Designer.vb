@@ -51,6 +51,8 @@ Partial Class FrmCumplimiento
         Me.txtObservacionesOp = New System.Windows.Forms.TextBox()
         Me.btnNuevoOp = New System.Windows.Forms.Button()
         Me.btnGuardarOp = New System.Windows.Forms.Button()
+        Me.cboPendientesOperacion = New System.Windows.Forms.ComboBox()
+        Me.btnRecuperarOperacion = New System.Windows.Forms.Button()
         Me.btnReportarOp = New System.Windows.Forms.Button()
         Me.btnDescartarOp = New System.Windows.Forms.Button()
         Me.lblNotaUmbral = New System.Windows.Forms.Label()
@@ -80,6 +82,8 @@ Partial Class FrmCumplimiento
         Me.dtpFechaRespuesta = New System.Windows.Forms.DateTimePicker()
         Me.btnNuevoArco = New System.Windows.Forms.Button()
         Me.btnGuardarArco = New System.Windows.Forms.Button()
+        Me.cboPendientesArco = New System.Windows.Forms.ComboBox()
+        Me.btnRecuperarArco = New System.Windows.Forms.Button()
         Me.btnResponderArco = New System.Windows.Forms.Button()
         Me.lblNotaArco = New System.Windows.Forms.Label()
         Me.tabPrincipal.SuspendLayout()
@@ -202,6 +206,8 @@ Partial Class FrmCumplimiento
         Me.grpOperacion.Controls.Add(Me.btnGuardarOp)
         Me.grpOperacion.Controls.Add(Me.btnReportarOp)
         Me.grpOperacion.Controls.Add(Me.btnDescartarOp)
+        Me.grpOperacion.Controls.Add(Me.cboPendientesOperacion)
+        Me.grpOperacion.Controls.Add(Me.btnRecuperarOperacion)
         Me.grpOperacion.Controls.Add(Me.lblNotaUmbral)
         Me.grpOperacion.Location = New System.Drawing.Point(660, 10)
         Me.grpOperacion.Name = "grpOperacion"
@@ -454,11 +460,29 @@ Partial Class FrmCumplimiento
         Me.btnDescartarOp.Text = "Descartar"
         Me.btnDescartarOp.UseVisualStyleBackColor = True
         '
+        ' cboPendientesOperacion
+        '
+        Me.cboPendientesOperacion.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cboPendientesOperacion.FormattingEnabled = True
+        Me.cboPendientesOperacion.Location = New System.Drawing.Point(15, 465)
+        Me.cboPendientesOperacion.Name = "cboPendientesOperacion"
+        Me.cboPendientesOperacion.Size = New System.Drawing.Size(360, 23)
+        Me.cboPendientesOperacion.TabIndex = 15
+        '
+        ' btnRecuperarOperacion
+        '
+        Me.btnRecuperarOperacion.Location = New System.Drawing.Point(385, 463)
+        Me.btnRecuperarOperacion.Name = "btnRecuperarOperacion"
+        Me.btnRecuperarOperacion.Size = New System.Drawing.Size(138, 27)
+        Me.btnRecuperarOperacion.TabIndex = 16
+        Me.btnRecuperarOperacion.Text = "Recuperar pendientes"
+        Me.btnRecuperarOperacion.UseVisualStyleBackColor = True
+        '
         ' lblNotaUmbral
         '
         Me.lblNotaUmbral.Font = New System.Drawing.Font("Segoe UI", 8.5!, System.Drawing.FontStyle.Italic)
         Me.lblNotaUmbral.ForeColor = System.Drawing.Color.DimGray
-        Me.lblNotaUmbral.Location = New System.Drawing.Point(15, 470)
+        Me.lblNotaUmbral.Location = New System.Drawing.Point(15, 510)
         Me.lblNotaUmbral.Name = "lblNotaUmbral"
         Me.lblNotaUmbral.Size = New System.Drawing.Size(508, 80)
         Me.lblNotaUmbral.TabIndex = 25
@@ -548,6 +572,8 @@ Partial Class FrmCumplimiento
         Me.grpArco.Controls.Add(Me.btnNuevoArco)
         Me.grpArco.Controls.Add(Me.btnGuardarArco)
         Me.grpArco.Controls.Add(Me.btnResponderArco)
+        Me.grpArco.Controls.Add(Me.cboPendientesArco)
+        Me.grpArco.Controls.Add(Me.btnRecuperarArco)
         Me.grpArco.Controls.Add(Me.lblNotaArco)
         Me.grpArco.Location = New System.Drawing.Point(660, 10)
         Me.grpArco.Name = "grpArco"
@@ -736,11 +762,29 @@ Partial Class FrmCumplimiento
         Me.btnResponderArco.Text = "Marcar respondida"
         Me.btnResponderArco.UseVisualStyleBackColor = True
         '
+        ' cboPendientesArco
+        '
+        Me.cboPendientesArco.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cboPendientesArco.FormattingEnabled = True
+        Me.cboPendientesArco.Location = New System.Drawing.Point(15, 465)
+        Me.cboPendientesArco.Name = "cboPendientesArco"
+        Me.cboPendientesArco.Size = New System.Drawing.Size(360, 23)
+        Me.cboPendientesArco.TabIndex = 12
+        '
+        ' btnRecuperarArco
+        '
+        Me.btnRecuperarArco.Location = New System.Drawing.Point(385, 463)
+        Me.btnRecuperarArco.Name = "btnRecuperarArco"
+        Me.btnRecuperarArco.Size = New System.Drawing.Size(138, 27)
+        Me.btnRecuperarArco.TabIndex = 13
+        Me.btnRecuperarArco.Text = "Recuperar pendientes"
+        Me.btnRecuperarArco.UseVisualStyleBackColor = True
+        '
         ' lblNotaArco
         '
         Me.lblNotaArco.Font = New System.Drawing.Font("Segoe UI", 8.5!, System.Drawing.FontStyle.Italic)
         Me.lblNotaArco.ForeColor = System.Drawing.Color.DimGray
-        Me.lblNotaArco.Location = New System.Drawing.Point(15, 420)
+        Me.lblNotaArco.Location = New System.Drawing.Point(15, 510)
         Me.lblNotaArco.Name = "lblNotaArco"
         Me.lblNotaArco.Size = New System.Drawing.Size(508, 80)
         Me.lblNotaArco.TabIndex = 22
@@ -805,6 +849,8 @@ Partial Class FrmCumplimiento
     Friend WithEvents txtObservacionesOp As System.Windows.Forms.TextBox
     Friend WithEvents btnNuevoOp As System.Windows.Forms.Button
     Friend WithEvents btnGuardarOp As System.Windows.Forms.Button
+    Friend WithEvents cboPendientesOperacion As System.Windows.Forms.ComboBox
+    Friend WithEvents btnRecuperarOperacion As System.Windows.Forms.Button
     Friend WithEvents btnReportarOp As System.Windows.Forms.Button
     Friend WithEvents btnDescartarOp As System.Windows.Forms.Button
     Friend WithEvents lblNotaUmbral As System.Windows.Forms.Label
@@ -834,6 +880,8 @@ Partial Class FrmCumplimiento
     Friend WithEvents dtpFechaRespuesta As System.Windows.Forms.DateTimePicker
     Friend WithEvents btnNuevoArco As System.Windows.Forms.Button
     Friend WithEvents btnGuardarArco As System.Windows.Forms.Button
+    Friend WithEvents cboPendientesArco As System.Windows.Forms.ComboBox
+    Friend WithEvents btnRecuperarArco As System.Windows.Forms.Button
     Friend WithEvents btnResponderArco As System.Windows.Forms.Button
     Friend WithEvents lblNotaArco As System.Windows.Forms.Label
 End Class

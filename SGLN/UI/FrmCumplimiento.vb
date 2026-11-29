@@ -464,6 +464,118 @@ Public Class FrmCumplimiento
         btnDescartarOp.Enabled = _puedeGestionarOperaciones AndAlso estadoPermiteAccion
     End Sub
 
+    Private Sub CargarPendientesOperacion()
+        If Not Permisos.ExigirAccion("cumplimiento.operaciones") Then Return
+        Try
+            cboPendientesOperacion.Items.Clear()
+            cboPendientesOperacion.DisplayMember = "TextoLista"
+            For Each pendiente As AlmacenIntentosPendientes.IntentoPendientePersistido In AlmacenIntentosPendientes.LeerPendientesUsuario("LDAFT")
+                cboPendientesOperacion.Items.Add(pendiente)
+            Next
+            If cboPendientesOperacion.Items.Count = 0 Then
+                MostrarMensaje("No hay operaciones LDA/FT pendientes para este usuario.", True)
+                Return
+            End If
+            cboPendientesOperacion.SelectedIndex = 0
+        Catch ex As Exception
+            RegistroErrores.Escribir("Cumplimiento - listar intentos LDA/FT", ex)
+            MostrarMensaje("No se pudieron leer los intentos LDA/FT pendientes.", False)
+        End Try
+    End Sub
+
+    Private Sub cboPendientesOperacion_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboPendientesOperacion.SelectedIndexChanged
+        If _cargando Then Return
+        Dim p = TryCast(cboPendientesOperacion.SelectedItem, AlmacenIntentosPendientes.IntentoPendientePersistido)
+        If p Is Nothing OrElse Not Permisos.ExigirAccion("cumplimiento.operaciones") Then Return
+        If p.Monto <= 0D OrElse p.Monto > nudMonto.Maximum OrElse p.Descripcion.Length > txtDescripcionOp.MaxLength OrElse p.Observaciones.Length > txtObservacionesOp.MaxLength Then
+            MostrarMensaje("El intento contiene valores fuera de los límites actuales. Se conserva sin modificar.", False)
+            Return
+        End If
+        Try
+            _cargando = True
+            _idOperacion = 0
+            SeleccionarTexto(cboTipoOperacion, p.TipoOperacion)
+            nudMonto.Value = p.Monto
+            SeleccionarTexto(cboMoneda, p.Moneda)
+            dtpFechaOperacion.Value = p.FechaOperacion.Date
+            UtileriasUI.SeleccionarValor(cboCasoOp, p.IDCaso)
+            UtileriasUI.SeleccionarValor(cboInstrumentoOp, If(p.IDInstrumento, 0))
+            txtDescripcionOp.Text = p.Descripcion
+            txtObservacionesOp.Text = p.Observaciones
+            _cargando = False
+            _claveOperacionPendiente = p.Clave
+            _operacionIntentoIncierto = False
+            _estadoOperacion = "Registrada"
+            _operacionReportada = False
+            EvaluarUmbral()
+            ActualizarAccionesOperacion()
+            MostrarMensaje("Operación recuperada. Revise los datos y pulse Guardar para reintentar con el mismo UUID.", True)
+        Catch ex As Exception
+            _cargando = False
+            _claveOperacionPendiente = ""
+            RegistroErrores.Escribir("Cumplimiento - recuperar intento LDA/FT", ex)
+            MostrarMensaje("No se pudo recuperar la operación. El archivo local permanece intacto.", False)
+        End Try
+    End Sub
+
+    Private Sub btnRecuperarOperacion_Click(sender As Object, e As EventArgs) Handles btnRecuperarOperacion.Click
+        CargarPendientesOperacion()
+    End Sub
+
+    Private Sub CargarPendientesArco()
+        If Not Permisos.ExigirAccion("cumplimiento.arco") Then Return
+        Try
+            cboPendientesArco.Items.Clear()
+            cboPendientesArco.DisplayMember = "TextoLista"
+            For Each pendiente As AlmacenIntentosPendientes.IntentoPendientePersistido In AlmacenIntentosPendientes.LeerPendientesUsuario("ARCO")
+                cboPendientesArco.Items.Add(pendiente)
+            Next
+            If cboPendientesArco.Items.Count = 0 Then
+                MostrarMensaje("No hay solicitudes ARCO pendientes para este usuario.", True)
+                Return
+            End If
+            cboPendientesArco.SelectedIndex = 0
+        Catch ex As Exception
+            RegistroErrores.Escribir("Cumplimiento - listar intentos ARCO", ex)
+            MostrarMensaje("No se pudieron leer las solicitudes ARCO pendientes.", False)
+        End Try
+    End Sub
+
+    Private Sub cboPendientesArco_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboPendientesArco.SelectedIndexChanged
+        If _cargando Then Return
+        Dim p = TryCast(cboPendientesArco.SelectedItem, AlmacenIntentosPendientes.IntentoPendientePersistido)
+        If p Is Nothing OrElse Not Permisos.ExigirAccion("cumplimiento.arco") Then Return
+        If p.Detalle.Length > txtDetalleArco.MaxLength Then
+            MostrarMensaje("El detalle supera el límite actual. El intento se conserva sin modificar.", False)
+            Return
+        End If
+        Try
+            _cargando = True
+            _idSolicitud = 0
+            UtileriasUI.SeleccionarValor(cboClienteArco, p.IDCliente)
+            SeleccionarTexto(cboTipoDerecho, p.TipoDerecho)
+            dtpFechaSolicitud.Value = p.FechaSolicitud.Date
+            chkProrroga.Checked = p.ProrrogaAplicada
+            txtDetalleArco.Text = p.Detalle
+            _cargando = False
+            _claveSolicitudPendiente = p.Clave
+            _solicitudIntentoIncierto = False
+            _solicitudRespondida = False
+            ActualizarFechasArco()
+            ActualizarAccionesSolicitud()
+            MostrarMensaje("Solicitud ARCO recuperada. Revise los datos y pulse Guardar para reintentar con el mismo UUID.", True)
+        Catch ex As Exception
+            _cargando = False
+            _claveSolicitudPendiente = ""
+            RegistroErrores.Escribir("Cumplimiento - recuperar intento ARCO", ex)
+            MostrarMensaje("No se pudo recuperar la solicitud. El archivo local permanece intacto.", False)
+        End Try
+    End Sub
+
+    Private Sub btnRecuperarArco_Click(sender As Object, e As EventArgs) Handles btnRecuperarArco.Click
+        CargarPendientesArco()
+    End Sub
+
     Private Sub GuardarOperacion()
         If Not Permisos.ExigirAccion("cumplimiento.operaciones") Then Return
 
