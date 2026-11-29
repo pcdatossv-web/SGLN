@@ -117,6 +117,8 @@ Public Class RolRepositorio
                         SincronizarPermisos(conexion, transaccion, nuevoId, codigos)
                         AuditarEnTransaccion(conexion, transaccion, "CREAR", "Roles", nuevoId, "Rol " & nombre.Trim())
                         ConfirmarTransaccion(transaccion)
+                    Catch ex As ResultadoTransaccionInciertoException
+                        Throw
                     Catch
                         Revertir(transaccion)
                         Throw
@@ -230,6 +232,8 @@ Public Class RolRepositorio
                                 "Rol " & nombre.Trim())
                         End If
                         ConfirmarTransaccion(transaccion)
+                    Catch ex As ResultadoTransaccionInciertoException
+                        Throw
                     Catch
                         Revertir(transaccion)
                         Throw
@@ -355,6 +359,8 @@ Public Class RolRepositorio
                                 "Matriz de permisos actualizada")
                         End If
                         ConfirmarTransaccion(transaccion)
+                    Catch ex As ResultadoTransaccionInciertoException
+                        Throw
                     Catch
                         Revertir(transaccion)
                         Throw
