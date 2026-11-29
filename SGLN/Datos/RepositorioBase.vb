@@ -57,8 +57,10 @@ Public MustInherit Class RepositorioBase
             Using transaccion As MySqlTransaction = conexion.BeginTransaction(IsolationLevel.ReadCommitted)
                 Try
                     Dim resultado As T = operacion(conexion, transaccion)
-                    transaccion.Commit()
+                    ConfirmarTransaccion(transaccion)
                     Return resultado
+                Catch ex As ResultadoTransaccionInciertoException
+                    Throw
                 Catch
                     Try
                         transaccion.Rollback()
@@ -70,6 +72,24 @@ Public MustInherit Class RepositorioBase
             End Using
         End Using
     End Function
+
+    ''' <summary>
+    ''' Confirma una transacción y distingue la pérdida de conexión durante
+    ''' COMMIT, cuyo resultado puede ser desconocido para el cliente.
+    ''' No intenta presentar un rollback posterior como prueba de reversión.
+    ''' </summary>
+    Protected Sub ConfirmarTransaccion(transaccion As MySqlTransaction)
+        If transaccion Is Nothing Then Throw New ArgumentNullException(NameOf(transaccion))
+        Try
+            transaccion.Commit()
+        Catch ex As Exception
+            If ManejoErroresMySql.EsPerdidaConexion(ex) Then
+                Throw New ResultadoTransaccionInciertoException(
+                    "Se perdió la conexión durante la confirmación de la transacción.", ex)
+            End If
+            Throw
+        End Try
+    End Sub
 
     Protected Function Ejecutar(conexion As MySqlConnection,
                                 transaccion As MySqlTransaction,
@@ -234,4 +254,16 @@ Public MustInherit Class RepositorioBase
         Return valor.Substring(0, maximaLongitud)
     End Function
 
+End Class
+
+''' <summary>
+''' La conexión se perdió durante COMMIT. El servidor pudo confirmar la
+''' transacción aunque el cliente no recibiera la respuesta.
+''' </summary>
+Public Class ResultadoTransaccionInciertoException
+    Inherits Exception
+
+    Public Sub New(mensaje As String, innerException As Exception)
+        MyBase.New(mensaje, innerException)
+    End Sub
 End Class
