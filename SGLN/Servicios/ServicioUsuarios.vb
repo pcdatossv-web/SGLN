@@ -1,6 +1,7 @@
 Imports System
 Imports System.Data
 Imports System.Text.RegularExpressions
+Imports MySql.Data.MySqlClient
 
 ''' <summary>
 ''' Reglas de negocio del mantenimiento de usuarios. La validación de "nunca
@@ -165,6 +166,9 @@ Public Class ServicioUsuarios
             If Not _repositorio.VerificarClave(idAdministrador, claveAdministrador) Then
                 Return Respuesta.Fallo("La clave del administrador no es correcta.")
             End If
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Usuarios - reautenticación para eliminación - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo("No se pudo verificar la clave por un conflicto de concurrencia o tiempo de espera. La eliminación no se ejecutó. Actualice la información y vuelva a intentarlo.")
         Catch ex As Exception
             RegistroErrores.Escribir("Usuarios - reautenticación para eliminación", ex)
             Return Respuesta.Fallo("No se pudo verificar la clave. La eliminación no se ejecutó.")
