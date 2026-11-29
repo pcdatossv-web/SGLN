@@ -52,6 +52,13 @@ Public Class ServicioPlazos
 
         If actuacion Is Nothing Then Return Respuesta.Fallo("Los datos de la actuación no son válidos.")
         If actuacion.ID < 0 Then Return Respuesta.Fallo("El identificador de la actuación no es válido.")
+        If actuacion.ID = 0 Then
+            Dim clave As Guid
+            If Not Guid.TryParse(If(actuacion.ClaveIdempotencia, ""), clave) OrElse clave = Guid.Empty Then
+                Return Respuesta.Fallo("La clave de confirmación no es válida. Vuelva a calcular el plazo.")
+            End If
+            actuacion.ClaveIdempotencia = clave.ToString("D")
+        End If
         If actuacion.IDCaso <= 0 Then Return Respuesta.Fallo("Seleccione un caso.")
         If actuacion.IDTipoActuacion <= 0 Then Return Respuesta.Fallo("Seleccione el tipo de actuación.")
         If actuacion.PlazoLegalDias <= 0 OrElse actuacion.PlazoLegalDias > CalculadoraDiasHabiles.MaxDiasHabilesPermitidos Then
@@ -87,11 +94,39 @@ Public Class ServicioPlazos
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo confirmar el plazo"))
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
-            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+            Return ReconciliarResultadoIncierto(actuacion)
+        Catch ex As MySqlException When ex.Number = 1062 AndAlso actuacion.ID = 0
+            Try
+                Dim idExistente As Integer = _repositorio.ReconciliarActuacion(actuacion)
+                If idExistente > 0 Then
+                    actuacion.ID = idExistente
+                    Return Respuesta.Ok("La actuación ya estaba registrada. Se recuperó el resultado de la confirmación anterior.")
+                End If
+            Catch exReconciliacion As Exception
+                RegistroErrores.Escribir("Reconciliar clave de actuación", exReconciliacion)
+            End Try
+            Return Respuesta.Fallo("La clave de confirmación ya está en uso y no se pudo verificar el registro. Revise el historial antes de crear otra actuación.")
         Catch ex As Exception
             RegistroErrores.Escribir("Confirmar plazo", ex)
             Return Respuesta.Fallo("No se pudo confirmar el plazo. Verifique los datos y la conexión con la base de datos.")
         End Try
+    End Function
+
+    Private Function ReconciliarResultadoIncierto(actuacion As ActuacionProcesal) As Respuesta
+        Try
+            Dim idExistente As Integer = _repositorio.ReconciliarActuacion(actuacion)
+            If idExistente > 0 Then
+                actuacion.ID = idExistente
+                Return Respuesta.Ok("La actuación quedó registrada y se recuperó el resultado de la confirmación.")
+            End If
+        Catch ex As Exception
+            RegistroErrores.Escribir("Reconciliar actuación después de COMMIT incierto", ex)
+        End Try
+        Return New Respuesta With {
+            .Exito = False,
+            .Mensaje = ManejoErroresMySql.MensajeResultadoIncierto() & " Mantenga abierto este formulario y vuelva a confirmar sin modificar los datos.",
+            .ResultadoIncierto = True
+        }
     End Function
 
     Public Function ActualizarVencidas() As Integer
