@@ -136,10 +136,10 @@ Public Class RolRepositorio
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Roles - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo crear el rol"))
-        Catch ex As Exception
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
             RegistroErrores.Escribir("Roles - crear", ex)
             Return Respuesta.Fallo("No se pudo crear el rol. Verifique la conexión y los datos.")
         End Try
@@ -251,10 +251,10 @@ Public Class RolRepositorio
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Roles - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo actualizar el rol"))
-        Catch ex As Exception
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
             RegistroErrores.Escribir("Roles - actualizar", ex)
             Return Respuesta.Fallo("No se pudo actualizar el rol. Verifique la conexión y los datos.")
         End Try
@@ -310,10 +310,10 @@ Public Class RolRepositorio
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Roles - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo eliminar el rol"))
-        Catch ex As Exception
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
             RegistroErrores.Escribir("Roles - eliminar", ex)
             Return Respuesta.Fallo("No se pudo eliminar el rol. Verifique la conexión y sus asignaciones.")
         End Try
@@ -372,10 +372,10 @@ Public Class RolRepositorio
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Roles - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar los permisos"))
-        Catch ex As Exception
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
             RegistroErrores.Escribir("Roles - guardar permisos", ex)
             Return Respuesta.Fallo("No se pudieron guardar los permisos. Verifique la conexión y los datos.")
         End Try
