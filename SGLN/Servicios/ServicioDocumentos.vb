@@ -5,6 +5,7 @@ Imports System.IO
 Imports System.IO.Compression
 Imports System.Security.Cryptography
 Imports System.Windows.Forms
+Imports MySql.Data.MySqlClient
 
 ''' <summary>
 ''' Reglas de negocio de documentos: importación al repositorio local,
@@ -266,6 +267,9 @@ Public Class ServicioDocumentos
             Return Respuesta.Ok("Metadatos del documento actualizados.")
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Documentos - actualizar metadatos - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo actualizar los metadatos del documento"))
         Catch ex As Exception
             RegistroErrores.Escribir("Documentos - actualizar metadatos", ex)
             Return Respuesta.Fallo("No se pudieron actualizar los metadatos. Verifique los vínculos, la conexión y los datos.")
@@ -317,6 +321,9 @@ Public Class ServicioDocumentos
             Return Respuesta.Fallo("ALERTA: el hash no coincide. El archivo pudo ser alterado.")
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Documentos - verificar integridad - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo verificar la integridad del documento"))
         Catch ex As Exception
             RegistroErrores.Escribir("Documentos - verificar integridad", ex)
             Return Respuesta.Fallo("No se pudo verificar el documento. Revise la ruta, los permisos y la conexión.")
