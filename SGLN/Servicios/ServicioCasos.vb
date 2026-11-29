@@ -66,10 +66,10 @@ Public Class ServicioCasos
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Casos - guardar - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar el caso"))
-        Catch ex As Exception
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
             RegistroErrores.Escribir("Casos - guardar", ex)
             Return Respuesta.Fallo("No se pudo guardar el caso. Verifique los datos y la conexión.")
         End Try
