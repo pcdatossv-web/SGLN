@@ -30,6 +30,11 @@ Public Class ServicioCumplimiento
         If Not Permisos.TieneAccesoAlguno("cumplimiento.operaciones") Then Return Respuesta.Fallo("No tiene permiso para gestionar operaciones LDA/FT.")
         If operacion Is Nothing Then Return Respuesta.Fallo("No se recibieron los datos de la operación.")
         If operacion.ID < 0 Then Return Respuesta.Fallo("El identificador de la operación no es válido.")
+        If operacion.ID = 0 Then
+            Dim clave As Guid
+            If Not Guid.TryParse(operacion.ClaveIdempotencia, clave) Then Return Respuesta.Fallo("La clave del intento de registro no es válida.")
+            operacion.ClaveIdempotencia = clave.ToString("D")
+        End If
         If operacion.IDCaso.HasValue AndAlso operacion.IDCaso.Value <= 0 Then
             Return Respuesta.Fallo("El caso asociado no es válido.")
         End If
@@ -132,9 +137,21 @@ Public Class ServicioCumplimiento
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Cumplimiento - guardar operación - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la operación"))
+        Catch ex As MySqlException When ex.Number = 1062 AndAlso operacion.ID = 0
+            Try
+                If _repositorio.ReconciliarOperacion(operacion) Then Return New Respuesta With {.Exito = True, .Mensaje = "La operación ya estaba registrada; se recuperó el resultado del intento anterior.", .ID = operacion.ID}
+            Catch errorReconciliacion As Exception
+                RegistroErrores.Escribir("Cumplimiento - reconciliar operación duplicada", errorReconciliacion)
+            End Try
+            Return Respuesta.Fallo("La clave del intento ya existe, pero los datos no coinciden. Revise el registro antes de continuar.")
         Catch ex As ResultadoTransaccionInciertoException
+            Try
+                If _repositorio.ReconciliarOperacion(operacion) Then Return New Respuesta With {.Exito = True, .Mensaje = "La operación quedó registrada y se recuperó su confirmación.", .ID = operacion.ID}
+            Catch errorReconciliacion As Exception
+                RegistroErrores.Escribir("Cumplimiento - reconciliar operación tras COMMIT incierto", errorReconciliacion)
+            End Try
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
-            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+            Return New Respuesta With {.Exito = False, .ResultadoIncierto = True, .Mensaje = ManejoErroresMySql.MensajeResultadoIncierto()}
         Catch ex As Exception
             RegistroErrores.Escribir("Cumplimiento - guardar operación", ex)
             Return Respuesta.Fallo("No se pudo guardar la operación. Verifique los datos y la conexión con la base de datos.")
@@ -290,6 +307,11 @@ Public Class ServicioCumplimiento
         If Not Permisos.TieneAccesoAlguno("cumplimiento.arco") Then Return Respuesta.Fallo("No tiene permiso para gestionar solicitudes ARCO.")
         If solicitud Is Nothing Then Return Respuesta.Fallo("No se recibieron los datos de la solicitud.")
         If solicitud.ID < 0 Then Return Respuesta.Fallo("El identificador de la solicitud ARCO no es válido.")
+        If solicitud.ID = 0 Then
+            Dim clave As Guid
+            If Not Guid.TryParse(solicitud.ClaveIdempotencia, clave) Then Return Respuesta.Fallo("La clave del intento ARCO no es válida.")
+            solicitud.ClaveIdempotencia = clave.ToString("D")
+        End If
         If If(solicitud.Detalle, "").Length > 1000 Then Return Respuesta.Fallo("El detalle no puede superar 1000 caracteres.")
 
         If solicitud.IDCliente <= 0 Then Return Respuesta.Fallo("Seleccione el cliente.")
@@ -393,9 +415,21 @@ Public Class ServicioCumplimiento
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Cumplimiento - guardar solicitud ARCO - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la solicitud ARCO"))
+        Catch ex As MySqlException When ex.Number = 1062 AndAlso solicitud.ID = 0
+            Try
+                If _repositorio.ReconciliarSolicitud(solicitud) Then Return New Respuesta With {.Exito = True, .Mensaje = "La solicitud ARCO ya estaba registrada; se recuperó el resultado anterior.", .ID = solicitud.ID}
+            Catch errorReconciliacion As Exception
+                RegistroErrores.Escribir("Cumplimiento - reconciliar solicitud ARCO duplicada", errorReconciliacion)
+            End Try
+            Return Respuesta.Fallo("La clave del intento ya existe, pero los datos no coinciden. Revise la solicitud antes de continuar.")
         Catch ex As ResultadoTransaccionInciertoException
+            Try
+                If _repositorio.ReconciliarSolicitud(solicitud) Then Return New Respuesta With {.Exito = True, .Mensaje = "La solicitud ARCO quedó registrada y se recuperó su confirmación.", .ID = solicitud.ID}
+            Catch errorReconciliacion As Exception
+                RegistroErrores.Escribir("Cumplimiento - reconciliar solicitud ARCO tras COMMIT incierto", errorReconciliacion)
+            End Try
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
-            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+            Return New Respuesta With {.Exito = False, .ResultadoIncierto = True, .Mensaje = ManejoErroresMySql.MensajeResultadoIncierto()}
         Catch ex As Exception
             RegistroErrores.Escribir("Cumplimiento - guardar solicitud ARCO", ex)
             Return Respuesta.Fallo("No se pudo guardar la solicitud. Verifique los datos y la conexión con la base de datos.")
