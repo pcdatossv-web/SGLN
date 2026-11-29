@@ -56,6 +56,8 @@ Partial Class FrmCasos
         Me.btnConfirmarPlazo = New System.Windows.Forms.Button()
         Me.btnMarcarCumplida = New System.Windows.Forms.Button()
         Me.dgvActuaciones = New System.Windows.Forms.DataGridView()
+        Me.cboPendientesActuacion = New System.Windows.Forms.ComboBox()
+        Me.btnRecuperarActuacion = New System.Windows.Forms.Button()
         CType(Me.dgvCasos, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.grpCaso.SuspendLayout()
         Me.grpPlazos.SuspendLayout()
