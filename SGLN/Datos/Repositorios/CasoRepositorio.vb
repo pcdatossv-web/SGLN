@@ -356,8 +356,6 @@ Public Class CasoRepositorio
             Convert.ToInt32(fila("ID_Tipo_Actuacion")) = actuacion.IDTipoActuacion AndAlso
             Convert.ToDateTime(fila("Fecha_Notificacion")).Date = actuacion.FechaNotificacion.Date AndAlso
             Convert.ToInt32(fila("Plazo_Legal_Dias")) = actuacion.PlazoLegalDias AndAlso
-            Not Convert.IsDBNull(fila("Fecha_Vencimiento_Calculada")) AndAlso
-            Convert.ToDateTime(fila("Fecha_Vencimiento_Calculada")).Date = actuacion.FechaVencimiento.Value.Date AndAlso
             String.Equals(Convert.ToString(fila("Observaciones")), If(actuacion.Observaciones, "").Trim(), StringComparison.Ordinal) AndAlso
             String.Equals(Convert.ToString(fila("Usuario_Confirma")), Sesion.NombreUsuario, StringComparison.Ordinal)
         If Not coincide Then Throw New InvalidOperationException("La clave de confirmación ya está asociada a otra actuación o a datos distintos. No repita la operación; revise el historial.")
@@ -383,8 +381,6 @@ Public Class CasoRepositorio
                     Convert.ToInt32(lector("ID_Tipo_Actuacion")) = actuacion.IDTipoActuacion AndAlso
                     Convert.ToDateTime(lector("Fecha_Notificacion")).Date = actuacion.FechaNotificacion.Date AndAlso
                     Convert.ToInt32(lector("Plazo_Legal_Dias")) = actuacion.PlazoLegalDias AndAlso
-                    Not Convert.IsDBNull(lector("Fecha_Vencimiento_Calculada")) AndAlso
-                    Convert.ToDateTime(lector("Fecha_Vencimiento_Calculada")).Date = actuacion.FechaVencimiento.Value.Date AndAlso
                     String.Equals(Convert.ToString(lector("Observaciones")), If(actuacion.Observaciones, "").Trim(), StringComparison.Ordinal) AndAlso
                     String.Equals(Convert.ToString(lector("Usuario_Confirma")), Sesion.NombreUsuario, StringComparison.Ordinal)
                 If Not coincide Then Throw New InvalidOperationException("La clave de confirmación ya está asociada a otra actuación o a datos distintos. No repita la operación; revise el historial.")
