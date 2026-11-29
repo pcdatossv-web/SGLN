@@ -114,6 +114,7 @@ Public Class CumplimientoRepositorio
 
     ''' <summary>Reconoce un alta LDA/FT confirmada usando UUID y datos exactos.</summary>
     Public Function ReconciliarOperacion(operacion As OperacionLdaft) As Boolean
+        If Not Permisos.TieneAcceso("cumplimiento.operaciones") Then Throw New UnauthorizedAccessException("No tiene permiso para consultar operaciones LDA/FT.")
         Dim clave As Guid
         If operacion Is Nothing OrElse Not Guid.TryParse(operacion.ClaveIdempotencia, clave) Then Return False
         Dim tabla As DataTable = Consultar(
@@ -339,6 +340,7 @@ Public Class CumplimientoRepositorio
 
     ''' <summary>Reconoce una solicitud ARCO confirmada mediante UUID y datos exactos.</summary>
     Public Function ReconciliarSolicitud(solicitud As SolicitudArco) As Boolean
+        If Not Permisos.TieneAcceso("cumplimiento.arco") Then Throw New UnauthorizedAccessException("No tiene permiso para consultar solicitudes ARCO.")
         Dim clave As Guid
         If solicitud Is Nothing OrElse Not Guid.TryParse(solicitud.ClaveIdempotencia, clave) Then Return False
         Dim tabla As DataTable = Consultar(
