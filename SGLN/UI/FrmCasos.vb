@@ -1050,9 +1050,13 @@ Public Class FrmCasos
 
     Private Sub txtObservaciones_TextChanged(sender As Object, e As EventArgs) Handles txtObservaciones.TextChanged
         If _cargando OrElse _confirmacionPlazoIncierta Then Return
-        ' Las observaciones forman parte del contenido del intento: si cambian
-        ' antes de enviarlo, la nueva confirmación debe usar otro UUID.
+        ' Las observaciones forman parte del contenido del intento. Invalidar
+        ' también la propuesta obliga a recalcular y generar un UUID nuevo.
         _claveIdempotenciaActuacion = ""
+        _fechaPropuesta = Nothing
+        lblPropuesta.Text = "Sin cálculo. Presione ""Calcular"" y confirme el resultado."
+        lblPropuesta.ForeColor = Color.DimGray
+        ActualizarAccionesPlazo()
     End Sub
 
     Private Sub FrmCasos_FormClosed(sender As Object, e As FormClosedEventArgs) Handles MyBase.FormClosed
