@@ -1,5 +1,6 @@
 Imports System
 Imports System.Data
+Imports MySql.Data.MySqlClient
 
 ''' <summary>
 ''' Servicio de apoyo para proponer fechas de vencimiento con días hábiles
@@ -81,6 +82,9 @@ Public Class ServicioPlazos
             ' asociada a otro expediente o estado ya cerrado) deben llegar a la
             ' interfaz como mensajes de negocio, no ocultarse como error técnico.
             Return Respuesta.Fallo(ex.Message)
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Confirmar plazo - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo confirmar el plazo"))
         Catch ex As Exception
             RegistroErrores.Escribir("Confirmar plazo", ex)
             Return Respuesta.Fallo("No se pudo confirmar el plazo. Verifique los datos y la conexión con la base de datos.")
@@ -91,6 +95,9 @@ Public Class ServicioPlazos
         If Not TienePermisoVigente("casos.cumplir_plazo") Then Return 0
         Try
             Return _repositorio.MarcarVencidas()
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Actualizar plazos vencidos - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo actualizar los plazos vencidos"))
         Catch ex As Exception
             RegistroErrores.Escribir("Actualizar plazos vencidos", ex)
             ' -1 distingue un fallo de infraestructura de una ejecución correcta
@@ -107,6 +114,9 @@ Public Class ServicioPlazos
             Dim filas As Integer = _repositorio.MarcarCumplida(idActuacion)
             If filas = 0 Then Return Respuesta.Fallo("La actuación no existe, ya fue atendida o no está en un estado que permita marcarla como cumplida.")
             Return Respuesta.Ok("Actuación marcada como cumplida.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Marcar actuación cumplida - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo marcar la actuación como cumplida"))
         Catch ex As Exception
             RegistroErrores.Escribir("Marcar actuación cumplida", ex)
             Return Respuesta.Fallo("No se pudo actualizar la actuación. Verifique la conexión y vuelva a intentarlo.")
