@@ -1048,6 +1048,13 @@ Public Class FrmCasos
         ActualizarAccionesPlazo()
     End Sub
 
+    Private Sub txtObservaciones_TextChanged(sender As Object, e As EventArgs) Handles txtObservaciones.TextChanged
+        If _cargando OrElse _confirmacionPlazoIncierta Then Return
+        ' Las observaciones forman parte del contenido del intento: si cambian
+        ' antes de enviarlo, la nueva confirmación debe usar otro UUID.
+        _claveIdempotenciaActuacion = ""
+    End Sub
+
     Private Sub FrmCasos_FormClosed(sender As Object, e As FormClosedEventArgs) Handles MyBase.FormClosed
         If _fuenteEstadoActuacion IsNot Nothing Then
             _fuenteEstadoActuacion.Dispose()
