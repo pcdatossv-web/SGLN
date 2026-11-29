@@ -30,14 +30,17 @@
      mysql -u root -p sgln_sv < Migracion_Indice_Documentos.sql
      mysql -u root -p sgln_sv < Migracion_Indice_Auditoria.sql
      mysql -u root -p sgln_sv < Migracion_Expedientes_Sin_Juzgado_Duplicados.sql
+     mysql -u root -p sgln_sv < Migracion_Idempotencia_Actuaciones.sql
    La migración de seguridad crea la tabla de control de intentos fallidos.
    La migración de documentos añade índices para búsquedas SHA-256 exactas
    y para ordenar la lista paginada por fecha. La migración de auditoría
    optimiza el orden cronológico de la bitácora. La migración de expedientes
    reemplaza la unicidad que permitía duplicados cuando ID_Juzgado era NULL.
-   Antes de ejecutarla, compruebe que su consulta de prevalidación no devuelva
-   filas; si existen colisiones, resuélvalas conservando referencias e historial.
-   Esta última migración se ejecuta una sola vez en bases ya existentes.
+   Antes de ejecutar la migración de expedientes, compruebe que su consulta
+   de prevalidación no devuelva filas; si existen colisiones, resuélvalas
+   conservando referencias e historial. La migración de idempotencia añade una
+   clave UUID nullable y única para nuevas actuaciones; las históricas permanecen
+   NULL. Cada migración se ejecuta una sola vez en bases ya existentes.
    Aplique también Privilegios_Minimos.sql para retirar permisos DELETE globales
    de cuentas sgln_app anteriores.
 
