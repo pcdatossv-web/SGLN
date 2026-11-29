@@ -179,6 +179,15 @@ Public Class ServicioCumplimiento
         End Try
         If tabla.Rows.Count = 0 Then Return Respuesta.Fallo("La operación no existe.")
 
+        If fechaReporte = Date.MinValue OrElse fechaReporte.Date.Year < 1000 Then Return Respuesta.Fallo("La fecha de reporte debe ser igual o posterior al 01/01/1000.")
+        If fechaReporte.Date > Date.Today Then
+            Return Respuesta.Fallo("La fecha de reporte no puede ser futura.")
+        End If
+        Dim fechaOperacion As Date = Convert.ToDateTime(tabla.Rows(0)("Fecha_Operacion")).Date
+        If fechaReporte.Date < fechaOperacion Then
+            Return Respuesta.Fallo("La fecha de reporte no puede ser anterior a la operación.")
+        End If
+
         Dim estado As String = Convert.ToString(tabla.Rows(0)("Estado"))
         If estado = "Descartada" Then
             Return Respuesta.Fallo("No se puede reportar una operación descartada.")
@@ -193,15 +202,6 @@ Public Class ServicioCumplimiento
             End If
             Return Respuesta.Fallo("La operación ya fue reportada a la UIF con un resultado distinto. Verifique el registro.")
         End If
-        If fechaReporte = Date.MinValue OrElse fechaReporte.Date.Year < 1000 Then Return Respuesta.Fallo("La fecha de reporte debe ser igual o posterior al 01/01/1000.")
-        If fechaReporte.Date > Date.Today Then
-            Return Respuesta.Fallo("La fecha de reporte no puede ser futura.")
-        End If
-        Dim fechaOperacion As Date = Convert.ToDateTime(tabla.Rows(0)("Fecha_Operacion")).Date
-        If fechaReporte.Date < fechaOperacion Then
-            Return Respuesta.Fallo("La fecha de reporte no puede ser anterior a la operación.")
-        End If
-
         Try
             If _repositorio.MarcarReportada(id, fechaReporte.Date) = 0 Then
                 Return Respuesta.Fallo("La operación cambió de estado. Actualice la lista.")
@@ -428,6 +428,11 @@ Public Class ServicioCumplimiento
         End Try
         If tabla.Rows.Count = 0 Then Return Respuesta.Fallo("La solicitud no existe.")
 
+        If fechaRespuesta = Date.MinValue OrElse fechaRespuesta.Date.Year < 1000 Then Return Respuesta.Fallo("La fecha de respuesta debe ser igual o posterior al 01/01/1000.")
+        If fechaRespuesta.Date > Date.Today Then
+            Return Respuesta.Fallo("La fecha de respuesta no puede ser futura.")
+        End If
+
         If Not tabla.Rows(0).IsNull("Fecha_Respuesta") OrElse
            Convert.ToString(tabla.Rows(0)("Estado")) = "Respondida" Then
             ' Reconciliar únicamente la misma respuesta confirmada. Una fecha
@@ -439,11 +444,6 @@ Public Class ServicioCumplimiento
             End If
             Return Respuesta.Fallo("La solicitud ARCO ya fue respondida con una fecha distinta. Verifique el registro.")
         End If
-        If fechaRespuesta = Date.MinValue OrElse fechaRespuesta.Date.Year < 1000 Then Return Respuesta.Fallo("La fecha de respuesta debe ser igual o posterior al 01/01/1000.")
-        If fechaRespuesta.Date > Date.Today Then
-            Return Respuesta.Fallo("La fecha de respuesta no puede ser futura.")
-        End If
-
         Dim fechaSolicitud As Date = Convert.ToDateTime(tabla.Rows(0)("Fecha_Solicitud")).Date
         If fechaRespuesta.Date < fechaSolicitud Then
             Return Respuesta.Fallo("La fecha de respuesta no puede ser anterior a la solicitud.")
