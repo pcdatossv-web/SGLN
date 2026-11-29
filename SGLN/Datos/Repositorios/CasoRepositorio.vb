@@ -370,8 +370,9 @@ Public Class CasoRepositorio
     Private Function BuscarActuacionPorClaveEnTransaccion(conexion As MySqlConnection,
                                                            transaccion As MySqlTransaction,
                                                            actuacion As ActuacionProcesal) As Integer
-        If String.IsNullOrWhiteSpace(actuacion.ClaveIdempotencia) Then
-            Throw New ArgumentException("La clave de idempotencia de la actuación es obligatoria.", NameOf(actuacion))
+        Dim clave As Guid
+        If Not Guid.TryParse(If(actuacion.ClaveIdempotencia, ""), clave) OrElse clave = Guid.Empty Then
+            Throw New ArgumentException("La clave de idempotencia de la actuación debe ser un UUID válido.", NameOf(actuacion))
         End If
         Using comando As New MySqlCommand(
             "SELECT ID, ID_Caso, ID_Tipo_Actuacion, Fecha_Notificacion, Plazo_Legal_Dias, " &
