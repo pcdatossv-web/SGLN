@@ -83,6 +83,9 @@ Public Class ServicioEntidades
             RegistroErrores.Escribir("Entidades - guardar - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la entidad"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Entidades - guardar", ex)
             Return Respuesta.Fallo("No se pudo guardar la entidad y su perfil. Verifique los datos y la conexión con la base de datos.")
         End Try
@@ -102,6 +105,9 @@ Public Class ServicioEntidades
             RegistroErrores.Escribir("Entidades - desactivar - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo desactivar la entidad"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Entidades - desactivar", ex)
             Return Respuesta.Fallo("No se pudo desactivar la entidad. Verifique la conexión y vuelva a intentarlo.")
         End Try
@@ -139,6 +145,9 @@ Public Class ServicioEntidades
             RegistroErrores.Escribir("Entidades - agregar representante - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo agregar el representante"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Entidades - agregar representante", ex)
             Return Respuesta.Fallo("No se pudo agregar el representante. Verifique los datos y la conexión con la base de datos.")
         End Try
@@ -158,6 +167,9 @@ Public Class ServicioEntidades
             RegistroErrores.Escribir("Entidades - quitar representante - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo quitar el representante"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Entidades - quitar representante", ex)
             Return Respuesta.Fallo("No se pudo quitar el representante. Verifique la conexión y vuelva a intentarlo.")
         End Try
