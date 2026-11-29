@@ -14,6 +14,29 @@ Public Module ManejoErroresMySql
         Return ex.Number = 1205 OrElse ex.Number = 1213
     End Function
 
+    ''' <summary>
+    ''' Detecta códigos documentados de conexión perdida durante una operación
+    ''' de confirmación. No confunde interbloqueos ni errores de integridad.
+    ''' </summary>
+    Public Function EsPerdidaConexion(ex As Exception) As Boolean
+        Dim actual As Exception = ex
+        While actual IsNot Nothing
+            If TypeOf actual Is MySqlException Then
+                Dim numero As Integer = DirectCast(actual, MySqlException).Number
+                If numero = 2006 OrElse numero = 2013 OrElse numero = 2055 Then Return True
+            End If
+            actual = actual.InnerException
+        End While
+        Return False
+    End Function
+
+    Public Function MensajeResultadoIncierto() As String
+        Return "Se perdió la conexión mientras se confirmaba el cambio. No es posible determinar " &
+               "si la base de datos lo guardó. No repita la operación todavía: actualice la " &
+               "información y compruebe si el cambio ya aparece. Si no puede verificarlo, " &
+               "solicite revisión al administrador."
+    End Function
+
     Public Function MensajeReintento(operacion As String) As String
         Dim nombre As String = If(String.IsNullOrWhiteSpace(operacion), "La operación", operacion.Trim())
         Return nombre & " no pudo completarse porque la base de datos detectó " &
