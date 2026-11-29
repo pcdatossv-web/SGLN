@@ -39,6 +39,22 @@ Public NotInheritable Class AlmacenIntentosPendientes
         <DataMember(Order:=20)> Public Property FechaSolicitud As DateTime
         <DataMember(Order:=21)> Public Property ProrrogaAplicada As Boolean
         <DataMember(Order:=22)> Public Property Detalle As String
+
+        ''' <summary>Texto breve para identificar el intento en el selector de recuperación.</summary>
+        Public ReadOnly Property TextoLista As String
+            Get
+                Select Case Tipo
+                    Case "ACTUACION"
+                        Return "Actuación · Caso " & IDCaso.ToString() & " · " & FechaNotificacion.ToString("dd/MM/yyyy") & " · " & Clave
+                    Case "LDAFT"
+                        Return "LDA/FT · " & TipoOperacion & " · " & Monto.ToString("N2") & " " & Moneda & " · " & FechaOperacion.ToString("dd/MM/yyyy") & " · " & Clave
+                    Case "ARCO"
+                        Return "ARCO · Cliente " & IDCliente.ToString() & " · " & TipoDerecho & " · " & FechaSolicitud.ToString("dd/MM/yyyy") & " · " & Clave
+                    Case Else
+                        Return "Intento pendiente · " & Clave
+                End Select
+            End Get
+        End Property
     End Class
 
     Public Shared Sub Guardar(a As ActuacionProcesal)
@@ -79,6 +95,29 @@ Public NotInheritable Class AlmacenIntentosPendientes
         Dim ruta=Path.Combine(Carpeta,Archivo(tipo,ClaveValida(clave)))
         If File.Exists(ruta) Then File.Delete(ruta)
     End Sub
+    ''' <summary>
+    ''' Devuelve exclusivamente los intentos del usuario autenticado y del tipo solicitado.
+    ''' Los archivos de otros usuarios permanecen inaccesibles desde la interfaz actual.
+    ''' </summary>
+    Public Shared Function LeerPendientesUsuario(tipo As String) As List(Of IntentoPendientePersistido)
+        If Sesion.UsuarioActual Is Nothing OrElse Sesion.UsuarioActual.ID <= 0 Then
+            Throw New UnauthorizedAccessException("No hay una sesión válida para recuperar intentos pendientes.")
+        End If
+        If tipo <> "ACTUACION" AndAlso tipo <> "LDAFT" AndAlso tipo <> "ARCO" Then
+            Throw New ArgumentException("Tipo de intento pendiente no válido.", NameOf(tipo))
+        End If
+
+        Dim idUsuarioActual As Integer = Sesion.UsuarioActual.ID
+        Dim salida As New List(Of IntentoPendientePersistido)()
+        For Each item As IntentoPendientePersistido In LeerTodos()
+            If item.IdUsuario = idUsuarioActual AndAlso String.Equals(item.Tipo, tipo, StringComparison.Ordinal) Then
+                salida.Add(item)
+            End If
+        Next
+        salida.Sort(Function(a, b) a.CreadoUtc.CompareTo(b.CreadoUtc))
+        Return salida
+    End Function
+
     Public Shared Function CantidadPendiente() As Integer
         If Not Directory.Exists(Carpeta) Then Return 0
         Return Directory.GetFiles(Carpeta,"*.sglnp",SearchOption.TopDirectoryOnly).Length
