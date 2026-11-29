@@ -235,6 +235,10 @@ Public Class ServicioDocumentos
             If TypeOf ex Is UnauthorizedAccessException Then
                 Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
             End If
+            If TypeOf ex Is MySqlException AndAlso
+               ManejoErroresMySql.EsConflictoTransitorio(DirectCast(ex, MySqlException)) Then
+                Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo importar el documento"))
+            End If
             Return Respuesta.Fallo("No se pudo importar el documento. Verifique el archivo, los permisos de almacenamiento y la conexión con la base de datos.")
         End Try
     End Function
