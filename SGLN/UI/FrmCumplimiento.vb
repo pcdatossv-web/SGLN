@@ -8,7 +8,9 @@ Public Class FrmCumplimiento
     Private ReadOnly _servicio As New ServicioCumplimiento()
     Private _cargando As Boolean
     Private _idOperacion As Integer
+    Private _claveOperacionPendiente As String = ""
     Private _idSolicitud As Integer
+    Private _claveSolicitudPendiente As String = ""
     Private _umbral As Decimal
     Private _umbralDisponible As Boolean
     Private _puedeVer As Boolean
@@ -390,7 +392,18 @@ Public Class FrmCumplimiento
         MostrarMensaje("", True)
     End Sub
 
+    Private Function ObtenerClaveOperacionPendiente() As String
+        If String.IsNullOrWhiteSpace(_claveOperacionPendiente) Then _claveOperacionPendiente = Guid.NewGuid().ToString("D")
+        Return _claveOperacionPendiente
+    End Function
+
+    Private Function ObtenerClaveSolicitudPendiente() As String
+        If String.IsNullOrWhiteSpace(_claveSolicitudPendiente) Then _claveSolicitudPendiente = Guid.NewGuid().ToString("D")
+        Return _claveSolicitudPendiente
+    End Function
+
     Private Sub LimpiarOperacion()
+        _claveOperacionPendiente = ""
         _idOperacion = 0
         _estadoOperacion = ""
         _operacionReportada = False
@@ -443,6 +456,7 @@ Public Class FrmCumplimiento
         Try
             Dim operacion As New OperacionLdaft With {
                 .ID = _idOperacion,
+                .ClaveIdempotencia = If(_idOperacion = 0, ObtenerClaveOperacionPendiente(), ""),
                 .IDCaso = IdOpcional(cboCasoOp),
                 .IDInstrumento = IdOpcional(cboInstrumentoOp),
                 .TipoOperacion = Convert.ToString(cboTipoOperacion.SelectedItem),
@@ -460,6 +474,7 @@ Public Class FrmCumplimiento
                 Return
             End If
 
+            _claveOperacionPendiente = ""
             CargarOperaciones()
             SeleccionarOperacion(operacion.ID)
             MostrarMensaje(respuesta.Mensaje, True)
@@ -628,6 +643,7 @@ Public Class FrmCumplimiento
     End Sub
 
     Private Sub LimpiarSolicitud()
+        _claveSolicitudPendiente = ""
         _idSolicitud = 0
         _solicitudRespondida = False
         cboClienteArco.Enabled = True
@@ -709,6 +725,7 @@ Public Class FrmCumplimiento
         Try
             Dim solicitud As New SolicitudArco With {
                 .ID = _idSolicitud,
+                .ClaveIdempotencia = If(_idSolicitud = 0, ObtenerClaveSolicitudPendiente(), ""),
                 .IDCliente = UtileriasUI.ValorCombo(cboClienteArco),
                 .TipoDerecho = Convert.ToString(cboTipoDerecho.SelectedItem),
                 .FechaSolicitud = dtpFechaSolicitud.Value.Date,
@@ -722,6 +739,7 @@ Public Class FrmCumplimiento
                 Return
             End If
 
+            _claveSolicitudPendiente = ""
             CargarSolicitudes()
             SeleccionarSolicitud(solicitud.ID)
             MostrarMensaje(respuesta.Mensaje, True)
