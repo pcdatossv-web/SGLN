@@ -291,6 +291,29 @@ Public Class EntidadRepositorio
                     End Using
                     If clienteActivo <> 1 Then Throw New InvalidOperationException("No se pueden agregar clientes inactivos como representantes.")
 
+                    ' La clave única (ID_Entidad, ID_Cliente) permite reconciliar
+                    ' un reintento tras perder la respuesta del COMMIT. Solo se
+                    ' considera satisfecha la solicitud si los datos coinciden.
+                    Using consultarExistente As New MySqlCommand(
+                        "SELECT Cargo, Tipo_Representacion FROM Representantes_Legales " &
+                        "WHERE ID_Entidad = @entidad AND ID_Cliente = @cliente FOR UPDATE",
+                        conexion, transaccion)
+                        Parametro(consultarExistente, "@entidad", idEntidad)
+                        Parametro(consultarExistente, "@cliente", idCliente)
+                        Using lector As MySqlDataReader = consultarExistente.ExecuteReader()
+                            If lector.Read() Then
+                                Dim cargoExistente As String = If(lector.IsDBNull(0), "", Convert.ToString(lector(0)))
+                                Dim tipoExistente As String = If(lector.IsDBNull(1), "", Convert.ToString(lector(1)))
+                                If String.Equals(cargoExistente, cargo, StringComparison.Ordinal) AndAlso
+                                   String.Equals(tipoExistente, tipo, StringComparison.Ordinal) Then
+                                    Return 1
+                                End If
+                                Throw New InvalidOperationException(
+                                    "El cliente ya representa a esta entidad con datos distintos. Actualice la información antes de continuar.")
+                            End If
+                        End Using
+                    End Using
+
                     Ejecutar(conexion, transaccion,
                         "INSERT INTO Representantes_Legales (ID_Entidad, ID_Cliente, Cargo, Tipo_Representacion) " &
                         "VALUES (@entidad, @cliente, @cargo, @tipo)",
