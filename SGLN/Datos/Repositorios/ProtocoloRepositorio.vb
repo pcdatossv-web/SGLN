@@ -739,7 +739,19 @@ Public Class ProtocoloRepositorio
                     Dim valor As Object = consultar.ExecuteScalar()
                     If valor IsNot Nothing AndAlso Not Convert.IsDBNull(valor) Then idInstrumento = Convert.ToInt32(valor)
                 End Using
-                If idInstrumento <= 0 Then Return 0
+                If idInstrumento <= 0 Then
+                    ' La bitácora inmutable permite distinguir un compareciente
+                    ' eliminado por una solicitud anterior de un ID inexistente.
+                    Using consultarAuditoria As New MySqlCommand(
+                        "SELECT COUNT(*) FROM Audit_Log " &
+                        "WHERE Tabla_Afectada = 'Comparecientes_Instrumento' " &
+                        "AND ID_Registro = @id AND Accion = 'QUITAR COMPARECIENTE'",
+                        conexion, transaccion)
+                        Parametro(consultarAuditoria, "@id", id)
+                        If Convert.ToInt32(consultarAuditoria.ExecuteScalar()) > 0 Then Return 1
+                    End Using
+                    Return 0
+                End If
 
                 Dim motivo As String = ""
                 If Not BloquearInstrumentoVigente(conexion, transaccion, idInstrumento, motivo) Then
