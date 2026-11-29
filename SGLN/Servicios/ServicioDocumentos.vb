@@ -80,9 +80,6 @@ Public Class ServicioDocumentos
             If informacion.Length > TamanoMaximoMb * 1024L * 1024L Then
                 Return Respuesta.Fallo("El archivo supera el límite de " & TamanoMaximoMb & " MB.")
             End If
-        Catch ex As ResultadoTransaccionInciertoException
-            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
-            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
         Catch ex As Exception
             RegistroErrores.Escribir("Documentos - validar archivo de origen", ex)
             Return Respuesta.Fallo("No se pudo acceder al archivo seleccionado. Verifique la ruta y los permisos.")
