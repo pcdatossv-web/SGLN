@@ -41,6 +41,9 @@ Public Class ServicioRoles
     End Function
 
     Public Function Crear(nombre As String, descripcion As String, codigos As List(Of String)) As Respuesta
+        If codigos Is Nothing Then
+            Return Respuesta.Fallo("La lista de permisos no fue proporcionada. No se creó el rol.")
+        End If
         If Not Permisos.TieneAcceso("config.roles") Then Return Respuesta.Fallo("No tiene permiso para administrar roles.")
         If Not EsAdministradorAutenticado() Then
             Return Respuesta.Fallo("Solo un administrador puede crear o modificar roles y sus permisos.")
@@ -61,6 +64,9 @@ Public Class ServicioRoles
 
     Public Function Actualizar(id As Integer, nombre As String, descripcion As String,
                                activo As Boolean, codigos As List(Of String)) As Respuesta
+        If codigos Is Nothing Then
+            Return Respuesta.Fallo("La lista de permisos no fue proporcionada. No se modificó el rol.")
+        End If
         If Not Permisos.TieneAcceso("config.roles") Then Return Respuesta.Fallo("No tiene permiso para administrar roles.")
         If Not EsAdministradorAutenticado() Then
             Return Respuesta.Fallo("Solo un administrador puede crear o modificar roles y sus permisos.")
