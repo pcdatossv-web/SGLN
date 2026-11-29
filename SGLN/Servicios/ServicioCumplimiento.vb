@@ -177,6 +177,50 @@ Public Class ServicioCumplimiento
         Return New Respuesta With {.Exito = True, .Mensaje = mensaje, .ID = operacion.ID}
     End Function
 
+    ''' <summary>Reconcilia intentos locales de LDA/FT y ARCO sin repetir escrituras.</summary>
+    Public Function ReconciliarPendientesLocales() As Integer
+        If Not Permisos.RevalidarSesion() Then Return 0
+        Dim recuperadas As Integer = 0
+        For Each pendiente As AlmacenIntentosPendientes.IntentoPendientePersistido In AlmacenIntentosPendientes.LeerTodos()
+            If pendiente.IdUsuario <> Sesion.UsuarioActual.ID Then Continue For
+            Try
+                If pendiente.Tipo = "LDAFT" AndAlso Permisos.Puede("cumplimiento.operaciones") Then
+                    Dim operacion As New OperacionLdaft With {
+                        .ClaveIdempotencia = pendiente.Clave,
+                        .IDCaso = If(pendiente.IDCaso > 0, CType(pendiente.IDCaso, Integer?), Nothing),
+                        .IDInstrumento = pendiente.IDInstrumento,
+                        .TipoOperacion = pendiente.TipoOperacion,
+                        .Monto = pendiente.Monto,
+                        .Moneda = pendiente.Moneda,
+                        .FechaOperacion = pendiente.FechaOperacion,
+                        .Descripcion = pendiente.Descripcion,
+                        .Observaciones = pendiente.Observaciones
+                    }
+                    If _repositorio.ReconciliarOperacion(operacion) Then
+                        AlmacenIntentosPendientes.Eliminar("LDAFT", pendiente.Clave)
+                        recuperadas += 1
+                    End If
+                ElseIf pendiente.Tipo = "ARCO" AndAlso Permisos.Puede("cumplimiento.arco") Then
+                    Dim solicitud As New SolicitudArco With {
+                        .ClaveIdempotencia = pendiente.Clave,
+                        .IDCliente = pendiente.IDCliente,
+                        .TipoDerecho = pendiente.TipoDerecho,
+                        .FechaSolicitud = pendiente.FechaSolicitud,
+                        .ProrrogaAplicada = pendiente.ProrrogaAplicada,
+                        .Detalle = pendiente.Detalle
+                    }
+                    If _repositorio.ReconciliarSolicitud(solicitud) Then
+                        AlmacenIntentosPendientes.Eliminar("ARCO", pendiente.Clave)
+                        recuperadas += 1
+                    End If
+                End If
+            Catch ex As Exception
+                RegistroErrores.Escribir("Reconciliar intento local de cumplimiento", ex)
+            End Try
+        Next
+        Return recuperadas
+    End Function
+
     Public Function MarcarReportada(id As Integer, fechaReporte As Date) As Respuesta
         If Not Permisos.TieneAccesoAlguno("cumplimiento.reportar_uif") Then Return Respuesta.Fallo("No tiene permiso para reportar operaciones a la UIF.")
 

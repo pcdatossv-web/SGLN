@@ -677,6 +677,14 @@ Public Class FrmCasos
             .Observaciones = txtObservaciones.Text
         }
 
+        Try
+            AlmacenIntentosPendientes.Guardar(actuacion)
+        Catch ex As Exception
+            RegistroErrores.Escribir("Casos - persistir intento de actuación", ex)
+            MostrarMensaje("No se pudo proteger localmente el intento. No se envió ninguna escritura a la base de datos.", False)
+            Return
+        End Try
+
         Dim respuesta As Respuesta = _plazos.Confirmar(actuacion)
         If Not respuesta.Exito Then
             If respuesta.ResultadoIncierto Then
@@ -688,6 +696,11 @@ Public Class FrmCasos
         End If
 
         _confirmacionPlazoIncierta = False
+        Try
+            AlmacenIntentosPendientes.Eliminar("ACTUACION", actuacion.ClaveIdempotencia)
+        Catch ex As Exception
+            RegistroErrores.Escribir("Casos - limpiar intento confirmado", ex)
+        End Try
         CargarActuaciones()
         LimpiarPlazo()
         If _actuacionesDisponibles Then

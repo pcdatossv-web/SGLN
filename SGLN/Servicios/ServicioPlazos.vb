@@ -129,6 +129,36 @@ Public Class ServicioPlazos
         }
     End Function
 
+    ''' <summary>
+    ''' Consulta los intentos locales de actuaciones del usuario activo.
+    ''' Solo elimina un archivo cuando MySQL confirma UUID, contenido y usuario.
+    ''' No reejecuta escrituras.
+    ''' </summary>
+    Public Function ReconciliarPendientesLocales() As Integer
+        If Not Permisos.RevalidarSesion() OrElse Not Permisos.Puede("casos.confirmar_plazo") Then Return 0
+        Dim recuperadas As Integer = 0
+        For Each pendiente As AlmacenIntentosPendientes.IntentoPendientePersistido In AlmacenIntentosPendientes.LeerTodos()
+            If pendiente.Tipo <> "ACTUACION" OrElse pendiente.IdUsuario <> Sesion.UsuarioActual.ID Then Continue For
+            Try
+                Dim actuacion As New ActuacionProcesal With {
+                    .ClaveIdempotencia = pendiente.Clave,
+                    .IDCaso = pendiente.IDCaso,
+                    .IDTipoActuacion = pendiente.IDTipoActuacion,
+                    .FechaNotificacion = pendiente.FechaNotificacion,
+                    .PlazoLegalDias = pendiente.PlazoLegalDias,
+                    .Observaciones = pendiente.Observaciones
+                }
+                If _repositorio.ReconciliarActuacion(actuacion) > 0 Then
+                    AlmacenIntentosPendientes.Eliminar("ACTUACION", pendiente.Clave)
+                    recuperadas += 1
+                End If
+            Catch ex As Exception
+                RegistroErrores.Escribir("Reconciliar intento local de actuación", ex)
+            End Try
+        Next
+        Return recuperadas
+    End Function
+
     Public Function ActualizarVencidas() As Integer
         If Not TienePermisoVigente("casos.cumplir_plazo") Then Return 0
         Try

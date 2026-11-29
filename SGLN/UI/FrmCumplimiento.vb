@@ -473,6 +473,16 @@ Public Class FrmCumplimiento
                 .Observaciones = txtObservacionesOp.Text
             }
 
+            If operacion.ID = 0 Then
+                Try
+                    AlmacenIntentosPendientes.Guardar(operacion)
+                Catch ex As Exception
+                    RegistroErrores.Escribir("Cumplimiento - persistir intento LDA/FT", ex)
+                    MostrarMensaje("No se pudo proteger localmente el intento. No se envió ninguna escritura a la base de datos.", False)
+                    Return
+                End Try
+            End If
+
             Dim respuesta As Respuesta = _servicio.GuardarOperacion(operacion)
             If Not respuesta.Exito Then
                 If respuesta.ResultadoIncierto Then
@@ -484,6 +494,13 @@ Public Class FrmCumplimiento
             End If
 
             _operacionIntentoIncierto = False
+            If operacion.ID > 0 Then
+                Try
+                    AlmacenIntentosPendientes.Eliminar("LDAFT", operacion.ClaveIdempotencia)
+                Catch ex As Exception
+                    RegistroErrores.Escribir("Cumplimiento - limpiar intento LDA/FT confirmado", ex)
+                End Try
+            End If
             _claveOperacionPendiente = ""
             CargarOperaciones()
             SeleccionarOperacion(operacion.ID)
@@ -746,6 +763,16 @@ Public Class FrmCumplimiento
                 .Detalle = txtDetalleArco.Text
             }
 
+            If solicitud.ID = 0 Then
+                Try
+                    AlmacenIntentosPendientes.Guardar(solicitud)
+                Catch ex As Exception
+                    RegistroErrores.Escribir("Cumplimiento - persistir intento ARCO", ex)
+                    MostrarMensaje("No se pudo proteger localmente el intento. No se envió ninguna escritura a la base de datos.", False)
+                    Return
+                End Try
+            End If
+
             Dim respuesta As Respuesta = _servicio.GuardarSolicitud(solicitud)
             If Not respuesta.Exito Then
                 If respuesta.ResultadoIncierto Then
@@ -757,6 +784,13 @@ Public Class FrmCumplimiento
             End If
 
             _solicitudIntentoIncierto = False
+            If solicitud.ID > 0 Then
+                Try
+                    AlmacenIntentosPendientes.Eliminar("ARCO", solicitud.ClaveIdempotencia)
+                Catch ex As Exception
+                    RegistroErrores.Escribir("Cumplimiento - limpiar intento ARCO confirmado", ex)
+                End Try
+            End If
             _claveSolicitudPendiente = ""
             CargarSolicitudes()
             SeleccionarSolicitud(solicitud.ID)
