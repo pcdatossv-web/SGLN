@@ -196,7 +196,7 @@ CREATE TABLE IF NOT EXISTS Casos (
     Fecha_Apertura    DATE NOT NULL,
     Responsable       VARCHAR(120) NULL,
     PRIMARY KEY (ID),
-    UNIQUE KEY UX_Casos_Expediente (Numero_Expediente, ID_Juzgado_Unico),
+    UNIQUE KEY UX_Casos_Expediente_Sin_Nulos (Numero_Expediente, ID_Juzgado_Unico),
     CONSTRAINT FK_Casos_Cliente FOREIGN KEY (ID_Cliente) REFERENCES Clientes(ID),
     CONSTRAINT FK_Casos_Juzgado FOREIGN KEY (ID_Juzgado) REFERENCES Juzgados(ID),
     CONSTRAINT CK_Casos_Estado CHECK (Estado IN ('Activo', 'Suspendido', 'Cerrado', 'Archivado'))

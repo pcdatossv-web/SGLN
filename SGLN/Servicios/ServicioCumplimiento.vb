@@ -554,7 +554,7 @@ Public Class ServicioCumplimiento
 
     Private Function TipoDerechoValido(tipo As String) As Boolean
         Select Case tipo
-            Case "Acceso", "Rectificación", "Cancelación", "Oposición"
+            Case "Acceso", "Rectificación", "Cancelación", "Oposición", "Portabilidad", "Olvido"
                 Return True
             Case Else
                 Return False

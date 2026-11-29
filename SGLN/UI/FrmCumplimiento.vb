@@ -132,7 +132,7 @@ Public Class FrmCumplimiento
         cboMoneda.SelectedIndex = 0
 
         cboTipoDerecho.Items.Clear()
-        cboTipoDerecho.Items.AddRange(New Object() {"Acceso", "Rectificación", "Cancelación", "Oposición"})
+        cboTipoDerecho.Items.AddRange(New Object() {"Acceso", "Rectificación", "Cancelación", "Oposición", "Portabilidad", "Olvido"})
         cboTipoDerecho.SelectedIndex = 0
 
         cboEstadoArco.Items.Clear()

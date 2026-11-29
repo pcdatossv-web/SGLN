@@ -1,25 +1,44 @@
 /* ============================================================
-   SGLN - Migración de integridad de perfiles LDA/FT
-   Ejecutar UNA SOLA VEZ en bases existentes creadas antes de esta
-   corrección, después de realizar un respaldo.
-
-   No ejecutar en una base recién creada con el Esquema_MySQL.sql
-   actualizado: esa versión ya incluye CK_Perfil_Dueno_Exclusivo.
-   Requiere MySQL 8.0.18+.
+   SGLN - Integridad exclusiva de perfiles LDA/FT.
+   Aplicar en bases existentes. Es aditiva: no actualiza ni elimina datos.
+   Si existen perfiles sin titular o con ambos titulares, se detiene
+   antes de alterar la tabla. Requiere MySQL 8.0.18+.
    ============================================================ */
 
--- Primero revisar los registros que incumplen la regla de titular único.
--- Si esta consulta devuelve filas, corregirlas antes de continuar.
-SELECT ID, ID_Cliente, ID_Entidad
-FROM Perfil_LDAFT
-WHERE (ID_Cliente IS NULL AND ID_Entidad IS NULL)
-   OR (ID_Cliente IS NOT NULL AND ID_Entidad IS NOT NULL);
+DROP PROCEDURE IF EXISTS sp_MigrarIntegridadPerfilLDAFT;
+DELIMITER $$
 
--- Cada perfil debe pertenecer a un cliente O a una entidad, nunca a ambos.
-ALTER TABLE Perfil_LDAFT
-    ADD CONSTRAINT CK_Perfil_Dueno_Exclusivo
-    CHECK (
-        (ID_Cliente IS NOT NULL AND ID_Entidad IS NULL)
-        OR
-        (ID_Cliente IS NULL AND ID_Entidad IS NOT NULL)
-    );
+CREATE PROCEDURE sp_MigrarIntegridadPerfilLDAFT()
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM Perfil_LDAFT
+        WHERE (ID_Cliente IS NULL AND ID_Entidad IS NULL)
+           OR (ID_Cliente IS NOT NULL AND ID_Entidad IS NOT NULL)
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Migracion detenida: hay perfiles LDA/FT sin titular o con cliente y entidad simultaneos. Corrija esos registros conservando su historial.';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+        WHERE CONSTRAINT_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'Perfil_LDAFT'
+          AND CONSTRAINT_NAME = 'CK_Perfil_Dueno_Exclusivo'
+          AND CONSTRAINT_TYPE = 'CHECK'
+    ) THEN
+        ALTER TABLE Perfil_LDAFT
+            ADD CONSTRAINT CK_Perfil_Dueno_Exclusivo
+            CHECK (
+                (ID_Cliente IS NOT NULL AND ID_Entidad IS NULL)
+                OR
+                (ID_Cliente IS NULL AND ID_Entidad IS NOT NULL)
+            );
+    END IF;
+END$$
+
+DELIMITER ;
+
+CALL sp_MigrarIntegridadPerfilLDAFT();
+DROP PROCEDURE IF EXISTS sp_MigrarIntegridadPerfilLDAFT;
