@@ -97,7 +97,8 @@ Public Class ServicioPlazos
             Return _repositorio.MarcarVencidas()
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Actualizar plazos vencidos - conflicto transitorio de base de datos", ex)
-            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo actualizar los plazos vencidos"))
+            ' Este método conserva el contrato numérico: -1 indica fallo de infraestructura.
+            Return -1
         Catch ex As Exception
             RegistroErrores.Escribir("Actualizar plazos vencidos", ex)
             ' -1 distingue un fallo de infraestructura de una ejecución correcta
