@@ -95,6 +95,7 @@ Public Class ServicioDocumentos
         Dim hashRegistrado As String = ""
         Dim archivoReferenciado As Boolean = False
         Dim reconciliacionVerificada As Boolean = False
+        Dim archivoConservado As Boolean = False
         Try
             Dim carpeta As String = RutaBaseDocumentosInterna()
 
@@ -212,6 +213,7 @@ Public Class ServicioDocumentos
                         End If
                     Catch exReconciliacion As Exception
                         archivoReferenciado = True
+                        archivoConservado = True
                         RegistroErrores.Escribir(
                             "Documentos - resultado de importación no confirmado; archivo conservado",
                             exReconciliacion)
@@ -225,10 +227,15 @@ Public Class ServicioDocumentos
                                          Path.GetFullPath(rutaDestino),
                                          StringComparison.OrdinalIgnoreCase) Then
                             File.Delete(rutaLimpieza)
+                            archivoConservado = File.Exists(rutaLimpieza)
+                        Else
+                            archivoConservado = True
                         End If
                     End If
                 End If
             Catch exLimpieza As Exception
+                archivoConservado = destinoPublicadoPorEstaImportacion AndAlso
+                    Not String.IsNullOrWhiteSpace(rutaDestino) AndAlso File.Exists(rutaDestino)
                 ' La limpieza es best-effort; ante una ruta insegura se conserva
                 ' el archivo para evitar borrar datos ajenos fuera del almacén.
                 ' Registrar el fallo para que un posible archivo huérfano no quede
@@ -246,10 +253,16 @@ Public Class ServicioDocumentos
                         "La conexión se perdió durante la confirmación, pero se verificó que el documento ya quedó registrado. " &
                         "Actualice la lista y no vuelva a importarlo.")
                 End If
-                If reconciliacionVerificada AndAlso Not archivoReferenciado Then
+                If reconciliacionVerificada AndAlso Not archivoReferenciado AndAlso Not archivoConservado Then
                     Return Respuesta.Fallo(
                         "La conexión se perdió durante la confirmación y no se encontró el registro del documento. " &
                         "El archivo publicado se limpió después de verificar la base de datos. Actualice la lista antes de reintentar.")
+                End If
+                If reconciliacionVerificada AndAlso Not archivoReferenciado AndAlso archivoConservado Then
+                    Return Respuesta.Fallo(
+                        "La conexión se perdió durante la confirmación y no se encontró el registro del documento, " &
+                        "pero el archivo no pudo eliminarse y se conserva en almacenamiento. No vuelva a importarlo; " &
+                        "solicite revisión para evitar duplicados o archivos huérfanos.")
                 End If
                 Return Respuesta.Fallo(
                     "La conexión se perdió durante la confirmación y no fue posible verificar el registro. " &
