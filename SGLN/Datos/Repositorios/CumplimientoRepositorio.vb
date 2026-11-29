@@ -89,6 +89,9 @@ Public Class CumplimientoRepositorio
         If Not Permisos.TieneAcceso("cumplimiento.operaciones") Then Throw New UnauthorizedAccessException("No tiene permiso para gestionar operaciones LDA/FT.")
         If operacion Is Nothing Then Throw New ArgumentNullException(NameOf(operacion))
         If operacion.ID <> 0 Then Throw New ArgumentException("Para registrar una operación nueva, el identificador debe ser cero.", NameOf(operacion))
+        Dim claveOperacion As Guid
+        If Not Guid.TryParse(operacion.ClaveIdempotencia, claveOperacion) Then Throw New ArgumentException("La clave de idempotencia de la operación no es válida.", NameOf(operacion))
+        operacion.ClaveIdempotencia = claveOperacion.ToString("D")
         ValidarDatosOperacion(operacion)
         NormalizarDatosOperacion(operacion)
         Return EnTransaccion(
@@ -97,15 +100,44 @@ Public Class CumplimientoRepositorio
                     operacion.IDCaso, operacion.IDInstrumento)
                 Dim nuevoId As Integer = InsertarYObtenerId(conexion, transaccion,
                     "INSERT INTO Operaciones_LDAFT (ID_Caso, ID_Instrumento, Tipo_Operacion, Monto, Moneda, " &
-                    "Fecha_Operacion, Descripcion, Estado, Fecha_Vencimiento_Analisis, Fecha_Vencimiento_Reporte, Observaciones) " &
-                    "VALUES (@caso, @instrumento, @tipo, @monto, @moneda, @fecha, @descripcion, 'Registrada', @analisis, @reporte, @observaciones)",
+                    "Fecha_Operacion, Descripcion, Estado, Fecha_Vencimiento_Analisis, Fecha_Vencimiento_Reporte, Observaciones, Clave_Idempotencia) " &
+                    "VALUES (@caso, @instrumento, @tipo, @monto, @moneda, @fecha, @descripcion, 'Registrada', @analisis, @reporte, @observaciones, @clave)",
                     Sub(comando As MySqlCommand)
                         AgregarParametrosOperacion(comando, operacion)
+                        Parametro(comando, "@clave", operacion.ClaveIdempotencia)
                     End Sub)
                 AuditarEnTransaccion(conexion, transaccion, "CREAR", "Operaciones_LDAFT", nuevoId,
                     "Operación LDA/FT registrada")
                 Return nuevoId
             End Function)
+    End Function
+
+    ''' <summary>Reconoce un alta LDA/FT confirmada usando UUID y datos exactos.</summary>
+    Public Function ReconciliarOperacion(operacion As OperacionLdaft) As Boolean
+        Dim clave As Guid
+        If operacion Is Nothing OrElse Not Guid.TryParse(operacion.ClaveIdempotencia, clave) Then Return False
+        Dim tabla As DataTable = Consultar(
+            "SELECT * FROM Operaciones_LDAFT WHERE Clave_Idempotencia = @clave",
+            Sub(comando As MySqlCommand)
+                Parametro(comando, "@clave", operacion.ClaveIdempotencia)
+            End Sub)
+        If tabla.Rows.Count <> 1 Then Return False
+        Dim fila As DataRow = tabla.Rows(0)
+        Dim idCasoGuardado As Integer = If(fila.IsNull("ID_Caso"), 0, Convert.ToInt32(fila("ID_Caso")))
+        Dim idInstrumentoGuardado As Integer = If(fila.IsNull("ID_Instrumento"), 0, Convert.ToInt32(fila("ID_Instrumento")))
+        If idCasoGuardado <> If(operacion.IDCaso, 0) OrElse
+           idInstrumentoGuardado <> If(operacion.IDInstrumento, 0) OrElse
+           Convert.ToString(fila("Tipo_Operacion")) <> operacion.TipoOperacion OrElse
+           Convert.ToDecimal(fila("Monto")) <> operacion.Monto OrElse
+           Convert.ToString(fila("Moneda")) <> operacion.Moneda OrElse
+           Convert.ToDateTime(fila("Fecha_Operacion")).Date <> operacion.FechaOperacion.Date OrElse
+           If(fila.IsNull("Descripcion"), "", Convert.ToString(fila("Descripcion"))) <> If(operacion.Descripcion, "").Trim() OrElse
+           If(fila.IsNull("Observaciones"), "", Convert.ToString(fila("Observaciones"))) <> If(operacion.Observaciones, "").Trim() Then Return False
+        operacion.ID = Convert.ToInt32(fila("ID"))
+        operacion.Estado = Convert.ToString(fila("Estado"))
+        operacion.FechaVencimientoAnalisis = If(fila.IsNull("Fecha_Vencimiento_Analisis"), CType(Nothing, Date?), Convert.ToDateTime(fila("Fecha_Vencimiento_Analisis")).Date)
+        operacion.FechaVencimientoReporte = If(fila.IsNull("Fecha_Vencimiento_Reporte"), CType(Nothing, Date?), Convert.ToDateTime(fila("Fecha_Vencimiento_Reporte")).Date)
+        Return True
     End Function
 
     Public Function ActualizarOperacion(operacion As OperacionLdaft) As Integer
@@ -280,25 +312,52 @@ Public Class CumplimientoRepositorio
         If Not Permisos.TieneAcceso("cumplimiento.arco") Then Throw New UnauthorizedAccessException("No tiene permiso para gestionar solicitudes ARCO.")
         If solicitud Is Nothing Then Throw New ArgumentNullException(NameOf(solicitud))
         If solicitud.ID <> 0 Then Throw New ArgumentException("Para registrar una solicitud nueva, el identificador debe ser cero.", NameOf(solicitud))
+        Dim claveSolicitud As Guid
+        If Not Guid.TryParse(solicitud.ClaveIdempotencia, claveSolicitud) Then Throw New ArgumentException("La clave de idempotencia de la solicitud ARCO no es válida.", NameOf(solicitud))
+        solicitud.ClaveIdempotencia = claveSolicitud.ToString("D")
         ValidarSolicitudNueva(solicitud)
         Return EnTransaccion(
             Function(conexion As MySqlConnection, transaccion As MySqlTransaction) As Integer
                 ValidarClienteSolicitudEnTransaccion(conexion, transaccion, solicitud.IDCliente)
                 Dim nuevoId As Integer = InsertarYObtenerId(conexion, transaccion,
                     "INSERT INTO Solicitudes_ARCO (ID_Cliente, Tipo_Derecho, Fecha_Solicitud, Fecha_Vencimiento, " &
-                    "Fecha_Vencimiento_Prorroga, Prorroga_Aplicada, Estado, Fecha_Respuesta, Detalle) " &
-                    "VALUES (@cliente, @derecho, @solicitud, @vencimiento, @prorroga, @aplicada, 'Pendiente', NULL, @detalle)",
+                    "Fecha_Vencimiento_Prorroga, Prorroga_Aplicada, Estado, Fecha_Respuesta, Detalle, Clave_Idempotencia) " &
+                    "VALUES (@cliente, @derecho, @solicitud, @vencimiento, @prorroga, @aplicada, 'Pendiente', NULL, @detalle, @clave)",
                     Sub(comando As MySqlCommand)
                         Parametro(comando, "@cliente", solicitud.IDCliente)
                         Parametro(comando, "@derecho", solicitud.TipoDerecho)
                         Parametro(comando, "@solicitud", solicitud.FechaSolicitud)
                         Parametro(comando, "@vencimiento", solicitud.FechaVencimiento)
                         AgregarParametrosSolicitudEditable(comando, solicitud)
+                        Parametro(comando, "@clave", solicitud.ClaveIdempotencia)
                     End Sub)
                 AuditarEnTransaccion(conexion, transaccion, "CREAR", "Solicitudes_ARCO", nuevoId,
                     "Solicitud ARCO registrada")
                 Return nuevoId
             End Function)
+    End Function
+
+    ''' <summary>Reconoce una solicitud ARCO confirmada mediante UUID y datos exactos.</summary>
+    Public Function ReconciliarSolicitud(solicitud As SolicitudArco) As Boolean
+        Dim clave As Guid
+        If solicitud Is Nothing OrElse Not Guid.TryParse(solicitud.ClaveIdempotencia, clave) Then Return False
+        Dim tabla As DataTable = Consultar(
+            "SELECT * FROM Solicitudes_ARCO WHERE Clave_Idempotencia = @clave",
+            Sub(comando As MySqlCommand)
+                Parametro(comando, "@clave", solicitud.ClaveIdempotencia)
+            End Sub)
+        If tabla.Rows.Count <> 1 Then Return False
+        Dim fila As DataRow = tabla.Rows(0)
+        If Convert.ToInt32(fila("ID_Cliente")) <> solicitud.IDCliente OrElse
+           Convert.ToString(fila("Tipo_Derecho")) <> solicitud.TipoDerecho OrElse
+           Convert.ToDateTime(fila("Fecha_Solicitud")).Date <> solicitud.FechaSolicitud.Date OrElse
+           Convert.ToBoolean(fila("Prorroga_Aplicada")) <> solicitud.ProrrogaAplicada OrElse
+           If(fila.IsNull("Detalle"), "", Convert.ToString(fila("Detalle"))) <> If(solicitud.Detalle, "").Trim() Then Return False
+        solicitud.ID = Convert.ToInt32(fila("ID"))
+        solicitud.FechaVencimiento = Convert.ToDateTime(fila("Fecha_Vencimiento")).Date
+        solicitud.FechaVencimientoProrroga = If(fila.IsNull("Fecha_Vencimiento_Prorroga"), CType(Nothing, Date?), Convert.ToDateTime(fila("Fecha_Vencimiento_Prorroga")).Date)
+        solicitud.Estado = Convert.ToString(fila("Estado"))
+        Return True
     End Function
 
     Public Function ActualizarSolicitud(solicitud As SolicitudArco) As Integer
