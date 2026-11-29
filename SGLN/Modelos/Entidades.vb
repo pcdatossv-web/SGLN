@@ -98,6 +98,7 @@ End Class
 
 Public Class OperacionLdaft
     Public Property ID As Integer
+    Public Property ClaveIdempotencia As String = ""
     Public Property IDCaso As Integer?
     Public Property IDInstrumento As Integer?
     Public Property TipoOperacion As String = "Regulada"
@@ -115,6 +116,7 @@ End Class
 
 Public Class SolicitudArco
     Public Property ID As Integer
+    Public Property ClaveIdempotencia As String = ""
     Public Property IDCliente As Integer
     Public Property TipoDerecho As String = "Acceso"
     Public Property FechaSolicitud As Date = Date.Today
