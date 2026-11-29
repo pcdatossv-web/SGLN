@@ -662,7 +662,7 @@ Public Class FrmCasos
                 Return
             End If
             cboPendientesActuacion.SelectedIndex = 0
-            MostrarMensaje("Seleccione el intento pendiente. La recuperación no envía escrituras a MySQL.", True)
+            MostrarMensaje("Se cargó el primer intento pendiente. Puede seleccionar otro; confirme manualmente para reintentarlo.", True)
         Catch ex As Exception
             RegistroErrores.Escribir("Casos - cargar intentos pendientes", ex)
             MostrarMensaje("No se pudieron leer los intentos pendientes de este usuario.", False)
