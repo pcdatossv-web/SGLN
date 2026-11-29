@@ -684,6 +684,11 @@ Public Class FrmCasos
         Try
             _cargando = True
             UtileriasUI.SeleccionarValor(cboTipoActuacion, pendiente.IDTipoActuacion)
+            If UtileriasUI.ValorCombo(cboTipoActuacion) <> pendiente.IDTipoActuacion Then
+                _cargando = False
+                MostrarMensaje("El tipo de actuación original ya no está disponible. El intento se conserva sin alteraciones.", False)
+                Return
+            End If
             dtpFechaNotificacion.Value = pendiente.FechaNotificacion.Date
             nudPlazoDias.Value = Math.Max(nudPlazoDias.Minimum, Math.Min(CDec(pendiente.PlazoLegalDias), nudPlazoDias.Maximum))
             txtObservaciones.Text = pendiente.Observaciones

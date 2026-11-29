@@ -487,7 +487,7 @@ Public Class FrmCumplimiento
         If _cargando Then Return
         Dim p = TryCast(cboPendientesOperacion.SelectedItem, AlmacenIntentosPendientes.IntentoPendientePersistido)
         If p Is Nothing OrElse Not Permisos.ExigirAccion("cumplimiento.operaciones") Then Return
-        If p.Monto <= 0D OrElse p.Monto > nudMonto.Maximum OrElse p.Descripcion.Length > txtDescripcionOp.MaxLength OrElse p.Observaciones.Length > txtObservacionesOp.MaxLength Then
+        If p.Monto <= 0D OrElse p.Monto > nudMonto.Maximum OrElse If(p.Descripcion, "").Length > txtDescripcionOp.MaxLength OrElse If(p.Observaciones, "").Length > txtObservacionesOp.MaxLength Then
             MostrarMensaje("El intento contiene valores fuera de los límites actuales. Se conserva sin modificar.", False)
             Return
         End If
@@ -500,8 +500,16 @@ Public Class FrmCumplimiento
             dtpFechaOperacion.Value = p.FechaOperacion.Date
             UtileriasUI.SeleccionarValor(cboCasoOp, p.IDCaso)
             UtileriasUI.SeleccionarValor(cboInstrumentoOp, If(p.IDInstrumento, 0))
-            txtDescripcionOp.Text = p.Descripcion
-            txtObservacionesOp.Text = p.Observaciones
+            If Not String.Equals(Convert.ToString(cboTipoOperacion.SelectedItem), p.TipoOperacion, StringComparison.Ordinal) OrElse
+               Not String.Equals(Convert.ToString(cboMoneda.SelectedItem), p.Moneda, StringComparison.Ordinal) OrElse
+               UtileriasUI.ValorCombo(cboCasoOp) <> p.IDCaso OrElse
+               UtileriasUI.ValorCombo(cboInstrumentoOp) <> If(p.IDInstrumento, 0) Then
+                _cargando = False
+                MostrarMensaje("Uno de los catálogos asociados al intento ya no coincide. Se conserva el archivo original y no se habilita el reintento.", False)
+                Return
+            End If
+            txtDescripcionOp.Text = If(p.Descripcion, "")
+            txtObservacionesOp.Text = If(p.Observaciones, "")
             _cargando = False
             _claveOperacionPendiente = p.Clave
             _operacionIntentoIncierto = False
@@ -545,7 +553,7 @@ Public Class FrmCumplimiento
         If _cargando Then Return
         Dim p = TryCast(cboPendientesArco.SelectedItem, AlmacenIntentosPendientes.IntentoPendientePersistido)
         If p Is Nothing OrElse Not Permisos.ExigirAccion("cumplimiento.arco") Then Return
-        If p.Detalle.Length > txtDetalleArco.MaxLength Then
+        If If(p.Detalle, "").Length > txtDetalleArco.MaxLength Then
             MostrarMensaje("El detalle supera el límite actual. El intento se conserva sin modificar.", False)
             Return
         End If
@@ -554,9 +562,15 @@ Public Class FrmCumplimiento
             _idSolicitud = 0
             UtileriasUI.SeleccionarValor(cboClienteArco, p.IDCliente)
             SeleccionarTexto(cboTipoDerecho, p.TipoDerecho)
+            If UtileriasUI.ValorCombo(cboClienteArco) <> p.IDCliente OrElse
+               Not String.Equals(Convert.ToString(cboTipoDerecho.SelectedItem), p.TipoDerecho, StringComparison.Ordinal) Then
+                _cargando = False
+                MostrarMensaje("El titular o derecho original ya no está disponible en los catálogos. El intento se conserva sin alteraciones.", False)
+                Return
+            End If
             dtpFechaSolicitud.Value = p.FechaSolicitud.Date
             chkProrroga.Checked = p.ProrrogaAplicada
-            txtDetalleArco.Text = p.Detalle
+            txtDetalleArco.Text = If(p.Detalle, "")
             _cargando = False
             _claveSolicitudPendiente = p.Clave
             _solicitudIntentoIncierto = False
