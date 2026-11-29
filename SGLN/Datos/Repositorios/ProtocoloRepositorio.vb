@@ -609,7 +609,7 @@ Public Class ProtocoloRepositorio
                         If(instrumento.ID = 0,
                            "Escritura " & instrumento.NumeroEscritura,
                            detalleAuditoria))
-                    transaccion.Commit()
+                    ConfirmarTransaccion(transaccion)
                 Catch
                     Try
                         transaccion.Rollback()
