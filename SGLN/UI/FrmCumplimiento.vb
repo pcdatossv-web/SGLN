@@ -681,7 +681,7 @@ Public Class FrmCumplimiento
 
         ' En una solicitud nueva se permite capturar titular, derecho y fecha
         ' solo a quien puede gestionar. En registros existentes son inmutables.
-        Dim puedeCrearSolicitud As Boolean = _puedeArco AndAlso _idSolicitud = 0
+        Dim puedeCrearSolicitud As Boolean = _puedeArco AndAlso _idSolicitud = 0 AndAlso Not _solicitudIntentoIncierto
         cboClienteArco.Enabled = puedeCrearSolicitud
         cboTipoDerecho.Enabled = puedeCrearSolicitud
         dtpFechaSolicitud.Enabled = puedeCrearSolicitud
