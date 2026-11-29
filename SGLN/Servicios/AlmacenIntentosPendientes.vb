@@ -1,0 +1,140 @@
+Imports System
+Imports System.Collections.Generic
+Imports System.IO
+Imports System.Runtime.Serialization
+Imports System.Runtime.Serialization.Json
+Imports System.Security.Cryptography
+Imports System.Text
+
+''' <summary>Almacén local cifrado de altas idempotentes; no guarda credenciales.</summary>
+Public NotInheritable Class AlmacenIntentosPendientes
+    Private Const VersionFormato As Integer = 1
+    Private Const MaximoBytes As Integer = 262144
+    Private Shared ReadOnly Entropia As Byte() = Encoding.UTF8.GetBytes("SGLN|IntentosPendientes|DPAPI|v1")
+    Private Shared ReadOnly Carpeta As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SGLN\IntentosPendientes")
+    Private Sub New()
+    End Sub
+
+    <DataContract>
+    Public Class IntentoPendientePersistido
+        <DataMember(Order:=1)> Public Property Version As Integer
+        <DataMember(Order:=2)> Public Property Tipo As String
+        <DataMember(Order:=3)> Public Property Clave As String
+        <DataMember(Order:=4)> Public Property Usuario As String
+        <DataMember(Order:=5)> Public Property IdUsuario As Integer
+        <DataMember(Order:=6)> Public Property CreadoUtc As DateTime
+        <DataMember(Order:=7)> Public Property IDCaso As Integer
+        <DataMember(Order:=8)> Public Property IDTipoActuacion As Integer
+        <DataMember(Order:=9)> Public Property FechaNotificacion As DateTime
+        <DataMember(Order:=10)> Public Property PlazoLegalDias As Integer
+        <DataMember(Order:=11)> Public Property Observaciones As String
+        <DataMember(Order:=12)> Public Property IDInstrumento As Integer?
+        <DataMember(Order:=13)> Public Property IDCliente As Integer
+        <DataMember(Order:=14)> Public Property TipoOperacion As String
+        <DataMember(Order:=15)> Public Property Monto As Decimal
+        <DataMember(Order:=16)> Public Property Moneda As String
+        <DataMember(Order:=17)> Public Property FechaOperacion As DateTime
+        <DataMember(Order:=18)> Public Property Descripcion As String
+        <DataMember(Order:=19)> Public Property TipoDerecho As String
+        <DataMember(Order:=20)> Public Property FechaSolicitud As DateTime
+        <DataMember(Order:=21)> Public Property ProrrogaAplicada As Boolean
+        <DataMember(Order:=22)> Public Property Detalle As String
+    End Class
+
+    Public Shared Sub Guardar(a As ActuacionProcesal)
+        If a Is Nothing Then Throw New ArgumentNullException(NameOf(a))
+        GuardarInterno(New IntentoPendientePersistido With {.Tipo="ACTUACION", .Clave=ClaveValida(a.ClaveIdempotencia), .IDCaso=a.IDCaso, .IDTipoActuacion=a.IDTipoActuacion, .FechaNotificacion=a.FechaNotificacion.Date, .PlazoLegalDias=a.PlazoLegalDias, .Observaciones=If(a.Observaciones,"").Trim()})
+    End Sub
+    Public Shared Sub Guardar(o As OperacionLdaft)
+        If o Is Nothing Then Throw New ArgumentNullException(NameOf(o))
+        GuardarInterno(New IntentoPendientePersistido With {.Tipo="LDAFT", .Clave=ClaveValida(o.ClaveIdempotencia), .IDCaso=If(o.IDCaso,0), .IDInstrumento=o.IDInstrumento, .TipoOperacion=If(o.TipoOperacion,""), .Monto=o.Monto, .Moneda=If(o.Moneda,"").Trim().ToUpperInvariant(), .FechaOperacion=o.FechaOperacion.Date, .Descripcion=If(o.Descripcion,"").Trim(), .Observaciones=If(o.Observaciones,"").Trim()})
+    End Sub
+    Public Shared Sub Guardar(s As SolicitudArco)
+        If s Is Nothing Then Throw New ArgumentNullException(NameOf(s))
+        GuardarInterno(New IntentoPendientePersistido With {.Tipo="ARCO", .Clave=ClaveValida(s.ClaveIdempotencia), .IDCliente=s.IDCliente, .TipoDerecho=If(s.TipoDerecho,""), .FechaSolicitud=s.FechaSolicitud.Date, .ProrrogaAplicada=s.ProrrogaAplicada, .Detalle=If(s.Detalle,"").Trim()})
+    End Sub
+
+    Public Shared Function LeerTodos() As List(Of IntentoPendientePersistido)
+        Dim salida As New List(Of IntentoPendientePersistido)()
+        If Not Directory.Exists(Carpeta) Then Return salida
+        For Each ruta In Directory.GetFiles(Carpeta,"*.sglnp",SearchOption.TopDirectoryOnly)
+            Try
+                Dim cifrado=File.ReadAllBytes(ruta)
+                If cifrado.Length=0 OrElse cifrado.Length>MaximoBytes*2 Then Throw New InvalidDataException("Tamaño de intento cifrado no válido.")
+                Dim plano=ProtectedData.Unprotect(cifrado,Entropia,DataProtectionScope.CurrentUser)
+                If plano.Length=0 OrElse plano.Length>MaximoBytes Then Throw New InvalidDataException("Tamaño de intento descifrado no válido.")
+                Using ms As New MemoryStream(plano,False)
+                    Dim ser As New DataContractJsonSerializer(GetType(IntentoPendientePersistido))
+                    Dim item=DirectCast(ser.ReadObject(ms),IntentoPendientePersistido)
+                    Validar(item) : salida.Add(item)
+                End Using
+            Catch ex As Exception
+                RegistroErrores.Escribir("DPAPI - lectura fallida; archivo pendiente conservado",ex)
+            End Try
+        Next
+        Return salida
+    End Function
+
+    Public Shared Sub Eliminar(tipo As String, clave As String)
+        Dim ruta=Path.Combine(Carpeta,Archivo(tipo,ClaveValida(clave)))
+        If File.Exists(ruta) Then File.Delete(ruta)
+    End Sub
+    Public Shared Function CantidadPendiente() As Integer
+        If Not Directory.Exists(Carpeta) Then Return 0
+        Return Directory.GetFiles(Carpeta,"*.sglnp",SearchOption.TopDirectoryOnly).Length
+    End Function
+
+    Private Shared Sub GuardarInterno(item As IntentoPendientePersistido)
+        If Sesion.UsuarioActual Is Nothing OrElse Sesion.UsuarioActual.ID<=0 Then Throw New UnauthorizedAccessException("No hay sesión válida para asociar el intento.")
+        item.Version=VersionFormato : item.Usuario=Sesion.NombreUsuario : item.IdUsuario=Sesion.UsuarioActual.ID : item.CreadoUtc=DateTime.UtcNow
+        Validar(item) : Directory.CreateDirectory(Carpeta)
+        Dim plano As Byte()
+        Using ms As New MemoryStream()
+            New DataContractJsonSerializer(GetType(IntentoPendientePersistido)).WriteObject(ms,item)
+            plano=ms.ToArray()
+        End Using
+        If plano.Length=0 OrElse plano.Length>MaximoBytes Then Throw New InvalidDataException("El intento supera el tamaño permitido.")
+        Dim cifrado=ProtectedData.Protect(plano,Entropia,DataProtectionScope.CurrentUser)
+        Dim destino=Path.Combine(Carpeta,Archivo(item.Tipo,item.Clave))
+        Dim temporal=destino & "." & Guid.NewGuid().ToString("N") & ".tmp"
+        Try
+            Using fs As New FileStream(temporal,FileMode.CreateNew,FileAccess.Write,FileShare.None)
+                fs.Write(cifrado,0,cifrado.Length) : fs.Flush(True)
+            End Using
+            If File.Exists(destino) Then
+                File.Replace(temporal,destino,Nothing,True)
+            Else
+                File.Move(temporal,destino)
+            End If
+        Finally
+            If File.Exists(temporal) Then
+                Try : File.Delete(temporal) : Catch : End Try
+            End If
+        End Try
+    End Sub
+
+    Private Shared Sub Validar(i As IntentoPendientePersistido)
+        If i Is Nothing OrElse i.Version<>VersionFormato Then Throw New InvalidDataException("Versión de intento pendiente no compatible.")
+        i.Clave=ClaveValida(i.Clave)
+        If i.IdUsuario<=0 OrElse String.IsNullOrWhiteSpace(i.Usuario) Then Throw New InvalidDataException("Identidad del intento no válida.")
+        Select Case i.Tipo
+            Case "ACTUACION"
+                If i.IDCaso<=0 OrElse i.IDTipoActuacion<=0 OrElse i.PlazoLegalDias<=0 OrElse i.FechaNotificacion=DateTime.MinValue Then Throw New InvalidDataException("Actuación pendiente incompleta.")
+            Case "LDAFT"
+                If i.Monto<=0D OrElse String.IsNullOrWhiteSpace(i.TipoOperacion) OrElse String.IsNullOrWhiteSpace(i.Moneda) OrElse i.FechaOperacion=DateTime.MinValue Then Throw New InvalidDataException("Operación pendiente incompleta.")
+            Case "ARCO"
+                If i.IDCliente<=0 OrElse String.IsNullOrWhiteSpace(i.TipoDerecho) OrElse i.FechaSolicitud=DateTime.MinValue Then Throw New InvalidDataException("Solicitud ARCO pendiente incompleta.")
+            Case Else
+                Throw New InvalidDataException("Tipo de intento pendiente desconocido.")
+        End Select
+    End Sub
+    Private Shared Function ClaveValida(valor As String) As String
+        Dim g As Guid
+        If Not Guid.TryParse(If(valor,""),g) OrElse g=Guid.Empty Then Throw New ArgumentException("UUID de idempotencia no válido.")
+        Return g.ToString("D")
+    End Function
+    Private Shared Function Archivo(tipo As String, clave As String) As String
+        If tipo<>"ACTUACION" AndAlso tipo<>"LDAFT" AndAlso tipo<>"ARCO" Then Throw New ArgumentException("Tipo de intento no válido.")
+        Return tipo & "_" & clave.Replace("-","") & ".sglnp"
+    End Function
+End Class
