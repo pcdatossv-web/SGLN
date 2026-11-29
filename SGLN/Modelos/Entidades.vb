@@ -51,6 +51,8 @@ End Class
 
 Public Class ActuacionProcesal
     Public Property ID As Integer
+    ' UUID estable para reconocer reintentos de altas tras un COMMIT incierto.
+    Public Property ClaveIdempotencia As String = ""
     Public Property IDCaso As Integer
     Public Property IDTipoActuacion As Integer
     Public Property FechaNotificacion As Date
