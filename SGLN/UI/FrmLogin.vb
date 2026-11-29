@@ -4,6 +4,7 @@ Imports System.Windows.Forms
 Public Class FrmLogin
 
     Private _limpiandoCredenciales As Boolean
+    Private _errorConfiguracionConexion As Boolean
 
     Private Sub FrmLogin_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         ' Resuelve la conexión (registro o App.config) antes de tocar la base.
@@ -21,6 +22,7 @@ Public Class FrmLogin
         LimpiarCamposCredenciales()
         chkMostrarClave.Checked = False
 
+        _errorConfiguracionConexion = errorConfiguracion
         If errorConfiguracion Then
             lblError.Text = "No se pudo cargar la configuración de conexión. Abra «Configurar servidor de base de datos» para revisarla."
         End If
@@ -36,7 +38,7 @@ Public Class FrmLogin
     ' alguno de los campos; los borrados programáticos no deben ocultarlo.
     Private Sub Credenciales_TextChanged(sender As Object, e As EventArgs) _
             Handles txtUsuario.TextChanged, txtClave.TextChanged
-        If Not _limpiandoCredenciales Then lblError.Text = ""
+        If Not _limpiandoCredenciales AndAlso Not _errorConfiguracionConexion Then lblError.Text = ""
     End Sub
 
     Private Sub LimpiarClave()
@@ -60,8 +62,18 @@ Public Class FrmLogin
 
     Private Sub AbrirConfiguracionConexion()
         Using formulario As New FrmConfiguracionConexion()
-            formulario.ShowDialog(Me)
+            If formulario.ShowDialog(Me) <> DialogResult.OK Then Return
         End Using
+
+        Try
+            ConfiguracionConexion.Inicializar(True)
+            _errorConfiguracionConexion = False
+            lblError.Text = ""
+        Catch ex As Exception
+            _errorConfiguracionConexion = True
+            RegistroErrores.Escribir("Inicio de sesión - aplicar configuración de conexión", ex)
+            lblError.Text = "La configuración guardada no pudo cargarse. Revise los datos del servidor y vuelva a intentarlo."
+        End Try
     End Sub
 
     Private Sub lnkConfigurarServidor_LinkClicked(sender As Object, e As LinkLabelLinkClickedEventArgs) _
@@ -77,6 +89,10 @@ Public Class FrmLogin
         ' Cada intento de autenticación comienza sin permisos ni identidad
         ' heredados de un intento anterior dentro del mismo proceso.
         Sesion.Limpiar()
+        If _errorConfiguracionConexion Then
+            lblError.Text = "No se puede iniciar sesión hasta corregir la configuración de conexión. Abra «Configurar servidor de base de datos»."
+            Return
+        End If
         lblError.Text = ""
 
         If String.IsNullOrWhiteSpace(txtUsuario.Text) Then
