@@ -88,7 +88,12 @@ Public Class CasoRepositorio
                                 Convert.ToDateTime(lector("Fecha_Apertura")).Date = caso.FechaApertura.Date AndAlso
                                 String.Equals(If(lector.IsDBNull(lector.GetOrdinal("Responsable")), "", Convert.ToString(lector("Responsable"))),
                                               If(caso.Responsable, ""), StringComparison.Ordinal)
-                            If mismoRegistro Then Return Convert.ToInt32(lector("ID"))
+                            Dim idExistente As Integer = Convert.ToInt32(lector("ID"))
+                            If lector.Read() Then
+                                Throw New InvalidOperationException(
+                                    "Hay más de un expediente con ese número y juzgado. Revise las duplicidades existentes antes de continuar.")
+                            End If
+                            If mismoRegistro Then Return idExistente
                             Throw New InvalidOperationException(
                                 "Ya existe un expediente con ese número y juzgado, pero sus datos son distintos. Verifique el registro antes de continuar.")
                         End If
