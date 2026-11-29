@@ -250,6 +250,7 @@ Public Class CasoRepositorio
                         "VALUES (@caso, @tipo, @notificacion, @plazo, @vencimiento, 'Pendiente', NOW(), @usuario, @observaciones, @clave)",
                         Sub(comando As MySqlCommand)
                             AgregarParametrosActuacion(comando, actuacion)
+                            Parametro(comando, "@clave", actuacion.ClaveIdempotencia)
                         End Sub)
                     AuditarEnTransaccion(conexion, transaccion, "CONFIRMAR PLAZO", "Actuaciones_Procesales", nuevoId,
                         "Vencimiento " & If(actuacion.FechaVencimiento.HasValue, actuacion.FechaVencimiento.Value.ToString("dd/MM/yyyy"), "N/D"))
@@ -684,7 +685,6 @@ Public Class CasoRepositorio
         Parametro(comando, "@vencimiento", If(actuacion.FechaVencimiento.HasValue, CObj(actuacion.FechaVencimiento.Value), DBNull.Value))
         Parametro(comando, "@usuario", Sesion.NombreUsuario)
         Parametro(comando, "@observaciones", actuacion.Observaciones)
-        Parametro(comando, "@clave", If(String.IsNullOrWhiteSpace(actuacion.ClaveIdempotencia), CObj(DBNull.Value), CObj(actuacion.ClaveIdempotencia)))
     End Sub
 
 End Class
