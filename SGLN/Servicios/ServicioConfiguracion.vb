@@ -46,6 +46,9 @@ Public Class ServicioConfiguracion
         Try
             _repositorio.Guardar(clave.Trim(), valorNormalizado)
             Return Respuesta.Ok("Configuración guardada.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Configuración - guardar - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la configuración"))
         Catch ex As Exception
             RegistroErrores.Escribir("Configuración - guardar", ex)
             Return Respuesta.Fallo("No se pudo guardar la configuración. Verifique los datos y la conexión con la base de datos.")
@@ -90,6 +93,9 @@ Public Class ServicioConfiguracion
                 Return Respuesta.Fallo("Ese día ya está registrado como feriado.")
             End If
             Return Respuesta.Fallo("No se pudo agregar el feriado. Verifique la conexión y los datos.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Configuración - agregar feriado - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo agregar el feriado"))
         Catch ex As Exception
             RegistroErrores.Escribir("Configuración - agregar feriado", ex)
             Return Respuesta.Fallo("No se pudo agregar el feriado. Verifique la conexión y los datos.")
@@ -105,6 +111,9 @@ Public Class ServicioConfiguracion
             Dim filas As Integer = _repositorio.EliminarFeriado(id)
             If filas = 0 Then Return Respuesta.Fallo("El feriado ya no existe.")
             Return Respuesta.Ok("Feriado eliminado. Los plazos ya confirmados no se recalculan.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Configuración - eliminar feriado - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo eliminar el feriado"))
         Catch ex As Exception
             RegistroErrores.Escribir("Configuración - eliminar feriado", ex)
             Return Respuesta.Fallo("No se pudo eliminar el feriado. Verifique la conexión y vuelva a intentarlo.")
