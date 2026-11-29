@@ -184,7 +184,14 @@ Public Class ServicioCumplimiento
             Return Respuesta.Fallo("No se puede reportar una operación descartada.")
         End If
         If estado = "Reportada" OrElse Convert.ToBoolean(tabla.Rows(0)("Reportado_UIF")) Then
-            Return Respuesta.Fallo("La operación ya fue reportada a la UIF.")
+            ' Reconciliar un reintento tras COMMIT incierto solo si el resultado
+            ' persistido coincide exactamente con la fecha solicitada.
+            If estado = "Reportada" AndAlso Convert.ToBoolean(tabla.Rows(0)("Reportado_UIF")) AndAlso
+               Not tabla.Rows(0).IsNull("Fecha_Reporte") AndAlso
+               Convert.ToDateTime(tabla.Rows(0)("Fecha_Reporte")).Date = fechaReporte.Date Then
+                Return Respuesta.Ok("El reporte a la UIF ya estaba registrado el " & fechaReporte.ToString("dd/MM/yyyy") & ".")
+            End If
+            Return Respuesta.Fallo("La operación ya fue reportada a la UIF con un resultado distinto. Verifique el registro.")
         End If
         If fechaReporte = Date.MinValue OrElse fechaReporte.Date.Year < 1000 Then Return Respuesta.Fallo("La fecha de reporte debe ser igual o posterior al 01/01/1000.")
         If fechaReporte.Date > Date.Today Then
@@ -235,7 +242,9 @@ Public Class ServicioCumplimiento
         If estado = "Reportada" OrElse Convert.ToBoolean(actual.Rows(0)("Reportado_UIF")) Then
             Return Respuesta.Fallo("Una operación reportada a la UIF no se puede descartar.")
         End If
-        If estado = "Descartada" Then Return Respuesta.Fallo("La operación ya fue descartada.")
+        ' Descartar es una transición terminal: si ya está descartada, el
+        ' reintento no crea otra auditoría ni modifica el registro.
+        If estado = "Descartada" Then Return Respuesta.Ok("La operación ya estaba descartada.");
         Try
             If _repositorio.Descartar(id) = 0 Then Return Respuesta.Fallo("La operación cambió de estado. Actualice la lista.")
         Catch ex As UnauthorizedAccessException
@@ -421,7 +430,14 @@ Public Class ServicioCumplimiento
 
         If Not tabla.Rows(0).IsNull("Fecha_Respuesta") OrElse
            Convert.ToString(tabla.Rows(0)("Estado")) = "Respondida" Then
-            Return Respuesta.Fallo("La solicitud ARCO ya fue respondida.")
+            ' Reconciliar únicamente la misma respuesta confirmada. Una fecha
+            ' distinta representa un conflicto que requiere revisión manual.
+            If Convert.ToString(tabla.Rows(0)("Estado")) = "Respondida" AndAlso
+               Not tabla.Rows(0).IsNull("Fecha_Respuesta") AndAlso
+               Convert.ToDateTime(tabla.Rows(0)("Fecha_Respuesta")).Date = fechaRespuesta.Date Then
+                Return Respuesta.Ok("La solicitud ARCO ya estaba respondida el " & fechaRespuesta.ToString("dd/MM/yyyy") & ".")
+            End If
+            Return Respuesta.Fallo("La solicitud ARCO ya fue respondida con una fecha distinta. Verifique el registro.")
         End If
         If fechaRespuesta = Date.MinValue OrElse fechaRespuesta.Date.Year < 1000 Then Return Respuesta.Fallo("La fecha de respuesta debe ser igual o posterior al 01/01/1000.")
         If fechaRespuesta.Date > Date.Today Then
