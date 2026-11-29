@@ -44,6 +44,9 @@ Public Class ServicioClientes
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As InvalidOperationException
             Return Respuesta.Fallo(ex.Message)
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Clientes - guardar - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar el cliente"))
         Catch ex As Exception
             RegistroErrores.Escribir("Clientes - guardar", ex)
             Return Respuesta.Fallo("No se pudo guardar el cliente y su perfil. Verifique los datos y la conexión con la base de datos.")
@@ -60,6 +63,9 @@ Public Class ServicioClientes
             Return Respuesta.Ok("Cliente desactivado.")
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Clientes - desactivar - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo desactivar el cliente"))
         Catch ex As Exception
             RegistroErrores.Escribir("Clientes - desactivar", ex)
             Return Respuesta.Fallo("No se pudo desactivar el cliente. Verifique la conexión con la base de datos.")
