@@ -50,6 +50,9 @@ Public Class ServicioProtocolo
             Catch ex As UnauthorizedAccessException
                 Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
             Catch ex As Exception
+            Catch ex As ResultadoTransaccionInciertoException
+                RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+                Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
                 RegistroErrores.Escribir("Protocolo - consultar libro para edición", ex)
                 Return Respuesta.Fallo("No se pudo consultar el libro. Verifique la conexión.")
             End Try
@@ -78,6 +81,9 @@ Public Class ServicioProtocolo
             RegistroErrores.Escribir("Protocolo - guardar libro - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar el libro"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - guardar libro", ex)
             Return Respuesta.Fallo("No se pudo guardar el libro. Verifique los datos y la conexión.")
         End Try
@@ -101,6 +107,9 @@ Public Class ServicioProtocolo
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - consultar libro para cierre", ex)
             Return Respuesta.Fallo("No se pudo consultar el libro. Verifique la conexión y vuelva a intentarlo.")
         End Try
@@ -128,6 +137,9 @@ Public Class ServicioProtocolo
             RegistroErrores.Escribir("Protocolo - CerrarLibro - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo cerrar el libro"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - CerrarLibro", ex)
             Return Respuesta.Fallo("No se pudo cerrar el libro. Verifique la conexión y vuelva a intentarlo.")
         End Try
@@ -169,6 +181,9 @@ Public Class ServicioProtocolo
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - consultar libro para entrega", ex)
             Return Respuesta.Fallo("No se pudo consultar el libro. Verifique la conexión y vuelva a intentarlo.")
         End Try
@@ -211,6 +226,9 @@ Public Class ServicioProtocolo
             RegistroErrores.Escribir("Protocolo - RegistrarEntrega - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo registrar la entrega al Notariado"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - RegistrarEntrega", ex)
             Return Respuesta.Fallo("No se pudo registrar la entrega. Verifique la conexión y vuelva a intentarlo.")
         End Try
@@ -279,6 +297,9 @@ Public Class ServicioProtocolo
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - validar referencias de escritura", ex)
             Return Respuesta.Fallo("No se pudieron verificar el libro y la escritura. Compruebe la conexión y vuelva a intentarlo.")
         End Try
@@ -302,6 +323,9 @@ Public Class ServicioProtocolo
             RegistroErrores.Escribir("Protocolo - GuardarInstrumento - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la escritura"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - GuardarInstrumento", ex)
             Return Respuesta.Fallo("No se pudo guardar la escritura. Verifique los datos y la conexión.")
         End Try
@@ -333,6 +357,9 @@ Public Class ServicioProtocolo
             RegistroErrores.Escribir("Protocolo - AnularInstrumento - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo anular la escritura"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - AnularInstrumento", ex)
             Return Respuesta.Fallo("No se pudo anular la escritura. Verifique la conexión y vuelva a intentarlo.")
         End Try
@@ -367,6 +394,9 @@ Public Class ServicioProtocolo
             RegistroErrores.Escribir("Protocolo - AgregarCompareciente - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo agregar el compareciente"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - AgregarCompareciente", ex)
             Return Respuesta.Fallo("No se pudo completar la operación del protocolo. Verifique la conexión y vuelva a intentarlo.")
         End Try
@@ -399,6 +429,9 @@ Public Class ServicioProtocolo
             RegistroErrores.Escribir("Protocolo - QuitarCompareciente - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo quitar el compareciente"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - QuitarCompareciente", ex)
             Return Respuesta.Fallo("No se pudo completar la operación del protocolo. Verifique la conexión y vuelva a intentarlo.")
         End Try
@@ -451,6 +484,9 @@ Public Class ServicioProtocolo
             RegistroErrores.Escribir("Protocolo - ExpedirTestimonio - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo expedir el testimonio"))
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - ExpedirTestimonio", ex)
             Return Respuesta.Fallo("No se pudo completar la operación del protocolo. Verifique la conexión y vuelva a intentarlo.")
         End Try
@@ -491,6 +527,9 @@ Public Class ServicioProtocolo
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - GenerarIndice", ex)
             Return Respuesta.Fallo("No se pudo preparar el índice. Verifique la conexión y vuelva a intentarlo.")
         End Try
@@ -527,6 +566,9 @@ Public Class ServicioProtocolo
             RegistroErrores.Escribir("Protocolo - ConfirmarIndiceGenerado - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo("El CSV se exportó, pero no se pudo registrar la generación del índice por un conflicto de concurrencia o tiempo de espera. Actualice la información antes de reintentar el registro.")
         Catch ex As Exception
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
             RegistroErrores.Escribir("Protocolo - ConfirmarIndiceGenerado", ex)
             Return Respuesta.Fallo("El CSV se exportó, pero no se pudo registrar la generación del índice. Verifique la conexión.")
         End Try
