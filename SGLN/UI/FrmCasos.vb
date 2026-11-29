@@ -86,6 +86,15 @@ Public Class FrmCasos
             MostrarInformacion("No hay expedientes registrados. Puede crear uno con el botón ""Nuevo"".")
         End If
 
+        If _puedeConfirmarPlazo Then
+            Try
+                Dim recuperadas As Integer = _plazos.ReconciliarPendientesLocales()
+                If recuperadas > 0 Then MostrarMensaje("Se reconciliaron " & recuperadas.ToString() & " intento(s) de actuación previamente confirmados.", True)
+            Catch ex As Exception
+                RegistroErrores.Escribir("Casos - reconciliación de intentos locales", ex)
+            End Try
+        End If
+
         _permisosInicializados = True
     End Sub
 

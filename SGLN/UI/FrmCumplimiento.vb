@@ -219,6 +219,15 @@ Public Class FrmCumplimiento
             MostrarMensaje(mensajeErrorInicial.Trim(), False)
         End If
 
+        Try
+            Dim recuperadas As Integer = _servicio.ReconciliarPendientesLocales()
+            If recuperadas > 0 AndAlso mensajeErrorInicial.Length = 0 Then
+                MostrarMensaje("Se reconciliaron " & recuperadas.ToString() & " intento(s) de cumplimiento previamente confirmados.", True)
+            End If
+        Catch ex As Exception
+            RegistroErrores.Escribir("Cumplimiento - reconciliación de intentos locales", ex)
+        End Try
+
         _permisosInicializados = True
     End Sub
 
@@ -459,6 +468,7 @@ Public Class FrmCumplimiento
         If Not Permisos.ExigirAccion("cumplimiento.operaciones") Then Return
 
         Try
+            Dim esNuevaOperacion As Boolean = (_idOperacion = 0)
             Dim operacion As New OperacionLdaft With {
                 .ID = _idOperacion,
                 .ClaveIdempotencia = If(_idOperacion = 0, ObtenerClaveOperacionPendiente(), ""),
@@ -494,7 +504,7 @@ Public Class FrmCumplimiento
             End If
 
             _operacionIntentoIncierto = False
-            If operacion.ID > 0 Then
+            If esNuevaOperacion AndAlso operacion.ID > 0 Then
                 Try
                     AlmacenIntentosPendientes.Eliminar("LDAFT", operacion.ClaveIdempotencia)
                 Catch ex As Exception
@@ -753,6 +763,7 @@ Public Class FrmCumplimiento
         If Not Permisos.ExigirAccion("cumplimiento.arco") Then Return
 
         Try
+            Dim esNuevaSolicitud As Boolean = (_idSolicitud = 0)
             Dim solicitud As New SolicitudArco With {
                 .ID = _idSolicitud,
                 .ClaveIdempotencia = If(_idSolicitud = 0, ObtenerClaveSolicitudPendiente(), ""),
@@ -784,7 +795,7 @@ Public Class FrmCumplimiento
             End If
 
             _solicitudIntentoIncierto = False
-            If solicitud.ID > 0 Then
+            If esNuevaSolicitud AndAlso solicitud.ID > 0 Then
                 Try
                     AlmacenIntentosPendientes.Eliminar("ARCO", solicitud.ClaveIdempotencia)
                 Catch ex As Exception
