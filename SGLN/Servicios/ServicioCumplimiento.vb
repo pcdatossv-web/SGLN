@@ -244,7 +244,7 @@ Public Class ServicioCumplimiento
         End If
         ' Descartar es una transición terminal: si ya está descartada, el
         ' reintento no crea otra auditoría ni modifica el registro.
-        If estado = "Descartada" Then Return Respuesta.Ok("La operación ya estaba descartada.");
+        If estado = "Descartada" Then Return Respuesta.Ok("La operación ya estaba descartada.")
         Try
             If _repositorio.Descartar(id) = 0 Then Return Respuesta.Fallo("La operación cambió de estado. Actualice la lista.")
         Catch ex As UnauthorizedAccessException
