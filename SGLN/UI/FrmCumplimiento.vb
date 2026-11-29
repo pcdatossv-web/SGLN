@@ -9,8 +9,10 @@ Public Class FrmCumplimiento
     Private _cargando As Boolean
     Private _idOperacion As Integer
     Private _claveOperacionPendiente As String = ""
+    Private _operacionIntentoIncierto As Boolean
     Private _idSolicitud As Integer
     Private _claveSolicitudPendiente As String = ""
+    Private _solicitudIntentoIncierto As Boolean
     Private _umbral As Decimal
     Private _umbralDisponible As Boolean
     Private _puedeVer As Boolean
@@ -403,6 +405,7 @@ Public Class FrmCumplimiento
     End Function
 
     Private Sub LimpiarOperacion()
+        _operacionIntentoIncierto = False
         _claveOperacionPendiente = ""
         _idOperacion = 0
         _estadoOperacion = ""
@@ -434,9 +437,11 @@ Public Class FrmCumplimiento
             (estadoPermiteAccion AndAlso
              (String.Equals(_estadoOperacion, "Registrada", StringComparison.OrdinalIgnoreCase) OrElse
               String.Equals(_estadoOperacion, "En análisis", StringComparison.OrdinalIgnoreCase)))
-        Dim puedeEditar As Boolean = _puedeGestionarOperaciones AndAlso estadoPermiteEdicion
+        Dim puedeEditar As Boolean = _puedeGestionarOperaciones AndAlso estadoPermiteEdicion AndAlso Not _operacionIntentoIncierto
 
-        btnGuardarOp.Enabled = puedeEditar
+        btnGuardarOp.Enabled = _puedeGestionarOperaciones AndAlso estadoPermiteEdicion
+        btnNuevoOp.Enabled = _puedeGestionarOperaciones AndAlso Not _operacionIntentoIncierto
+        dgvOperaciones.Enabled = Not _operacionIntentoIncierto
         cboTipoOperacion.Enabled = puedeEditar
         nudMonto.Enabled = puedeEditar
         cboMoneda.Enabled = puedeEditar
@@ -470,10 +475,15 @@ Public Class FrmCumplimiento
 
             Dim respuesta As Respuesta = _servicio.GuardarOperacion(operacion)
             If Not respuesta.Exito Then
+                If respuesta.ResultadoIncierto Then
+                    _operacionIntentoIncierto = True
+                    ActualizarAccionesOperacion()
+                End If
                 MostrarMensaje(respuesta.Mensaje, False)
                 Return
             End If
 
+            _operacionIntentoIncierto = False
             _claveOperacionPendiente = ""
             CargarOperaciones()
             SeleccionarOperacion(operacion.ID)
@@ -643,6 +653,7 @@ Public Class FrmCumplimiento
     End Sub
 
     Private Sub LimpiarSolicitud()
+        _solicitudIntentoIncierto = False
         _claveSolicitudPendiente = ""
         _idSolicitud = 0
         _solicitudRespondida = False
@@ -666,7 +677,7 @@ Public Class FrmCumplimiento
     End Sub
 
     Private Sub ActualizarAccionesSolicitud()
-        Dim puedeEditarSolicitud As Boolean = _puedeArco AndAlso Not _solicitudRespondida
+        Dim puedeEditarSolicitud As Boolean = _puedeArco AndAlso Not _solicitudRespondida AndAlso Not _solicitudIntentoIncierto
 
         ' En una solicitud nueva se permite capturar titular, derecho y fecha
         ' solo a quien puede gestionar. En registros existentes son inmutables.
@@ -678,7 +689,9 @@ Public Class FrmCumplimiento
         ' No deshabilitar el contenedor: impediría consultar solicitudes a
         ' usuarios con permiso de lectura, aunque las acciones estén protegidas.
         grpArco.Enabled = True
-        btnGuardarArco.Enabled = puedeEditarSolicitud
+        btnGuardarArco.Enabled = _puedeArco AndAlso Not _solicitudRespondida
+        btnNuevoArco.Enabled = _puedeArco AndAlso Not _solicitudIntentoIncierto
+        dgvArco.Enabled = Not _solicitudIntentoIncierto
         btnResponderArco.Enabled = _puedeArco AndAlso _idSolicitud > 0 AndAlso Not _solicitudRespondida
 
         ' La fecha solo se captura al preparar la respuesta de una solicitud
@@ -735,10 +748,15 @@ Public Class FrmCumplimiento
 
             Dim respuesta As Respuesta = _servicio.GuardarSolicitud(solicitud)
             If Not respuesta.Exito Then
+                If respuesta.ResultadoIncierto Then
+                    _solicitudIntentoIncierto = True
+                    ActualizarAccionesSolicitud()
+                End If
                 MostrarMensaje(respuesta.Mensaje, False)
                 Return
             End If
 
+            _solicitudIntentoIncierto = False
             _claveSolicitudPendiente = ""
             CargarSolicitudes()
             SeleccionarSolicitud(solicitud.ID)
