@@ -49,10 +49,10 @@ Public Class ServicioConfiguracion
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Configuración - guardar - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la configuración"))
-        Catch ex As Exception
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
             RegistroErrores.Escribir("Configuración - guardar", ex)
             Return Respuesta.Fallo("No se pudo guardar la configuración. Verifique los datos y la conexión con la base de datos.")
         End Try
@@ -99,10 +99,10 @@ Public Class ServicioConfiguracion
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Configuración - agregar feriado - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo agregar el feriado"))
-        Catch ex As Exception
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
             RegistroErrores.Escribir("Configuración - agregar feriado", ex)
             Return Respuesta.Fallo("No se pudo agregar el feriado. Verifique la conexión y los datos.")
         End Try
@@ -120,10 +120,10 @@ Public Class ServicioConfiguracion
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Configuración - eliminar feriado - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo eliminar el feriado"))
-        Catch ex As Exception
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
             RegistroErrores.Escribir("Configuración - eliminar feriado", ex)
             Return Respuesta.Fallo("No se pudo eliminar el feriado. Verifique la conexión y vuelva a intentarlo.")
         End Try
@@ -184,10 +184,10 @@ Public Class ServicioConfiguracion
             End If
             Return Respuesta.Fallo(
                 "No se publicó el respaldo porque se revocó el permiso o se denegó el acceso a un recurso. Verifique los permisos y vuelva a intentarlo.")
-        Catch ex As Exception
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
             RegistroErrores.Escribir("Configuración - respaldo", ex)
             If Not String.IsNullOrWhiteSpace(ruta) AndAlso File.Exists(ruta) Then
                 Return Respuesta.Fallo(
