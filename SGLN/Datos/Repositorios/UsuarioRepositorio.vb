@@ -294,6 +294,9 @@ Public Class UsuarioRepositorio
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Usuarios - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo crear el usuario"))
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
         Catch ex As Exception
             RegistroErrores.Escribir("Usuarios - crear", ex)
             Return Respuesta.Fallo("No se pudo crear el usuario. Verifique los datos y la conexión.")
@@ -406,6 +409,9 @@ Public Class UsuarioRepositorio
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Usuarios - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo actualizar el usuario"))
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
         Catch ex As Exception
             RegistroErrores.Escribir("Usuarios - actualizar", ex)
             Return Respuesta.Fallo("No se pudo actualizar el usuario. Verifique los datos y la conexión.")
@@ -481,6 +487,9 @@ Public Class UsuarioRepositorio
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Usuarios - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo reactivar el usuario"))
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
         Catch ex As Exception
             RegistroErrores.Escribir("Usuarios - reactivar", ex)
             Return Respuesta.Fallo("No se pudo reactivar el usuario. Verifique la conexión y vuelva a intentarlo.")
@@ -564,6 +573,9 @@ Public Class UsuarioRepositorio
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Usuarios - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo desactivar el usuario"))
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
         Catch ex As Exception
             RegistroErrores.Escribir("Usuarios - desactivar", ex)
             Return Respuesta.Fallo("No se pudo desactivar el usuario. Verifique la conexión y vuelva a intentarlo.")
@@ -658,6 +670,9 @@ Public Class UsuarioRepositorio
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Usuarios - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo cambiar la clave"))
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
         Catch ex As Exception
             RegistroErrores.Escribir("Usuarios - cambio de clave propia", ex)
             Return Respuesta.Fallo("No se pudo actualizar la clave. Verifique la conexión y vuelva a intentarlo.")
@@ -714,6 +729,9 @@ Public Class UsuarioRepositorio
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Usuarios - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo restablecer la clave"))
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
         Catch ex As Exception
             RegistroErrores.Escribir("Usuarios - restablecer clave", ex)
             Return Respuesta.Fallo("No se pudo actualizar la clave. Verifique la conexión y vuelva a intentarlo.")
@@ -831,6 +849,9 @@ Public Class UsuarioRepositorio
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Usuarios - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo eliminar definitivamente el usuario"))
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Resultado de transacción incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
         Catch ex As Exception
             RegistroErrores.Escribir("Usuarios - eliminación segura", ex)
             Return Respuesta.Fallo("No se pudo eliminar el usuario. La operación fue cancelada para proteger la integridad de los datos.")
