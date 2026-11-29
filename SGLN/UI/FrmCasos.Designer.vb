@@ -315,6 +315,8 @@ Partial Class FrmCasos
         Me.grpPlazos.Controls.Add(Me.txtObservaciones)
         Me.grpPlazos.Controls.Add(Me.btnConfirmarPlazo)
         Me.grpPlazos.Controls.Add(Me.btnMarcarCumplida)
+        Me.grpPlazos.Controls.Add(Me.cboPendientesActuacion)
+        Me.grpPlazos.Controls.Add(Me.btnRecuperarActuacion)
         Me.grpPlazos.Controls.Add(Me.dgvActuaciones)
         Me.grpPlazos.Location = New System.Drawing.Point(405, 330)
         Me.grpPlazos.Name = "grpPlazos"
@@ -393,7 +395,7 @@ Partial Class FrmCasos
         Me.lblPropuesta.Anchor = CType(((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left) Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.lblPropuesta.Location = New System.Drawing.Point(15, 145)
         Me.lblPropuesta.Name = "lblPropuesta"
-        Me.lblPropuesta.Size = New System.Drawing.Size(755, 40)
+        Me.lblPropuesta.Size = New System.Drawing.Size(755, 20)
         Me.lblPropuesta.TabIndex = 12
         Me.lblPropuesta.Text = "Sin cálculo."
         '
@@ -434,13 +436,31 @@ Partial Class FrmCasos
         Me.btnMarcarCumplida.Text = "Marcar cumplida"
         Me.btnMarcarCumplida.UseVisualStyleBackColor = True
         '
+        ' cboPendientesActuacion
+        '
+        Me.cboPendientesActuacion.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cboPendientesActuacion.FormattingEnabled = True
+        Me.cboPendientesActuacion.Location = New System.Drawing.Point(15, 165)
+        Me.cboPendientesActuacion.Name = "cboPendientesActuacion"
+        Me.cboPendientesActuacion.Size = New System.Drawing.Size(590, 23)
+        Me.cboPendientesActuacion.TabIndex = 8
+        '
+        ' btnRecuperarActuacion
+        '
+        Me.btnRecuperarActuacion.Location = New System.Drawing.Point(620, 163)
+        Me.btnRecuperarActuacion.Name = "btnRecuperarActuacion"
+        Me.btnRecuperarActuacion.Size = New System.Drawing.Size(150, 27)
+        Me.btnRecuperarActuacion.TabIndex = 9
+        Me.btnRecuperarActuacion.Text = "Recuperar pendientes"
+        Me.btnRecuperarActuacion.UseVisualStyleBackColor = True
+        '
         ' dgvActuaciones
         '
         Me.dgvActuaciones.Anchor = CType((((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Bottom) Or System.Windows.Forms.AnchorStyles.Left) Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.dgvActuaciones.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize
-        Me.dgvActuaciones.Location = New System.Drawing.Point(15, 190)
+        Me.dgvActuaciones.Location = New System.Drawing.Point(15, 205)
         Me.dgvActuaciones.Name = "dgvActuaciones"
-        Me.dgvActuaciones.Size = New System.Drawing.Size(755, 170)
+        Me.dgvActuaciones.Size = New System.Drawing.Size(755, 155)
         Me.dgvActuaciones.TabIndex = 7
         '
         ' FrmCasos
@@ -513,4 +533,6 @@ Partial Class FrmCasos
     Friend WithEvents btnConfirmarPlazo As System.Windows.Forms.Button
     Friend WithEvents btnMarcarCumplida As System.Windows.Forms.Button
     Friend WithEvents dgvActuaciones As System.Windows.Forms.DataGridView
+    Friend WithEvents cboPendientesActuacion As System.Windows.Forms.ComboBox
+    Friend WithEvents btnRecuperarActuacion As System.Windows.Forms.Button
 End Class

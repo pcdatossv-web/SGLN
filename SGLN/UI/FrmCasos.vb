@@ -649,6 +649,67 @@ Public Class FrmCasos
         ActualizarAccionesPlazo()
     End Sub
 
+    Private Sub CargarPendientesActuacion()
+        If Not Permisos.ExigirAccion("casos.confirmar_plazo") Then Return
+        Try
+            cboPendientesActuacion.Items.Clear()
+            cboPendientesActuacion.DisplayMember = "TextoLista"
+            For Each pendiente As AlmacenIntentosPendientes.IntentoPendientePersistido In AlmacenIntentosPendientes.LeerPendientesUsuario("ACTUACION")
+                cboPendientesActuacion.Items.Add(pendiente)
+            Next
+            If cboPendientesActuacion.Items.Count = 0 Then
+                MostrarMensaje("No hay actuaciones pendientes de recuperar para este usuario.", True)
+                Return
+            End If
+            cboPendientesActuacion.SelectedIndex = 0
+            MostrarMensaje("Seleccione el intento pendiente. La recuperación no envía escrituras a MySQL.", True)
+        Catch ex As Exception
+            RegistroErrores.Escribir("Casos - cargar intentos pendientes", ex)
+            MostrarMensaje("No se pudieron leer los intentos pendientes de este usuario.", False)
+        End Try
+    End Sub
+
+    Private Sub cboPendientesActuacion_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboPendientesActuacion.SelectedIndexChanged
+        If _cargando Then Return
+        Dim pendiente = TryCast(cboPendientesActuacion.SelectedItem, AlmacenIntentosPendientes.IntentoPendientePersistido)
+        If pendiente Is Nothing OrElse Not Permisos.ExigirAccion("casos.confirmar_plazo") Then Return
+        If _idCaso <> pendiente.IDCaso AndAlso Not SeleccionarCaso(pendiente.IDCaso) Then
+            MostrarMensaje("El caso asociado no está disponible. El intento local se conserva.", False)
+            Return
+        End If
+        If Not _actuacionesDisponibles OrElse _idCaso <> pendiente.IDCaso Then
+            MostrarMensaje("No se pudo verificar el caso y su historial. El intento se conserva.", False)
+            Return
+        End If
+        Try
+            _cargando = True
+            UtileriasUI.SeleccionarValor(cboTipoActuacion, pendiente.IDTipoActuacion)
+            dtpFechaNotificacion.Value = pendiente.FechaNotificacion.Date
+            nudPlazoDias.Value = Math.Max(nudPlazoDias.Minimum, Math.Min(CDec(pendiente.PlazoLegalDias), nudPlazoDias.Maximum))
+            txtObservaciones.Text = pendiente.Observaciones
+            _cargando = False
+            _fechaPropuesta = _plazos.CalcularVencimiento(pendiente.FechaNotificacion.Date, pendiente.PlazoLegalDias)
+            _claveIdempotenciaActuacion = pendiente.Clave
+            _confirmacionPlazoIncierta = False
+            lblPropuesta.Text = "Intento recuperado. Vencimiento recalculado: " & _fechaPropuesta.Value.ToString("dd/MM/yyyy") &
+                ". Verifique nuevamente el plazo legal y los feriados antes de confirmar."
+            lblPropuesta.ForeColor = Color.DarkOrange
+            ActualizarAccionesPlazo()
+            MostrarMensaje("Datos recuperados. Pulse ""Confirmar plazo"" para reintentar con el mismo UUID.", True)
+        Catch ex As Exception
+            _cargando = False
+            _fechaPropuesta = Nothing
+            _claveIdempotenciaActuacion = ""
+            RegistroErrores.Escribir("Casos - recuperar intento pendiente", ex)
+            ActualizarAccionesPlazo()
+            MostrarMensaje("No se pudo recuperar el intento. El archivo local permanece intacto.", False)
+        End Try
+    End Sub
+
+    Private Sub btnRecuperarActuacion_Click(sender As Object, e As EventArgs) Handles btnRecuperarActuacion.Click
+        CargarPendientesActuacion()
+    End Sub
+
     Private Sub ConfirmarPlazo()
         If Not Permisos.ExigirAccion("casos.confirmar_plazo") Then Return
 
