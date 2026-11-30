@@ -90,15 +90,15 @@ Public Class ServicioConfiguracion
             ' a dos usuarios que intenten registrar la misma fecha a la vez.
             _repositorio.InsertarFeriado(fecha.Date, descripcionNormalizada)
             Return Respuesta.Ok("Feriado agregado.")
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Configuración - agregar feriado - conflicto transitorio de base de datos", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo agregar el feriado"))
         Catch ex As MySqlException
             RegistroErrores.Escribir("Configuración - agregar feriado", ex)
             If ex.Number = 1062 Then
                 Return Respuesta.Fallo("Ese día ya está registrado como feriado.")
             End If
             Return Respuesta.Fallo("No se pudo agregar el feriado. Verifique la conexión y los datos.")
-        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
-            RegistroErrores.Escribir("Configuración - agregar feriado - conflicto transitorio de base de datos", ex)
-            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo agregar el feriado"))
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
