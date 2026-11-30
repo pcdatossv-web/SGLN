@@ -439,6 +439,10 @@ Public Class FrmCumplimiento
     End Sub
 
     Private Sub ActualizarAccionesOperacion()
+        Dim puedeNavegarOperaciones As Boolean = Not _operacionIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveOperacionPendiente)
+        btnBuscarOp.Enabled = (_puedeVer OrElse _puedeGestionarOperaciones OrElse _puedeReportar) AndAlso puedeNavegarOperaciones
+        btnRefrescarOp.Enabled = (_puedeVer OrElse _puedeGestionarOperaciones OrElse _puedeReportar) AndAlso puedeNavegarOperaciones
+        txtFiltroOp.Enabled = puedeNavegarOperaciones
         Dim estadoPermiteAccion As Boolean = _idOperacion > 0 AndAlso
             Not _operacionReportada AndAlso
             Not String.Equals(_estadoOperacion, "Reportada", StringComparison.OrdinalIgnoreCase) AndAlso
@@ -854,6 +858,10 @@ Public Class FrmCumplimiento
     End Sub
 
     Private Sub ActualizarAccionesSolicitud()
+        Dim puedeNavegarArco As Boolean = Not _solicitudIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveSolicitudPendiente)
+        btnBuscarArco.Enabled = (_puedeVer OrElse _puedeArco) AndAlso puedeNavegarArco
+        btnRefrescarArco.Enabled = (_puedeVer OrElse _puedeArco) AndAlso puedeNavegarArco
+        txtFiltroArco.Enabled = puedeNavegarArco
         Dim puedeEditarSolicitud As Boolean = _puedeArco AndAlso Not _solicitudRespondida AndAlso Not _solicitudIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveSolicitudPendiente)
 
         ' En una solicitud nueva se permite capturar titular, derecho y fecha
