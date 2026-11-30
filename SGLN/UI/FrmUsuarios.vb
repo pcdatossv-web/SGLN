@@ -271,17 +271,18 @@ Public Class FrmUsuarios
 
     Private Sub ActualizarEstadoAccionesUsuario()
         Dim puedeAdministrar As Boolean = EsAdministradorActual()
+        Dim catalogoListo As Boolean = cboRol.DataSource IsNot Nothing AndAlso cboRol.Items.Count > 0
         Dim esOtroUsuario As Boolean =
             _idSeleccionado > 0 AndAlso
             Sesion.UsuarioActual IsNot Nothing AndAlso
             _idSeleccionado <> Sesion.UsuarioActual.ID
 
-        btnNuevo.Enabled = puedeAdministrar
-        btnGuardar.Enabled = puedeAdministrar
-        txtUsuario.ReadOnly = _idSeleccionado > 0 OrElse Not puedeAdministrar
-        txtNombre.ReadOnly = Not puedeAdministrar
-        cboRol.Enabled = puedeAdministrar
-        chkActivo.Enabled = puedeAdministrar AndAlso _idSeleccionado = 0
+        btnNuevo.Enabled = puedeAdministrar AndAlso catalogoListo
+        btnGuardar.Enabled = puedeAdministrar AndAlso catalogoListo
+        txtUsuario.ReadOnly = _idSeleccionado > 0 OrElse Not puedeAdministrar OrElse Not catalogoListo
+        txtNombre.ReadOnly = Not puedeAdministrar OrElse Not catalogoListo
+        cboRol.Enabled = puedeAdministrar AndAlso catalogoListo
+        chkActivo.Enabled = puedeAdministrar AndAlso catalogoListo AndAlso _idSeleccionado = 0
         btnDesactivar.Text = If(chkActivo.Checked, "Desactivar usuario", "Reactivar usuario")
         btnDesactivar.Enabled = puedeAdministrar AndAlso esOtroUsuario
         ' El repositorio exige una sesión Administrador para restablecer
@@ -291,8 +292,8 @@ Public Class FrmUsuarios
         btnRestablecer.Enabled = puedeRestablecer
         ' Las cajas de clave se usan para crear cuentas nuevas o restablecer
         ' cuentas ajenas; no deben quedar editables al seleccionar la propia.
-        txtClaveNueva.Enabled = (_idSeleccionado = 0 AndAlso puedeAdministrar) OrElse puedeRestablecer
-        txtClaveConfirmar.Enabled = (_idSeleccionado = 0 AndAlso puedeAdministrar) OrElse puedeRestablecer
+        txtClaveNueva.Enabled = (_idSeleccionado = 0 AndAlso puedeAdministrar AndAlso catalogoListo) OrElse puedeRestablecer
+        txtClaveConfirmar.Enabled = (_idSeleccionado = 0 AndAlso puedeAdministrar AndAlso catalogoListo) OrElse puedeRestablecer
         ' La eliminación física exige que la cuenta ya esté desactivada.
         ' El procedimiento MySQL repite esta condición dentro de la transacción.
         btnEliminar.Enabled = puedeAdministrar AndAlso esOtroUsuario AndAlso Not chkActivo.Checked
