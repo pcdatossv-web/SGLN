@@ -529,12 +529,24 @@ Public Class FrmPrincipal
             Return
         End If
 
-        ' Escapar caracteres especiales de DataView.RowFilter para evitar
-        ' errores al buscar nombres o descripciones con apostrofes.
-        texto = texto.Replace("'", "''").Replace("[", "[[]").Replace("%", "[%]").Replace("*", "[*]")
-        vista.RowFilter = "Convert(Tipo, 'System.String') LIKE '%" & texto & "%' OR " &
-                          "Convert(Descripcion, 'System.String') LIKE '%" & texto & "%' OR " &
-                          "Convert(Prioridad, 'System.String') LIKE '%" & texto & "%'"
+        ' Escapar todos los caracteres reservados de DataView.RowFilter.
+        ' El filtro se ejecuta en memoria y nunca debe interrumpir la interfaz
+        ' por un carácter especial introducido en la búsqueda.
+        texto = texto.Replace("'", "''").
+                      Replace("[", "[[]").
+                      Replace("]", "[]]").
+                      Replace("%", "[%]").
+                      Replace("*", "[*]")
+
+        Try
+            vista.RowFilter = "Convert(Tipo, 'System.String') LIKE '%" & texto & "%' OR " &
+                              "Convert(Descripcion, 'System.String') LIKE '%" & texto & "%' OR " &
+                              "Convert(Prioridad, 'System.String') LIKE '%" & texto & "%'"
+        Catch ex As Exception
+            RegistroErrores.Escribir("Panel principal - filtro de alertas", ex)
+            vista.RowFilter = String.Empty
+            lblNota.Text = "No se pudo aplicar el filtro de alertas. Se muestra la lista completa."
+        End Try"
     End Sub
 
     Private Sub btnActualizar_Click(sender As Object, e As EventArgs) Handles btnActualizar.Click
