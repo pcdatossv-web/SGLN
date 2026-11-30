@@ -95,6 +95,7 @@ Public Class FrmCasos
             End Try
         End If
 
+        AdvertirPendientesIlegibles()
         _permisosInicializados = True
     End Sub
 
@@ -980,6 +981,24 @@ Public Class FrmCasos
         End If
     End Sub
 
+
+    ''' <summary>
+    ''' Advierte sobre archivos locales conservados que no pueden descifrarse o validarse.
+    ''' No revela rutas ni permite su eliminación automática.
+    ''' </summary>
+    Private Sub AdvertirPendientesIlegibles()
+        Try
+            Dim estado = AlmacenIntentosPendientes.ObtenerDiagnostico()
+            If estado.Ilegibles > 0 Then
+                MostrarMensaje("Hay " & estado.Ilegibles.ToString() &
+                    " intento(s) local(es) que no se pueden leer (posible corrupción o perfil de Windows distinto). " &
+                    "Se conservaron sin cambios; solicite revisión al administrador o soporte.", False)
+            End If
+        Catch ex As Exception
+            RegistroErrores.Escribir("Diagnóstico de intentos locales", ex)
+            MostrarMensaje("No se pudo verificar el estado de los intentos locales. No se eliminó ningún archivo.", False)
+        End Try
+    End Sub
 
     Private Sub MostrarMensaje(texto As String, exito As Boolean)
         lblMensaje.Text = texto
