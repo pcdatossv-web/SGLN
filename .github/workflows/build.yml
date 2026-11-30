@@ -188,7 +188,7 @@ jobs:
               $inicializador -notmatch 'trg_audit_log_no_delete') {
             throw 'El inicializador debe verificar el catálogo sin modificarlo, localizar recursos y exigir los triggers de seguridad.'
           }
-          if ($casoRepo -notmatch 'SELECT ID_Cliente, Numero_Expediente FROM Casos WHERE ID = @id FOR UPDATE' -or
+          if ($casoRepo -notmatch 'SELECT ID_Cliente, Numero_Expediente, Estado FROM Casos WHERE ID = @id FOR UPDATE' -or
               $casoRepo -notmatch 'Actuaciones_Procesales WHERE ID_Caso' -or
               $casoRepo -notmatch 'Documentos WHERE ID_Caso' -or
               $casoRepo -notmatch 'Operaciones_LDAFT WHERE ID_Caso') {
