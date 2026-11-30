@@ -190,7 +190,7 @@ Module PruebaFuncional
         Verificar("Las actuaciones procesales no se consultan sin permiso",
                   New ServicioCasos().Actuaciones(1).Rows.Count = 0)
         Verificar("Los documentos no se consultan sin permiso",
-                  New ServicioDocumentos().Buscar("", "").Rows.Count = 0)
+                  New ServicioDocumentos().Buscar("", "", 1).Rows.Count = 0)
         Verificar("La ruta de documentos no se revela sin permiso",
                   New ServicioDocumentos().RutaBaseDocumentos() = "" AndAlso
                   New ServicioDocumentos().RutaCompleta("archivo.pdf") = "")
@@ -974,7 +974,7 @@ Module PruebaFuncional
 
         Dim documentosDirectos As New DocumentoRepositorio()
         Verificar("El repositorio documental bloquea lecturas directas sin permisos del módulo",
-                  documentosDirectos.Buscar("", "").Rows.Count = 0 AndAlso
+                  documentosDirectos.Buscar("", "", 1).Rows.Count = 0 AndAlso
                   documentosDirectos.Obtener(1).Rows.Count = 0 AndAlso
                   documentosDirectos.CasosCombo().Rows.Count = 0 AndAlso
                   documentosDirectos.InstrumentosCombo().Rows.Count = 0)
@@ -3062,7 +3062,7 @@ Module PruebaFuncional
         Verificar("El hash SHA-256 queda registrado (64 caracteres)",
                   UtileriasUI.Texto(tablaDoc.Rows(0), "Hash").Length = 64)
         Verificar("La búsqueda de documentos sin filtro lista resultados",
-                  documentos.Buscar("", "").Rows.Count >= 1)
+                  documentos.Buscar("", "", 1).Rows.Count >= 1)
 
         Dim rVerificar As Respuesta = documentos.VerificarIntegridad(idDocumento)
         Verificar("La integridad del archivo original pasa", rVerificar.Exito, rVerificar.Mensaje)
