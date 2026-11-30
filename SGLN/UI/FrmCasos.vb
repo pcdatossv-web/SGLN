@@ -636,7 +636,7 @@ Public Class FrmCasos
         Dim tipoActuacionValido As Boolean = UtileriasUI.ValorCombo(cboTipoActuacion) > 0
         btnCalcular.Enabled = _puedeConfirmarPlazo AndAlso tipoActuacionValido AndAlso Not _confirmacionPlazoIncierta
         btnConfirmarPlazo.Enabled = _puedeConfirmarPlazo AndAlso historialDisponible AndAlso
-                                    tipoActuacionValido AndAlso _fechaPropuesta.HasValue
+                                    tipoActuacionValido AndAlso _fechaPropuesta.HasValue AndAlso Not _confirmacionPlazoIncierta
 
         Dim fila As DataRow = UtileriasUI.FilaActual(dgvActuaciones)
         Dim estado As String = If(fila Is Nothing, "", UtileriasUI.Texto(fila, "Estado"))
@@ -738,6 +738,10 @@ Public Class FrmCasos
 
     Private Sub ConfirmarPlazo()
         If Not Permisos.ExigirAccion("casos.confirmar_plazo") Then Return
+        If _confirmacionPlazoIncierta Then
+            MostrarMensaje("El resultado del intento anterior sigue sin verificarse. Recupere y valide el intento antes de confirmar nuevamente.", False)
+            Return
+        End If
 
         If _idCaso <= 0 Then
             UtileriasUI.MostrarError("Seleccione o guarde primero el caso.")
