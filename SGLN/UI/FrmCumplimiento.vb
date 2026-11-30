@@ -519,6 +519,7 @@ Public Class FrmCumplimiento
             txtDescripcionOp.Text = If(p.Descripcion, "")
             txtObservacionesOp.Text = If(p.Observaciones, "")
             _cargando = False
+            _operacionIntentoIncierto = False
             _estadoOperacion = "Registrada"
             _operacionReportada = False
             EvaluarUmbral()
@@ -586,6 +587,7 @@ Public Class FrmCumplimiento
             chkProrroga.Checked = p.ProrrogaAplicada
             txtDetalleArco.Text = If(p.Detalle, "")
             _cargando = False
+            _solicitudIntentoIncierto = False
             _solicitudRespondida = False
             ActualizarFechasArco()
             ActualizarAccionesSolicitud()
