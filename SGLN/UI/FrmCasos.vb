@@ -19,6 +19,7 @@ Public Class FrmCasos
     Private _fechaPropuesta As Date?
     Private _claveIdempotenciaActuacion As String = ""
     Private _confirmacionPlazoIncierta As Boolean
+    Private _actuacionIntentoPersistido As Boolean
     ' Se reutiliza durante toda la vida del formulario para evitar crear fuentes GDI en cada selección.
     Private _fuenteEstadoActuacion As Font
 
@@ -123,7 +124,7 @@ Public Class FrmCasos
         cboJuzgado.Enabled = puedeGestionar
         dtpFechaApertura.Enabled = puedeGestionar
 
-        Dim capturaHabilitada As Boolean = _puedeConfirmarPlazo AndAlso Not _confirmacionPlazoIncierta
+        Dim capturaHabilitada As Boolean = _puedeConfirmarPlazo AndAlso Not _confirmacionPlazoIncierta AndAlso Not _actuacionIntentoPersistido
         cboTipoActuacion.Enabled = capturaHabilitada
         dtpFechaNotificacion.Enabled = capturaHabilitada
         nudPlazoDias.Enabled = capturaHabilitada
@@ -481,6 +482,7 @@ Public Class FrmCasos
         _fechaPropuesta = Nothing
         _claveIdempotenciaActuacion = ""
         _confirmacionPlazoIncierta = False
+        _actuacionIntentoPersistido = False
         lblPropuesta.Text = "Sin cálculo. Presione ""Calcular"" y confirme el resultado."
         lblPropuesta.ForeColor = Color.DimGray
         dtpFechaNotificacion.Value = Date.Today
@@ -634,7 +636,7 @@ Public Class FrmCasos
     Private Sub ActualizarAccionesPlazo()
         Dim historialDisponible As Boolean = _actuacionesDisponibles AndAlso _idCaso > 0
         Dim tipoActuacionValido As Boolean = UtileriasUI.ValorCombo(cboTipoActuacion) > 0
-        btnCalcular.Enabled = _puedeConfirmarPlazo AndAlso tipoActuacionValido AndAlso Not _confirmacionPlazoIncierta
+        btnCalcular.Enabled = _puedeConfirmarPlazo AndAlso tipoActuacionValido AndAlso Not _confirmacionPlazoIncierta AndAlso Not _actuacionIntentoPersistido
         btnConfirmarPlazo.Enabled = _puedeConfirmarPlazo AndAlso historialDisponible AndAlso
                                     tipoActuacionValido AndAlso _fechaPropuesta.HasValue AndAlso Not _confirmacionPlazoIncierta
 
@@ -678,6 +680,7 @@ Public Class FrmCasos
         ' Fallar de forma segura: conservar desde el inicio el UUID original y
         ' bloquear el cálculo/alta normal mientras se valida el intento recuperado.
         _claveIdempotenciaActuacion = pendiente.Clave
+        _actuacionIntentoPersistido = True
         _confirmacionPlazoIncierta = True
         _fechaPropuesta = Nothing
         ActualizarAccionesPlazo()
@@ -779,6 +782,8 @@ Public Class FrmCasos
 
         Try
             AlmacenIntentosPendientes.Guardar(actuacion)
+            _actuacionIntentoPersistido = True
+            AplicarPermisosInterfaz()
         Catch ex As Exception
             RegistroErrores.Escribir("Casos - persistir intento de actuación", ex)
             MostrarMensaje("No se pudo proteger localmente el intento. No se envió ninguna escritura a la base de datos.", False)
