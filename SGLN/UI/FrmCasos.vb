@@ -674,42 +674,61 @@ Public Class FrmCasos
         If _cargando Then Return
         Dim pendiente = TryCast(cboPendientesActuacion.SelectedItem, AlmacenIntentosPendientes.IntentoPendientePersistido)
         If pendiente Is Nothing OrElse Not Permisos.ExigirAccion("casos.confirmar_plazo") Then Return
+
+        ' Fallar de forma segura: conservar desde el inicio el UUID original y
+        ' bloquear el cálculo/alta normal mientras se valida el intento recuperado.
+        _claveIdempotenciaActuacion = pendiente.Clave
+        _confirmacionPlazoIncierta = True
+        _fechaPropuesta = Nothing
+        ActualizarAccionesPlazo()
+
+        If pendiente.PlazoLegalDias <= 0 OrElse
+           pendiente.PlazoLegalDias > CalculadoraDiasHabiles.MaxDiasHabilesPermitidos OrElse
+           CDec(pendiente.PlazoLegalDias) < nudPlazoDias.Minimum OrElse
+           CDec(pendiente.PlazoLegalDias) > nudPlazoDias.Maximum Then
+            MostrarMensaje("El plazo original está fuera de los límites admitidos actualmente. Se conserva el intento y no se permite modificarlo ni crear otro con estos datos.", False)
+            Return
+        End If
+
         If _idCaso <> pendiente.IDCaso AndAlso Not SeleccionarCaso(pendiente.IDCaso) Then
-            MostrarMensaje("El caso asociado no está disponible. El intento local se conserva.", False)
+            MostrarMensaje("El caso asociado no está disponible. El intento permanece bloqueado y se conserva localmente.", False)
             Return
         End If
         If Not _actuacionesDisponibles OrElse _idCaso <> pendiente.IDCaso Then
-            MostrarMensaje("No se pudo verificar el caso y su historial. El intento se conserva.", False)
+            MostrarMensaje("No se pudo verificar el caso y su historial. El intento permanece bloqueado y se conserva localmente.", False)
             Return
         End If
+
         Try
             _cargando = True
             UtileriasUI.SeleccionarValor(cboTipoActuacion, pendiente.IDTipoActuacion)
             If UtileriasUI.ValorCombo(cboTipoActuacion) <> pendiente.IDTipoActuacion Then
                 _cargando = False
-                MostrarMensaje("El tipo de actuación original ya no está disponible. El intento se conserva sin alteraciones.", False)
+                MostrarMensaje("El tipo de actuación original ya no está disponible. El intento permanece bloqueado y se conserva sin alteraciones.", False)
                 Return
             End If
             dtpFechaNotificacion.Value = pendiente.FechaNotificacion.Date
-            nudPlazoDias.Value = Math.Max(nudPlazoDias.Minimum, Math.Min(CDec(pendiente.PlazoLegalDias), nudPlazoDias.Maximum))
+            nudPlazoDias.Value = CDec(pendiente.PlazoLegalDias)
             txtObservaciones.Text = pendiente.Observaciones
             _cargando = False
+
+            ' El vencimiento se vuelve a calcular para mostrar una referencia
+            ' actual; el repositorio conserva el vencimiento ya persistido si
+            ' reconoce el UUID. El usuario debe verificar calendario y plazo.
             _fechaPropuesta = _plazos.CalcularVencimiento(pendiente.FechaNotificacion.Date, pendiente.PlazoLegalDias)
-            _claveIdempotenciaActuacion = pendiente.Clave
-            _confirmacionPlazoIncierta = True
             AplicarPermisosInterfaz()
-            lblPropuesta.Text = "Intento recuperado. Vencimiento recalculado: " & _fechaPropuesta.Value.ToString("dd/MM/yyyy") &
-                ". Verifique nuevamente el plazo legal y los feriados antes de confirmar."
+            lblPropuesta.Text = "Intento recuperado. Vencimiento de referencia recalculado: " & _fechaPropuesta.Value.ToString("dd/MM/yyyy") &
+                ". Verifique el plazo legal y los feriados. Si el intento ya se registró, se conservará el vencimiento original."
             lblPropuesta.ForeColor = Color.DarkOrange
             ActualizarAccionesPlazo()
             MostrarMensaje("Datos recuperados. Pulse ""Confirmar plazo"" para reintentar con el mismo UUID.", True)
         Catch ex As Exception
             _cargando = False
             _fechaPropuesta = Nothing
-            _claveIdempotenciaActuacion = ""
-            RegistroErrores.Escribir("Casos - recuperar intento pendiente", ex)
+            _confirmacionPlazoIncierta = True
             ActualizarAccionesPlazo()
-            MostrarMensaje("No se pudo recuperar el intento. El archivo local permanece intacto.", False)
+            RegistroErrores.Escribir("Casos - recuperar intento pendiente", ex)
+            MostrarMensaje("No se pudo recuperar o calcular la referencia. El intento permanece bloqueado y el archivo local se conserva.", False)
         End Try
     End Sub
 
