@@ -76,7 +76,7 @@ Public NotInheritable Class AlmacenIntentosPendientes
         If Not Directory.Exists(Carpeta) Then Return salida
         For Each ruta In Directory.GetFiles(Carpeta,"*.sglnp",SearchOption.TopDirectoryOnly)
             Try
-                salida.Add(LeerArchivo(ruta))
+                salida.Add(LeerArchivoValidandoNombre(ruta))
             Catch ex As Exception
                 ' Un archivo corrupto o de otra identidad DPAPI nunca se elimina automáticamente.
                 RegistroErrores.Escribir("DPAPI - lectura fallida; archivo pendiente conservado",ex)
@@ -144,7 +144,7 @@ Public NotInheritable Class AlmacenIntentosPendientes
             resultado.Total = archivos.Length
             For Each ruta As String In archivos
                 Try
-                    LeerArchivo(ruta)
+                    LeerArchivoValidandoNombre(ruta)
                     resultado.Legibles += 1
                 Catch ex As Exception
                     resultado.Ilegibles += 1
@@ -203,6 +203,19 @@ Public NotInheritable Class AlmacenIntentosPendientes
             End Try
         End SyncLock
     End Sub
+
+    ''' <summary>
+    ''' Impide que copias renombradas de un archivo válido generen intentos duplicados
+    ''' durante la reconciliación. El nombre debe corresponder al tipo y UUID cifrados.
+    ''' </summary>
+    Private Shared Function LeerArchivoValidandoNombre(ruta As String) As IntentoPendientePersistido
+        Dim item As IntentoPendientePersistido = LeerArchivo(ruta)
+        Dim nombreEsperado As String = Archivo(item.Tipo, item.Clave)
+        If Not String.Equals(Path.GetFileName(ruta), nombreEsperado, StringComparison.OrdinalIgnoreCase) Then
+            Throw New InvalidDataException("El nombre del archivo no corresponde al tipo y UUID almacenados.")
+        End If
+        Return item
+    End Function
 
     Private Shared Function LeerArchivo(ruta As String) As IntentoPendientePersistido
         Dim cifrado=File.ReadAllBytes(ruta)
