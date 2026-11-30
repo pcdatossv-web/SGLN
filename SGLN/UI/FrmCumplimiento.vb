@@ -866,6 +866,9 @@ Public Class FrmCumplimiento
         ' No deshabilitar el contenedor: impediría consultar solicitudes a
         ' usuarios con permiso de lectura, aunque las acciones estén protegidas.
         grpArco.Enabled = True
+        ' El estado ARCO es informativo y se calcula desde la solicitud y sus fechas.
+        ' La transición a Respondida solo se realiza con la acción específica.
+        cboEstadoArco.Enabled = False
         btnGuardarArco.Enabled = _puedeArco AndAlso Not _solicitudRespondida AndAlso Not _solicitudIntentoIncierto
         btnNuevoArco.Enabled = _puedeArco AndAlso Not _solicitudIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveSolicitudPendiente)
         dgvArco.Enabled = Not _solicitudIntentoIncierto
