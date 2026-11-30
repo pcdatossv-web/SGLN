@@ -460,6 +460,9 @@ Public Class FrmCumplimiento
         cboInstrumentoOp.Enabled = puedeEditar
         txtDescripcionOp.ReadOnly = Not puedeEditar
         txtObservacionesOp.ReadOnly = Not puedeEditar
+        ' El estado solo cambia mediante las acciones explícitas de reportar o descartar.
+        ' No permitir una selección visual que el servicio nunca persiste.
+        cboEstadoOperacion.Enabled = False
 
         btnReportarOp.Enabled = _puedeReportar AndAlso estadoPermiteAccion
         btnDescartarOp.Enabled = _puedeGestionarOperaciones AndAlso estadoPermiteAccion
