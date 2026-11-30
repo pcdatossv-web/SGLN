@@ -451,7 +451,7 @@ Public Class FrmCumplimiento
 
         btnGuardarOp.Enabled = _puedeGestionarOperaciones AndAlso estadoPermiteEdicion AndAlso Not _operacionIntentoIncierto
         btnNuevoOp.Enabled = _puedeGestionarOperaciones AndAlso Not _operacionIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveOperacionPendiente)
-        dgvOperaciones.Enabled = Not _operacionIntentoIncierto
+        dgvOperaciones.Enabled = Not _operacionIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveOperacionPendiente)
         cboTipoOperacion.Enabled = puedeEditar
         nudMonto.Enabled = puedeEditar
         cboMoneda.Enabled = puedeEditar
@@ -871,7 +871,7 @@ Public Class FrmCumplimiento
         cboEstadoArco.Enabled = False
         btnGuardarArco.Enabled = _puedeArco AndAlso Not _solicitudRespondida AndAlso Not _solicitudIntentoIncierto
         btnNuevoArco.Enabled = _puedeArco AndAlso Not _solicitudIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveSolicitudPendiente)
-        dgvArco.Enabled = Not _solicitudIntentoIncierto
+        dgvArco.Enabled = Not _solicitudIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveSolicitudPendiente)
         btnResponderArco.Enabled = _puedeArco AndAlso _idSolicitud > 0 AndAlso Not _solicitudRespondida
 
         ' La fecha solo se captura al preparar la respuesta de una solicitud
