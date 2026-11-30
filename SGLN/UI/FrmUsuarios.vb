@@ -270,25 +270,32 @@ Public Class FrmUsuarios
     End Sub
 
     Private Sub ActualizarEstadoAccionesUsuario()
+        Dim puedeAdministrar As Boolean = EsAdministradorActual()
         Dim esOtroUsuario As Boolean =
             _idSeleccionado > 0 AndAlso
             Sesion.UsuarioActual IsNot Nothing AndAlso
             _idSeleccionado <> Sesion.UsuarioActual.ID
 
+        btnNuevo.Enabled = puedeAdministrar
+        btnGuardar.Enabled = puedeAdministrar
+        txtUsuario.ReadOnly = _idSeleccionado > 0 OrElse Not puedeAdministrar
+        txtNombre.ReadOnly = Not puedeAdministrar
+        cboRol.Enabled = puedeAdministrar
+        chkActivo.Enabled = puedeAdministrar AndAlso _idSeleccionado = 0
         btnDesactivar.Text = If(chkActivo.Checked, "Desactivar usuario", "Reactivar usuario")
-        btnDesactivar.Enabled = esOtroUsuario
+        btnDesactivar.Enabled = puedeAdministrar AndAlso esOtroUsuario
         ' El repositorio exige una sesión Administrador para restablecer
         ' credenciales de terceros. Reflejar esa misma regla en la interfaz
         ' evita ofrecer una acción que terminaría rechazada por autorización.
-        Dim puedeRestablecer As Boolean = esOtroUsuario AndAlso EsAdministradorActual()
+        Dim puedeRestablecer As Boolean = esOtroUsuario AndAlso puedeAdministrar
         btnRestablecer.Enabled = puedeRestablecer
         ' Las cajas de clave se usan para crear cuentas nuevas o restablecer
         ' cuentas ajenas; no deben quedar editables al seleccionar la propia.
-        txtClaveNueva.Enabled = _idSeleccionado = 0 OrElse puedeRestablecer
-        txtClaveConfirmar.Enabled = _idSeleccionado = 0 OrElse puedeRestablecer
+        txtClaveNueva.Enabled = (_idSeleccionado = 0 AndAlso puedeAdministrar) OrElse puedeRestablecer
+        txtClaveConfirmar.Enabled = (_idSeleccionado = 0 AndAlso puedeAdministrar) OrElse puedeRestablecer
         ' La eliminación física exige que la cuenta ya esté desactivada.
         ' El procedimiento MySQL repite esta condición dentro de la transacción.
-        btnEliminar.Enabled = EsAdministradorActual() AndAlso esOtroUsuario AndAlso Not chkActivo.Checked
+        btnEliminar.Enabled = puedeAdministrar AndAlso esOtroUsuario AndAlso Not chkActivo.Checked
     End Sub
 
     Private Sub btnNuevo_Click(sender As Object, e As EventArgs) Handles btnNuevo.Click
