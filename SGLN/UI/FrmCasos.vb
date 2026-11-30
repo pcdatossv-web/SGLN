@@ -457,6 +457,10 @@ Public Class FrmCasos
     End Sub
 
     Private Sub Limpiar()
+        If _actuacionIntentoPersistido Then
+            MostrarMensaje("Existe una actuación pendiente de confirmación o recuperación. Resuélvala con el mismo UUID antes de cambiar de expediente o iniciar otro registro.", False)
+            Return
+        End If
         _idCaso = 0
         txtExpediente.Clear()
         cboMateria.SelectedIndex = 0
@@ -635,6 +639,16 @@ Public Class FrmCasos
 
     Private Sub ActualizarAccionesPlazo()
         Dim historialDisponible As Boolean = _actuacionesDisponibles AndAlso _idCaso > 0
+        ' Un intento ya protegido debe resolverse antes de cambiar de expediente,
+        ' filtrar/refrescar la lista o iniciar otra actuación.
+        Dim puedeNavegarCasos As Boolean = Not _actuacionIntentoPersistido
+        dgvCasos.Enabled = puedeNavegarCasos
+        btnNuevo.Enabled = btnNuevo.Enabled AndAlso puedeNavegarCasos
+        btnGuardarCaso.Enabled = btnGuardarCaso.Enabled AndAlso puedeNavegarCasos
+        btnBuscar.Enabled = puedeNavegarCasos
+        btnRefrescar.Enabled = puedeNavegarCasos
+        btnLimpiarFiltro.Enabled = puedeNavegarCasos
+        txtFiltro.Enabled = puedeNavegarCasos
         Dim tipoActuacionValido As Boolean = UtileriasUI.ValorCombo(cboTipoActuacion) > 0
         btnCalcular.Enabled = _puedeConfirmarPlazo AndAlso tipoActuacionValido AndAlso Not _confirmacionPlazoIncierta AndAlso Not _actuacionIntentoPersistido
         btnConfirmarPlazo.Enabled = _puedeConfirmarPlazo AndAlso historialDisponible AndAlso
