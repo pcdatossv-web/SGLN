@@ -136,9 +136,12 @@ Public Class ServicioPlazos
     ''' </summary>
     Public Function ReconciliarPendientesLocales() As Integer
         If Not Permisos.RevalidarSesion() OrElse Not Permisos.Puede("casos.confirmar_plazo") Then Return 0
+        Dim idUsuarioSesion As Integer = Sesion.UsuarioActual.ID
         Dim recuperadas As Integer = 0
         For Each pendiente As AlmacenIntentosPendientes.IntentoPendientePersistido In AlmacenIntentosPendientes.LeerTodos()
-            If pendiente.Tipo <> "ACTUACION" OrElse pendiente.IdUsuario <> Sesion.UsuarioActual.ID Then Continue For
+            If Not Permisos.RevalidarSesion() OrElse Sesion.UsuarioActual Is Nothing OrElse
+               Sesion.UsuarioActual.ID <> idUsuarioSesion OrElse Not Permisos.Puede("casos.confirmar_plazo") Then Exit For
+            If pendiente.Tipo <> "ACTUACION" OrElse pendiente.IdUsuario <> idUsuarioSesion Then Continue For
             Try
                 Dim actuacion As New ActuacionProcesal With {
                     .ClaveIdempotencia = pendiente.Clave,
@@ -149,6 +152,9 @@ Public Class ServicioPlazos
                     .Observaciones = pendiente.Observaciones
                 }
                 If _repositorio.ReconciliarActuacion(actuacion) > 0 Then
+                    ' La sesión y el permiso se vuelven a comprobar antes de retirar el respaldo local.
+                    If Not Permisos.RevalidarSesion() OrElse Sesion.UsuarioActual Is Nothing OrElse
+                       Sesion.UsuarioActual.ID <> idUsuarioSesion OrElse Not Permisos.Puede("casos.confirmar_plazo") Then Exit For
                     AlmacenIntentosPendientes.Eliminar("ACTUACION", pendiente.Clave)
                     recuperadas += 1
                 End If

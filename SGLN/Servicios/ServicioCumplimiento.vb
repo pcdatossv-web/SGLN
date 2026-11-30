@@ -180,9 +180,12 @@ Public Class ServicioCumplimiento
     ''' <summary>Reconcilia intentos locales de LDA/FT y ARCO sin repetir escrituras.</summary>
     Public Function ReconciliarPendientesLocales() As Integer
         If Not Permisos.RevalidarSesion() Then Return 0
+        Dim idUsuarioSesion As Integer = Sesion.UsuarioActual.ID
         Dim recuperadas As Integer = 0
         For Each pendiente As AlmacenIntentosPendientes.IntentoPendientePersistido In AlmacenIntentosPendientes.LeerTodos()
-            If pendiente.IdUsuario <> Sesion.UsuarioActual.ID Then Continue For
+            If Not Permisos.RevalidarSesion() OrElse Sesion.UsuarioActual Is Nothing OrElse
+               Sesion.UsuarioActual.ID <> idUsuarioSesion Then Exit For
+            If pendiente.IdUsuario <> idUsuarioSesion Then Continue For
             Try
                 If pendiente.Tipo = "LDAFT" AndAlso Permisos.Puede("cumplimiento.operaciones") Then
                     Dim operacion As New OperacionLdaft With {
@@ -197,6 +200,8 @@ Public Class ServicioCumplimiento
                         .Observaciones = pendiente.Observaciones
                     }
                     If _repositorio.ReconciliarOperacion(operacion) Then
+                        If Not Permisos.RevalidarSesion() OrElse Sesion.UsuarioActual Is Nothing OrElse
+                           Sesion.UsuarioActual.ID <> idUsuarioSesion OrElse Not Permisos.Puede("cumplimiento.operaciones") Then Exit For
                         AlmacenIntentosPendientes.Eliminar("LDAFT", pendiente.Clave)
                         recuperadas += 1
                     End If
@@ -210,6 +215,8 @@ Public Class ServicioCumplimiento
                         .Detalle = pendiente.Detalle
                     }
                     If _repositorio.ReconciliarSolicitud(solicitud) Then
+                        If Not Permisos.RevalidarSesion() OrElse Sesion.UsuarioActual Is Nothing OrElse
+                           Sesion.UsuarioActual.ID <> idUsuarioSesion OrElse Not Permisos.Puede("cumplimiento.arco") Then Exit For
                         AlmacenIntentosPendientes.Eliminar("ARCO", pendiente.Clave)
                         recuperadas += 1
                     End If
