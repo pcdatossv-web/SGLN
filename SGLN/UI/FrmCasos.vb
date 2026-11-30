@@ -719,6 +719,7 @@ Public Class FrmCasos
             ' actual; el repositorio conserva el vencimiento ya persistido si
             ' reconoce el UUID. El usuario debe verificar calendario y plazo.
             _fechaPropuesta = _plazos.CalcularVencimiento(pendiente.FechaNotificacion.Date, pendiente.PlazoLegalDias)
+            _confirmacionPlazoIncierta = False
             AplicarPermisosInterfaz()
             lblPropuesta.Text = "Intento recuperado. Vencimiento de referencia recalculado: " & _fechaPropuesta.Value.ToString("dd/MM/yyyy") &
                 ". Verifique el plazo legal y los feriados. Si el intento ya se registró, se conservará el vencimiento original."
