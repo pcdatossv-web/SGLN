@@ -37,6 +37,17 @@ Public Module ManejoErroresMySql
         Return False
     End Function
 
+    ''' <summary>
+    ''' Mensaje para una pérdida de conexión detectada antes de invocar COMMIT.
+    ''' El repositorio intenta revertir la transacción y el reintento debe conservar el UUID.
+    ''' </summary>
+    Public Function MensajeConexionInterrumpida(operacion As String) As String
+        Dim nombre As String = If(String.IsNullOrWhiteSpace(operacion), "La operación", operacion.Trim())
+        Return nombre & " no pudo completarse porque se interrumpió la conexión antes de confirmar la transacción. " &
+               "Actualice la información y vuelva a intentarlo sin cambiar los datos; conserve la misma clave del intento. " &
+               "Si el problema persiste, revise la conexión con el servidor."
+    End Function
+
     Public Function MensajeResultadoIncierto() As String
         Return "Se perdió la conexión mientras se confirmaba el cambio. No es posible determinar " &
                "si la base de datos lo guardó. No repita la operación todavía: actualice la " &

@@ -137,6 +137,9 @@ Public Class ServicioCumplimiento
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Cumplimiento - guardar operación - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la operación"))
+        Catch ex As MySqlException When ManejoErroresMySql.EsPerdidaConexion(ex)
+            RegistroErrores.Escribir("Cumplimiento - guardar operación - conexión interrumpida antes de COMMIT", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeConexionInterrumpida("No se pudo guardar la operación"))
         Catch ex As MySqlException When ex.Number = 1062 AndAlso operacion.ID = 0
             Try
                 If _repositorio.ReconciliarOperacion(operacion) Then Return New Respuesta With {.Exito = True, .Mensaje = "La operación ya estaba registrada; se recuperó el resultado del intento anterior.", .ID = operacion.ID}
@@ -466,6 +469,9 @@ Public Class ServicioCumplimiento
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Cumplimiento - guardar solicitud ARCO - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar la solicitud ARCO"))
+        Catch ex As MySqlException When ManejoErroresMySql.EsPerdidaConexion(ex)
+            RegistroErrores.Escribir("Cumplimiento - guardar solicitud ARCO - conexión interrumpida antes de COMMIT", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeConexionInterrumpida("No se pudo guardar la solicitud ARCO"))
         Catch ex As MySqlException When ex.Number = 1062 AndAlso solicitud.ID = 0
             Try
                 If _repositorio.ReconciliarSolicitud(solicitud) Then Return New Respuesta With {.Exito = True, .Mensaje = "La solicitud ARCO ya estaba registrada; se recuperó el resultado anterior.", .ID = solicitud.ID}

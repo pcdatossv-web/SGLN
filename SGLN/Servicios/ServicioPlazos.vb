@@ -92,6 +92,9 @@ Public Class ServicioPlazos
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Confirmar plazo - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo confirmar el plazo"))
+        Catch ex As MySqlException When ManejoErroresMySql.EsPerdidaConexion(ex)
+            RegistroErrores.Escribir("Confirmar plazo - conexión interrumpida antes de COMMIT", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeConexionInterrumpida("No se pudo confirmar el plazo"))
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return ReconciliarResultadoIncierto(actuacion)
