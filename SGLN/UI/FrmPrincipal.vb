@@ -546,7 +546,7 @@ Public Class FrmPrincipal
             RegistroErrores.Escribir("Panel principal - filtro de alertas", ex)
             vista.RowFilter = String.Empty
             lblNota.Text = "No se pudo aplicar el filtro de alertas. Se muestra la lista completa."
-        End Try"
+        End Try
     End Sub
 
     Private Sub btnActualizar_Click(sender As Object, e As EventArgs) Handles btnActualizar.Click
@@ -574,7 +574,7 @@ Public Class FrmPrincipal
     End Sub
 
     Private Sub mnuCerrarSesion_Click(sender As Object, e As EventArgs) Handles mnuCerrarSesion.Click
-        If UtileriasUI.Confirmar("¿Cerrar la sesión actual?") Then
+        If UtileriasUI.Confirmar("Cerrar la sesión actual?") Then
             Sesion.CerrarSesionSolicitado = True
             Me.Close()
         End If

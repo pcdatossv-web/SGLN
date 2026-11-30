@@ -166,7 +166,8 @@ Public NotInheritable Class AlmacenIntentosPendientes
         Validar(item) : Directory.CreateDirectory(Carpeta)
         Dim plano As Byte()
         Using ms As New MemoryStream()
-            New DataContractJsonSerializer(GetType(IntentoPendientePersistido)).WriteObject(ms,item)
+            Dim serializador As New DataContractJsonSerializer(GetType(IntentoPendientePersistido))
+            serializador.WriteObject(ms, item)
             plano=ms.ToArray()
         End Using
         If plano.Length=0 OrElse plano.Length>MaximoBytes Then Throw New InvalidDataException("El intento supera el tamaño permitido.")
