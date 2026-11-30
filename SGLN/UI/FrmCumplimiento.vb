@@ -488,13 +488,20 @@ Public Class FrmCumplimiento
         If _cargando Then Return
         Dim p = TryCast(cboPendientesOperacion.SelectedItem, AlmacenIntentosPendientes.IntentoPendientePersistido)
         If p Is Nothing OrElse Not Permisos.ExigirAccion("cumplimiento.operaciones") Then Return
+
+        ' Bloquear desde el inicio: si la validación del catálogo o los límites
+        ' falla, nunca debe quedar el formulario en modo de alta con un UUID nuevo.
+        _idOperacion = 0
+        _claveOperacionPendiente = p.Clave
+        _operacionIntentoIncierto = True
+        ActualizarAccionesOperacion()
+
         If p.Monto <= 0D OrElse p.Monto > nudMonto.Maximum OrElse If(p.Descripcion, "").Length > txtDescripcionOp.MaxLength OrElse If(p.Observaciones, "").Length > txtObservacionesOp.MaxLength Then
-            MostrarMensaje("El intento contiene valores fuera de los límites actuales. Se conserva sin modificar.", False)
+            MostrarMensaje("El intento contiene valores fuera de los límites actuales. Se conserva bloqueado; no se permite crear otro registro con estos datos.", False)
             Return
         End If
         Try
             _cargando = True
-            _idOperacion = 0
             SeleccionarTexto(cboTipoOperacion, p.TipoOperacion)
             nudMonto.Value = p.Monto
             SeleccionarTexto(cboMoneda, p.Moneda)
@@ -512,8 +519,6 @@ Public Class FrmCumplimiento
             txtDescripcionOp.Text = If(p.Descripcion, "")
             txtObservacionesOp.Text = If(p.Observaciones, "")
             _cargando = False
-            _claveOperacionPendiente = p.Clave
-            _operacionIntentoIncierto = True
             _estadoOperacion = "Registrada"
             _operacionReportada = False
             EvaluarUmbral()
@@ -521,7 +526,8 @@ Public Class FrmCumplimiento
             MostrarMensaje("Operación recuperada. Revise los datos y pulse Guardar para reintentar con el mismo UUID.", True)
         Catch ex As Exception
             _cargando = False
-            _claveOperacionPendiente = ""
+            _operacionIntentoIncierto = True
+            ActualizarAccionesOperacion()
             RegistroErrores.Escribir("Cumplimiento - recuperar intento LDA/FT", ex)
             MostrarMensaje("No se pudo recuperar la operación. El archivo local permanece intacto.", False)
         End Try
@@ -554,13 +560,20 @@ Public Class FrmCumplimiento
         If _cargando Then Return
         Dim p = TryCast(cboPendientesArco.SelectedItem, AlmacenIntentosPendientes.IntentoPendientePersistido)
         If p Is Nothing OrElse Not Permisos.ExigirAccion("cumplimiento.arco") Then Return
+
+        ' Mantener el UUID original y bloquear el alta antes de validar catálogos.
+        ' Un intento inválido no debe poder convertirse en una solicitud nueva.
+        _idSolicitud = 0
+        _claveSolicitudPendiente = p.Clave
+        _solicitudIntentoIncierto = True
+        ActualizarAccionesSolicitud()
+
         If If(p.Detalle, "").Length > txtDetalleArco.MaxLength Then
-            MostrarMensaje("El detalle supera el límite actual. El intento se conserva sin modificar.", False)
+            MostrarMensaje("El detalle supera el límite actual. El intento se conserva bloqueado; no se permite crear otra solicitud con estos datos.", False)
             Return
         End If
         Try
             _cargando = True
-            _idSolicitud = 0
             UtileriasUI.SeleccionarValor(cboClienteArco, p.IDCliente)
             SeleccionarTexto(cboTipoDerecho, p.TipoDerecho)
             If UtileriasUI.ValorCombo(cboClienteArco) <> p.IDCliente OrElse
@@ -573,15 +586,14 @@ Public Class FrmCumplimiento
             chkProrroga.Checked = p.ProrrogaAplicada
             txtDetalleArco.Text = If(p.Detalle, "")
             _cargando = False
-            _claveSolicitudPendiente = p.Clave
-            _solicitudIntentoIncierto = True
             _solicitudRespondida = False
             ActualizarFechasArco()
             ActualizarAccionesSolicitud()
             MostrarMensaje("Solicitud ARCO recuperada. Revise los datos y pulse Guardar para reintentar con el mismo UUID.", True)
         Catch ex As Exception
             _cargando = False
-            _claveSolicitudPendiente = ""
+            _solicitudIntentoIncierto = True
+            ActualizarAccionesSolicitud()
             RegistroErrores.Escribir("Cumplimiento - recuperar intento ARCO", ex)
             MostrarMensaje("No se pudo recuperar la solicitud. El archivo local permanece intacto.", False)
         End Try
