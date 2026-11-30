@@ -447,10 +447,10 @@ Public Class FrmCumplimiento
             (estadoPermiteAccion AndAlso
              (String.Equals(_estadoOperacion, "Registrada", StringComparison.OrdinalIgnoreCase) OrElse
               String.Equals(_estadoOperacion, "En análisis", StringComparison.OrdinalIgnoreCase)))
-        Dim puedeEditar As Boolean = _puedeGestionarOperaciones AndAlso estadoPermiteEdicion AndAlso Not _operacionIntentoIncierto
+        Dim puedeEditar As Boolean = _puedeGestionarOperaciones AndAlso estadoPermiteEdicion AndAlso Not _operacionIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveOperacionPendiente)
 
         btnGuardarOp.Enabled = _puedeGestionarOperaciones AndAlso estadoPermiteEdicion AndAlso Not _operacionIntentoIncierto
-        btnNuevoOp.Enabled = _puedeGestionarOperaciones AndAlso Not _operacionIntentoIncierto
+        btnNuevoOp.Enabled = _puedeGestionarOperaciones AndAlso Not _operacionIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveOperacionPendiente)
         dgvOperaciones.Enabled = Not _operacionIntentoIncierto
         cboTipoOperacion.Enabled = puedeEditar
         nudMonto.Enabled = puedeEditar
@@ -631,6 +631,8 @@ Public Class FrmCumplimiento
             If operacion.ID = 0 Then
                 Try
                     AlmacenIntentosPendientes.Guardar(operacion)
+                    _claveOperacionPendiente = operacion.ClaveIdempotencia
+                    ActualizarAccionesOperacion()
                 Catch ex As Exception
                     RegistroErrores.Escribir("Cumplimiento - persistir intento LDA/FT", ex)
                     MostrarMensaje("No se pudo proteger localmente el intento. No se envió ninguna escritura a la base de datos.", False)
@@ -849,11 +851,11 @@ Public Class FrmCumplimiento
     End Sub
 
     Private Sub ActualizarAccionesSolicitud()
-        Dim puedeEditarSolicitud As Boolean = _puedeArco AndAlso Not _solicitudRespondida AndAlso Not _solicitudIntentoIncierto
+        Dim puedeEditarSolicitud As Boolean = _puedeArco AndAlso Not _solicitudRespondida AndAlso Not _solicitudIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveSolicitudPendiente)
 
         ' En una solicitud nueva se permite capturar titular, derecho y fecha
         ' solo a quien puede gestionar. En registros existentes son inmutables.
-        Dim puedeCrearSolicitud As Boolean = _puedeArco AndAlso _idSolicitud = 0 AndAlso Not _solicitudIntentoIncierto
+        Dim puedeCrearSolicitud As Boolean = _puedeArco AndAlso _idSolicitud = 0 AndAlso Not _solicitudIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveSolicitudPendiente)
         cboClienteArco.Enabled = puedeCrearSolicitud
         cboTipoDerecho.Enabled = puedeCrearSolicitud
         dtpFechaSolicitud.Enabled = puedeCrearSolicitud
@@ -862,7 +864,7 @@ Public Class FrmCumplimiento
         ' usuarios con permiso de lectura, aunque las acciones estén protegidas.
         grpArco.Enabled = True
         btnGuardarArco.Enabled = _puedeArco AndAlso Not _solicitudRespondida AndAlso Not _solicitudIntentoIncierto
-        btnNuevoArco.Enabled = _puedeArco AndAlso Not _solicitudIntentoIncierto
+        btnNuevoArco.Enabled = _puedeArco AndAlso Not _solicitudIntentoIncierto AndAlso String.IsNullOrWhiteSpace(_claveSolicitudPendiente)
         dgvArco.Enabled = Not _solicitudIntentoIncierto
         btnResponderArco.Enabled = _puedeArco AndAlso _idSolicitud > 0 AndAlso Not _solicitudRespondida
 
@@ -926,6 +928,8 @@ Public Class FrmCumplimiento
             If solicitud.ID = 0 Then
                 Try
                     AlmacenIntentosPendientes.Guardar(solicitud)
+                    _claveSolicitudPendiente = solicitud.ClaveIdempotencia
+                    ActualizarAccionesSolicitud()
                 Catch ex As Exception
                     RegistroErrores.Escribir("Cumplimiento - persistir intento ARCO", ex)
                     MostrarMensaje("No se pudo proteger localmente el intento. No se envió ninguna escritura a la base de datos.", False)
