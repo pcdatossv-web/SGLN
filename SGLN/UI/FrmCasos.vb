@@ -642,9 +642,10 @@ Public Class FrmCasos
         ' Un intento ya protegido debe resolverse antes de cambiar de expediente,
         ' filtrar/refrescar la lista o iniciar otra actuación.
         Dim puedeNavegarCasos As Boolean = Not _actuacionIntentoPersistido
+        Dim puedeGestionarCaso As Boolean = Permisos.Puede("casos.gestionar")
         dgvCasos.Enabled = puedeNavegarCasos
-        btnNuevo.Enabled = btnNuevo.Enabled AndAlso puedeNavegarCasos
-        btnGuardarCaso.Enabled = btnGuardarCaso.Enabled AndAlso puedeNavegarCasos
+        btnNuevo.Enabled = puedeGestionarCaso AndAlso puedeNavegarCasos
+        btnGuardarCaso.Enabled = puedeGestionarCaso AndAlso puedeNavegarCasos
         btnBuscar.Enabled = puedeNavegarCasos
         btnRefrescar.Enabled = puedeNavegarCasos
         btnLimpiarFiltro.Enabled = puedeNavegarCasos
