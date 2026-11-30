@@ -449,7 +449,7 @@ Public Class FrmCumplimiento
               String.Equals(_estadoOperacion, "En análisis", StringComparison.OrdinalIgnoreCase)))
         Dim puedeEditar As Boolean = _puedeGestionarOperaciones AndAlso estadoPermiteEdicion AndAlso Not _operacionIntentoIncierto
 
-        btnGuardarOp.Enabled = _puedeGestionarOperaciones AndAlso estadoPermiteEdicion
+        btnGuardarOp.Enabled = _puedeGestionarOperaciones AndAlso estadoPermiteEdicion AndAlso Not _operacionIntentoIncierto
         btnNuevoOp.Enabled = _puedeGestionarOperaciones AndAlso Not _operacionIntentoIncierto
         dgvOperaciones.Enabled = Not _operacionIntentoIncierto
         cboTipoOperacion.Enabled = puedeEditar
@@ -607,6 +607,10 @@ Public Class FrmCumplimiento
 
     Private Sub GuardarOperacion()
         If Not Permisos.ExigirAccion("cumplimiento.operaciones") Then Return
+        If _operacionIntentoIncierto Then
+            MostrarMensaje("El resultado del intento anterior sigue sin verificarse. Recupere y valide el intento antes de volver a guardar.", False)
+            Return
+        End If
 
         Try
             Dim esNuevaOperacion As Boolean = (_idOperacion = 0)
@@ -857,7 +861,7 @@ Public Class FrmCumplimiento
         ' No deshabilitar el contenedor: impediría consultar solicitudes a
         ' usuarios con permiso de lectura, aunque las acciones estén protegidas.
         grpArco.Enabled = True
-        btnGuardarArco.Enabled = _puedeArco AndAlso Not _solicitudRespondida
+        btnGuardarArco.Enabled = _puedeArco AndAlso Not _solicitudRespondida AndAlso Not _solicitudIntentoIncierto
         btnNuevoArco.Enabled = _puedeArco AndAlso Not _solicitudIntentoIncierto
         dgvArco.Enabled = Not _solicitudIntentoIncierto
         btnResponderArco.Enabled = _puedeArco AndAlso _idSolicitud > 0 AndAlso Not _solicitudRespondida
@@ -902,6 +906,10 @@ Public Class FrmCumplimiento
 
     Private Sub GuardarSolicitud()
         If Not Permisos.ExigirAccion("cumplimiento.arco") Then Return
+        If _solicitudIntentoIncierto Then
+            MostrarMensaje("El resultado del intento anterior sigue sin verificarse. Recupere y valide la solicitud antes de volver a guardar.", False)
+            Return
+        End If
 
         Try
             Dim esNuevaSolicitud As Boolean = (_idSolicitud = 0)
