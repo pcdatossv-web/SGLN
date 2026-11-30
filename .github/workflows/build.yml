@@ -326,7 +326,7 @@ jobs:
               $servicioProtocolo.Substring($inicioPrepararIndice, $finPrepararIndice - $inicioPrepararIndice) -match 'MarcarIndiceGenerado' -or
               $servicioProtocolo -notmatch 'Public Function ConfirmarIndiceGenerado\(' -or
               $frmProtocolo -notmatch 'ExportarIndice\(True\)' -or
-              $frmProtocolo -notmatch 'ConfirmarIndiceGenerado\(_idLibro\)') {
+              $frmProtocolo -notmatch 'ConfirmarIndiceGenerado\(_idLibro, tabla\.Copy\(\)\)') {
             throw 'El índice notarial solo debe marcarse después de exportar el CSV y con control de concurrencia.'
           }
           if ($servicioAlertas -notmatch 'FechaLimiteEntrega' -or
