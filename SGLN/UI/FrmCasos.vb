@@ -698,7 +698,7 @@ Public Class FrmCasos
         _actuacionIntentoPersistido = True
         _confirmacionPlazoIncierta = True
         _fechaPropuesta = Nothing
-        ActualizarAccionesPlazo()
+        AplicarPermisosInterfaz()
 
         If pendiente.PlazoLegalDias <= 0 OrElse
            pendiente.PlazoLegalDias > CalculadoraDiasHabiles.MaxDiasHabilesPermitidos OrElse
@@ -745,7 +745,7 @@ Public Class FrmCasos
             _cargando = False
             _fechaPropuesta = Nothing
             _confirmacionPlazoIncierta = True
-            ActualizarAccionesPlazo()
+            AplicarPermisosInterfaz()
             RegistroErrores.Escribir("Casos - recuperar intento pendiente", ex)
             MostrarMensaje("No se pudo recuperar o calcular la referencia. El intento permanece bloqueado y el archivo local se conserva.", False)
         End Try
