@@ -208,7 +208,7 @@ jobs:
               $casoRepo -notmatch 'no pertenece al caso indicado') {
             throw 'La actualización de una actuación debe comprobar que pertenece al expediente indicado.'
           }
-          if ($casoRepo -notmatch 'SELECT ID_Caso, Estado FROM Actuaciones_Procesales WHERE ID = @id FOR UPDATE' -or
+          if ($casoRepo -notmatch 'SELECT ID_Caso, Estado, ID_Tipo_Actuacion, Fecha_Notificacion, ' -or
               $casoRepo -notmatch 'estadoActual' -or
               $casoRepo -notmatch 'MySQL puede devolver 0 filas afectadas' -or
               $casoRepo -notmatch 'AuditarEnTransaccion\(conexion, transaccion, "CONFIRMAR PLAZO"') {
