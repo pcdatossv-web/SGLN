@@ -10,6 +10,7 @@ Imports System.Text
 Public NotInheritable Class AlmacenIntentosPendientes
     Private Const VersionFormato As Integer = 1
     Private Const MaximoBytes As Integer = 262144
+    Private Shared ReadOnly BloqueoAlmacen As New Object()
     Private Shared ReadOnly Entropia As Byte() = Encoding.UTF8.GetBytes("SGLN|IntentosPendientes|DPAPI|v1")
     Private Shared ReadOnly Carpeta As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SGLN\IntentosPendientes")
     Private Sub New()
@@ -75,16 +76,9 @@ Public NotInheritable Class AlmacenIntentosPendientes
         If Not Directory.Exists(Carpeta) Then Return salida
         For Each ruta In Directory.GetFiles(Carpeta,"*.sglnp",SearchOption.TopDirectoryOnly)
             Try
-                Dim cifrado=File.ReadAllBytes(ruta)
-                If cifrado.Length=0 OrElse cifrado.Length>MaximoBytes*2 Then Throw New InvalidDataException("Tamaño de intento cifrado no válido.")
-                Dim plano=ProtectedData.Unprotect(cifrado,Entropia,DataProtectionScope.CurrentUser)
-                If plano.Length=0 OrElse plano.Length>MaximoBytes Then Throw New InvalidDataException("Tamaño de intento descifrado no válido.")
-                Using ms As New MemoryStream(plano,False)
-                    Dim ser As New DataContractJsonSerializer(GetType(IntentoPendientePersistido))
-                    Dim item=DirectCast(ser.ReadObject(ms),IntentoPendientePersistido)
-                    Validar(item) : salida.Add(item)
-                End Using
+                salida.Add(LeerArchivo(ruta))
             Catch ex As Exception
+                ' Un archivo corrupto o de otra identidad DPAPI nunca se elimina automáticamente.
                 RegistroErrores.Escribir("DPAPI - lectura fallida; archivo pendiente conservado",ex)
             End Try
         Next
@@ -92,8 +86,22 @@ Public NotInheritable Class AlmacenIntentosPendientes
     End Function
 
     Public Shared Sub Eliminar(tipo As String, clave As String)
+        If Sesion.UsuarioActual Is Nothing OrElse Sesion.UsuarioActual.ID<=0 Then
+            Throw New UnauthorizedAccessException("No hay una sesión válida para limpiar el intento pendiente.")
+        End If
         Dim ruta=Path.Combine(Carpeta,Archivo(tipo,ClaveValida(clave)))
-        If File.Exists(ruta) Then File.Delete(ruta)
+        SyncLock BloqueoAlmacen
+            If Not File.Exists(ruta) Then Return
+            Dim existente As IntentoPendientePersistido=LeerArchivo(ruta)
+            If Not String.Equals(existente.Tipo,tipo,StringComparison.Ordinal) OrElse
+               Not String.Equals(existente.Clave,ClaveValida(clave),StringComparison.OrdinalIgnoreCase) Then
+                Throw New InvalidDataException("El archivo no corresponde al tipo y UUID solicitado; se conserva.")
+            End If
+            If existente.IdUsuario<>Sesion.UsuarioActual.ID Then
+                Throw New UnauthorizedAccessException("No se puede limpiar un intento perteneciente a otro usuario.")
+            End If
+            File.Delete(ruta)
+        End SyncLock
     End Sub
     ''' <summary>
     ''' Devuelve exclusivamente los intentos del usuario autenticado y del tipo solicitado.
@@ -136,21 +144,78 @@ Public NotInheritable Class AlmacenIntentosPendientes
         Dim cifrado=ProtectedData.Protect(plano,Entropia,DataProtectionScope.CurrentUser)
         Dim destino=Path.Combine(Carpeta,Archivo(item.Tipo,item.Clave))
         Dim temporal=destino & "." & Guid.NewGuid().ToString("N") & ".tmp"
-        Try
-            Using fs As New FileStream(temporal,FileMode.CreateNew,FileAccess.Write,FileShare.None)
-                fs.Write(cifrado,0,cifrado.Length) : fs.Flush(True)
-            End Using
-            If File.Exists(destino) Then
-                File.Replace(temporal,destino,Nothing,True)
-            Else
-                File.Move(temporal,destino)
-            End If
-        Finally
-            If File.Exists(temporal) Then
-                Try : File.Delete(temporal) : Catch : End Try
-            End If
-        End Try
+        SyncLock BloqueoAlmacen
+            Try
+                If File.Exists(destino) Then
+                    Dim existente As IntentoPendientePersistido=LeerArchivo(destino)
+                    If Not MismoContenido(existente,item) Then
+                        Throw New InvalidOperationException("Ya existe un intento con este UUID y un contenido diferente. Se conserva el original y no se envía la escritura.")
+                    End If
+                    ' Reintento idéntico: conservar el archivo original y su fecha de creación.
+                    Return
+                End If
+                Using fs As New FileStream(temporal,FileMode.CreateNew,FileAccess.Write,FileShare.None)
+                    fs.Write(cifrado,0,cifrado.Length) : fs.Flush(True)
+                End Using
+                Try
+                    File.Move(temporal,destino)
+                Catch ex As IOException When File.Exists(destino)
+                    ' Otro hilo/proceso pudo crear el mismo UUID entre la comprobación y el movimiento.
+                    Dim existente As IntentoPendientePersistido=LeerArchivo(destino)
+                    If Not MismoContenido(existente,item) Then
+                        Throw New InvalidOperationException("Existe un intento concurrente con el mismo UUID y contenido diferente. Se conserva el original.",ex)
+                    End If
+                End Try
+            Finally
+                If File.Exists(temporal) Then
+                    Try : File.Delete(temporal) : Catch : End Try
+                End If
+            End Try
+        End SyncLock
     End Sub
+
+    Private Shared Function LeerArchivo(ruta As String) As IntentoPendientePersistido
+        Dim cifrado=File.ReadAllBytes(ruta)
+        If cifrado.Length=0 OrElse cifrado.Length>MaximoBytes*2 Then Throw New InvalidDataException("Tamaño de intento cifrado no válido.")
+        Dim plano=ProtectedData.Unprotect(cifrado,Entropia,DataProtectionScope.CurrentUser)
+        If plano.Length=0 OrElse plano.Length>MaximoBytes Then Throw New InvalidDataException("Tamaño de intento descifrado no válido.")
+        Using ms As New MemoryStream(plano,False)
+            Dim ser As New DataContractJsonSerializer(GetType(IntentoPendientePersistido))
+            Dim item=DirectCast(ser.ReadObject(ms),IntentoPendientePersistido)
+            If ms.Position<>ms.Length Then Throw New InvalidDataException("El archivo contiene datos adicionales no admitidos.")
+            Validar(item)
+            Return item
+        End Using
+    End Function
+
+    Private Shared Function MismoContenido(a As IntentoPendientePersistido,b As IntentoPendientePersistido) As Boolean
+        If a Is Nothing OrElse b Is Nothing OrElse a.IdUsuario<>b.IdUsuario OrElse
+           Not String.Equals(a.Usuario,b.Usuario,StringComparison.Ordinal) OrElse
+           Not String.Equals(a.Tipo,b.Tipo,StringComparison.Ordinal) OrElse
+           Not String.Equals(a.Clave,b.Clave,StringComparison.OrdinalIgnoreCase) Then Return False
+        Select Case a.Tipo
+            Case "ACTUACION"
+                Return a.IDCaso=b.IDCaso AndAlso a.IDTipoActuacion=b.IDTipoActuacion AndAlso
+                    a.FechaNotificacion.Date=b.FechaNotificacion.Date AndAlso
+                    a.PlazoLegalDias=b.PlazoLegalDias AndAlso
+                    String.Equals(If(a.Observaciones,""),If(b.Observaciones,""),StringComparison.Ordinal)
+            Case "LDAFT"
+                Return a.IDCaso=b.IDCaso AndAlso Nullable.Equals(a.IDInstrumento,b.IDInstrumento) AndAlso
+                    String.Equals(a.TipoOperacion,b.TipoOperacion,StringComparison.Ordinal) AndAlso
+                    a.Monto=b.Monto AndAlso String.Equals(a.Moneda,b.Moneda,StringComparison.Ordinal) AndAlso
+                    a.FechaOperacion.Date=b.FechaOperacion.Date AndAlso
+                    String.Equals(If(a.Descripcion,""),If(b.Descripcion,""),StringComparison.Ordinal) AndAlso
+                    String.Equals(If(a.Observaciones,""),If(b.Observaciones,""),StringComparison.Ordinal)
+            Case "ARCO"
+                Return a.IDCliente=b.IDCliente AndAlso
+                    String.Equals(a.TipoDerecho,b.TipoDerecho,StringComparison.Ordinal) AndAlso
+                    a.FechaSolicitud.Date=b.FechaSolicitud.Date AndAlso
+                    a.ProrrogaAplicada=b.ProrrogaAplicada AndAlso
+                    String.Equals(If(a.Detalle,""),If(b.Detalle,""),StringComparison.Ordinal)
+            Case Else
+                Return False
+        End Select
+    End Function
 
     Private Shared Sub Validar(i As IntentoPendientePersistido)
         If i Is Nothing OrElse i.Version<>VersionFormato Then Throw New InvalidDataException("Versión de intento pendiente no compatible.")
