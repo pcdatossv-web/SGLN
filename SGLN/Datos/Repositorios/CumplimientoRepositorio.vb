@@ -117,13 +117,21 @@ Public Class CumplimientoRepositorio
         If Not Permisos.TieneAcceso("cumplimiento.operaciones") Then Throw New UnauthorizedAccessException("No tiene permiso para consultar operaciones LDA/FT.")
         Dim clave As Guid
         If operacion Is Nothing OrElse Not Guid.TryParse(operacion.ClaveIdempotencia, clave) Then Return False
+        If String.IsNullOrWhiteSpace(Sesion.NombreUsuario) Then
+            Throw New UnauthorizedAccessException("No se pudo validar el usuario de la sesión.")
+        End If
         Dim tabla As DataTable = Consultar(
-            "SELECT * FROM Operaciones_LDAFT WHERE Clave_Idempotencia = @clave",
+            "SELECT o.*, (SELECT al.Usuario FROM Audit_Log al " &
+            "WHERE al.Tabla_Afectada = 'Operaciones_LDAFT' AND al.ID_Registro = o.ID " &
+            "AND al.Accion = 'CREAR' ORDER BY al.ID ASC LIMIT 1) AS Usuario_Creador " &
+            "FROM Operaciones_LDAFT o WHERE o.Clave_Idempotencia = @clave",
             Sub(comando As MySqlCommand)
                 Parametro(comando, "@clave", operacion.ClaveIdempotencia)
             End Sub)
         If tabla.Rows.Count <> 1 Then Return False
         Dim fila As DataRow = tabla.Rows(0)
+        If fila.IsNull("Usuario_Creador") OrElse
+           Not String.Equals(Convert.ToString(fila("Usuario_Creador")), Sesion.NombreUsuario, StringComparison.Ordinal) Then Return False
         Dim idCasoGuardado As Integer = If(fila.IsNull("ID_Caso"), 0, Convert.ToInt32(fila("ID_Caso")))
         Dim idInstrumentoGuardado As Integer = If(fila.IsNull("ID_Instrumento"), 0, Convert.ToInt32(fila("ID_Instrumento")))
         If idCasoGuardado <> If(operacion.IDCaso, 0) OrElse
@@ -343,13 +351,21 @@ Public Class CumplimientoRepositorio
         If Not Permisos.TieneAcceso("cumplimiento.arco") Then Throw New UnauthorizedAccessException("No tiene permiso para consultar solicitudes ARCO.")
         Dim clave As Guid
         If solicitud Is Nothing OrElse Not Guid.TryParse(solicitud.ClaveIdempotencia, clave) Then Return False
+        If String.IsNullOrWhiteSpace(Sesion.NombreUsuario) Then
+            Throw New UnauthorizedAccessException("No se pudo validar el usuario de la sesión.")
+        End If
         Dim tabla As DataTable = Consultar(
-            "SELECT * FROM Solicitudes_ARCO WHERE Clave_Idempotencia = @clave",
+            "SELECT s.*, (SELECT al.Usuario FROM Audit_Log al " &
+            "WHERE al.Tabla_Afectada = 'Solicitudes_ARCO' AND al.ID_Registro = s.ID " &
+            "AND al.Accion = 'CREAR' ORDER BY al.ID ASC LIMIT 1) AS Usuario_Creador " &
+            "FROM Solicitudes_ARCO s WHERE s.Clave_Idempotencia = @clave",
             Sub(comando As MySqlCommand)
                 Parametro(comando, "@clave", solicitud.ClaveIdempotencia)
             End Sub)
         If tabla.Rows.Count <> 1 Then Return False
         Dim fila As DataRow = tabla.Rows(0)
+        If fila.IsNull("Usuario_Creador") OrElse
+           Not String.Equals(Convert.ToString(fila("Usuario_Creador")), Sesion.NombreUsuario, StringComparison.Ordinal) Then Return False
         If Convert.ToInt32(fila("ID_Cliente")) <> solicitud.IDCliente OrElse
            Convert.ToString(fila("Tipo_Derecho")) <> solicitud.TipoDerecho OrElse
            Convert.ToDateTime(fila("Fecha_Solicitud")).Date <> solicitud.FechaSolicitud.Date OrElse
