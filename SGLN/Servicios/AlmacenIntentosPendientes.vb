@@ -126,6 +126,35 @@ Public NotInheritable Class AlmacenIntentosPendientes
         Return salida
     End Function
 
+    ''' <summary>
+    ''' Diagnostica los archivos locales sin exponer rutas, nombres ni contenido.
+    ''' Los archivos que no pueden leerse se contabilizan, pero nunca se eliminan.
+    ''' </summary>
+    Public NotInheritable Class DiagnosticoAlmacen
+        Public Property Total As Integer
+        Public Property Legibles As Integer
+        Public Property Ilegibles As Integer
+    End Class
+
+    Public Shared Function ObtenerDiagnostico() As DiagnosticoAlmacen
+        Dim resultado As New DiagnosticoAlmacen()
+        SyncLock BloqueoAlmacen
+            If Not Directory.Exists(Carpeta) Then Return resultado
+            Dim archivos As String() = Directory.GetFiles(Carpeta, "*.sglnp", SearchOption.TopDirectoryOnly)
+            resultado.Total = archivos.Length
+            For Each ruta As String In archivos
+                Try
+                    LeerArchivo(ruta)
+                    resultado.Legibles += 1
+                Catch ex As Exception
+                    resultado.Ilegibles += 1
+                    RegistroErrores.Escribir("DPAPI - diagnóstico de intento local; archivo conservado", ex)
+                End Try
+            Next
+        End SyncLock
+        Return resultado
+    End Function
+
     Public Shared Function CantidadPendiente() As Integer
         If Not Directory.Exists(Carpeta) Then Return 0
         Return Directory.GetFiles(Carpeta,"*.sglnp",SearchOption.TopDirectoryOnly).Length
