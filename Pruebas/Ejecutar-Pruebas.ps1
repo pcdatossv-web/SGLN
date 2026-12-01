@@ -157,8 +157,28 @@ function Buscar-MySqlExe([string]$nombre) {
 
 $mysqlExe = Buscar-MySqlExe 'mysql.exe'
 $mysqldumpExe = Buscar-MySqlExe 'mysqldump.exe'
-Write-Host "MySQL: $mysqlExe" -ForegroundColor DarkGray
-Write-Host "mysqldump: $mysqldumpExe" -ForegroundColor DarkGray
+
+function Validar-ClienteMySQL8([string]$ejecutable, [string]$nombre) {
+    $salida = (& $ejecutable --version 2>&1 | Out-String).Trim()
+    $codigoVersion = $LASTEXITCODE
+    if ($codigoVersion -ne 0 -or [string]::IsNullOrWhiteSpace($salida)) {
+        throw "No se pudo consultar la versión de $nombre."
+    }
+    if ($salida -match 'MariaDB') {
+        throw "$nombre corresponde a MariaDB. Este ejecutor requiere MySQL 8.0 o superior porque el esquema usa utf8mb4_0900_ai_ci."
+    }
+    $version = [regex]::Match($salida, '(?i)\b(?:Distrib|Ver)\s+(\d+)\.(\d+)')
+    if (-not $version.Success -or [int]$version.Groups[1].Value -lt 8) {
+        throw "$nombre no es compatible. Se requiere MySQL 8.0 o superior. Versión detectada: $salida"
+    }
+    Write-Host ($nombre + ": " + $salida) -ForegroundColor DarkGray
+}
+
+# No basta con encontrar ejecutables con el nombre correcto: XAMPP y algunas
+# instalaciones habituales incluyen MariaDB, cuya collation no es compatible
+# con el esquema de MySQL 8. Validar ambos clientes antes de tocar la base.
+Validar-ClienteMySQL8 $mysqlExe 'mysql.exe'
+Validar-ClienteMySQL8 $mysqldumpExe 'mysqldump.exe'
 
 $vbc = Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\vbc.exe'
 if (-not (Test-Path $vbc)) {
