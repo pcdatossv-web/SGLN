@@ -91,13 +91,12 @@ Public Class DatosConexion
         constructor.DefaultCommandTimeout = 30
         Dim modoPredeterminado As String = "Preferred"
         Dim modo As String = If(String.IsNullOrWhiteSpace(ModoSsl), modoPredeterminado, ModoSsl.Trim())
-        ' Compatibilidad con configuraciones HKCU antiguas: localhost no debe
-        ' fallar al iniciar por un VerifyCA heredado sin certificado CA.
-        If EsServidorLocal(Servidor) AndAlso
-           (String.Equals(modo, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
+        ' Compatibilidad con configuraciones antiguas sin CA: Preferred intenta
+        ' TLS si el servidor lo ofrece y no bloquea el arranque por falta de CA.
+        If (String.Equals(modo, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
             String.Equals(modo, "VerifyFull", StringComparison.OrdinalIgnoreCase)) AndAlso
            String.IsNullOrWhiteSpace(CertificadoCa) Then
-            modo = "None"
+            modo = "Preferred"
         End If
         If Not String.Equals(modo, "None", StringComparison.OrdinalIgnoreCase) AndAlso
            Not String.Equals(modo, "VerifyCA", StringComparison.OrdinalIgnoreCase) AndAlso
