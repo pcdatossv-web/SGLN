@@ -37,13 +37,22 @@ Public Class FrmConfiguracionConexion
         txtPasswordRespaldo.UseSystemPasswordChar = True
         txtCertificadoCa.Text = datos.CertificadoCa
 
-        ' Compatibilidad con instalaciones anteriores: TLS con validación de CA.
-        Dim modoActual As String = If(String.IsNullOrWhiteSpace(datos.ModoSsl), "VerifyCA", datos.ModoSsl.Trim())
+        ' Migrar instalaciones locales antiguas sin CA a TLS desactivado.
+        ' Nunca reducir automáticamente la seguridad de un servidor remoto.
+        Dim modoActual As String = If(String.IsNullOrWhiteSpace(datos.ModoSsl),
+                                      If(DatosConexion.EsServidorLocal(datos.Servidor), "None", "VerifyCA"),
+                                      datos.ModoSsl.Trim())
+        If DatosConexion.EsServidorLocal(datos.Servidor) AndAlso
+           String.Equals(modoActual, "VerifyCA", StringComparison.OrdinalIgnoreCase) AndAlso
+           String.IsNullOrWhiteSpace(datos.CertificadoCa) Then
+            modoActual = "None"
+        End If
         If cmbModoSsl.Items.Contains(modoActual) Then
             cmbModoSsl.SelectedItem = modoActual
         Else
-            cmbModoSsl.SelectedItem = "VerifyCA"
+            cmbModoSsl.SelectedItem = If(DatosConexion.EsServidorLocal(datos.Servidor), "None", "VerifyCA")
         End If
+        ActualizarEstadoTls()
 
         ' Si solo existe configuración compartida, se conserva esa elección.
         chkEquipo.Checked = (datos.Origen = "HKLM" OrElse datos.Origen = "HKCU+HKLM")
@@ -156,22 +165,31 @@ Public Class FrmConfiguracionConexion
             Return Nothing
         End If
 
-        If String.IsNullOrWhiteSpace(txtCertificadoCa.Text) OrElse
-           txtCertificadoCa.Text.Trim().Length > 500 OrElse
-           Not System.IO.File.Exists(txtCertificadoCa.Text.Trim()) Then
+        Dim modoSsl As String = If(cmbModoSsl.SelectedItem Is Nothing,
+                                   If(DatosConexion.EsServidorLocal(txtServidor.Text), "None", "VerifyCA"),
+                                   Convert.ToString(cmbModoSsl.SelectedItem))
+        Dim servidorLocal As Boolean = DatosConexion.EsServidorLocal(txtServidor.Text)
+        If String.Equals(modoSsl, "None", StringComparison.OrdinalIgnoreCase) AndAlso Not servidorLocal Then
+            MessageBox.Show("La conexión sin TLS solo está permitida cuando MySQL está en este mismo equipo (localhost o una IP loopback). Para servidores remotos seleccione VerifyCA o VerifyFull.",
+                            "Validación TLS", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            cmbModoSsl.Focus()
+            Return Nothing
+        End If
+        If Not String.Equals(modoSsl, "None", StringComparison.OrdinalIgnoreCase) AndAlso
+           Not String.Equals(modoSsl, "VerifyCA", StringComparison.OrdinalIgnoreCase) AndAlso
+           Not String.Equals(modoSsl, "VerifyFull", StringComparison.OrdinalIgnoreCase) Then
+            MessageBox.Show("Seleccione None para MySQL local o VerifyCA/VerifyFull para un servidor remoto.",
+                            "Validación TLS", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            cmbModoSsl.Focus()
+            Return Nothing
+        End If
+        If Not String.Equals(modoSsl, "None", StringComparison.OrdinalIgnoreCase) AndAlso
+           (String.IsNullOrWhiteSpace(txtCertificadoCa.Text) OrElse
+            txtCertificadoCa.Text.Trim().Length > 500 OrElse
+            Not System.IO.File.Exists(txtCertificadoCa.Text.Trim())) Then
             MessageBox.Show("Seleccione el certificado CA PEM válido que firmó el certificado TLS del servidor MySQL.",
                             "Validación TLS", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             txtCertificadoCa.Focus()
-            Return Nothing
-        End If
-
-        Dim modoSsl As String = If(cmbModoSsl.SelectedItem Is Nothing,
-                                   "VerifyCA", Convert.ToString(cmbModoSsl.SelectedItem))
-        If Not String.Equals(modoSsl, "VerifyCA", StringComparison.OrdinalIgnoreCase) AndAlso
-           Not String.Equals(modoSsl, "VerifyFull", StringComparison.OrdinalIgnoreCase) Then
-            MessageBox.Show("La configuración de producción debe utilizar VerifyCA o VerifyFull. Preferred solo se admite en pruebas aisladas.",
-                            "Validación TLS", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-            cmbModoSsl.Focus()
             Return Nothing
         End If
 
@@ -184,9 +202,29 @@ Public Class FrmConfiguracionConexion
             .UsuarioRespaldo = txtUsuarioRespaldo.Text.Trim(),
             .PasswordRespaldo = txtPasswordRespaldo.Text,
             .ModoSsl = modoSsl,
-            .CertificadoCa = txtCertificadoCa.Text.Trim()
+            .CertificadoCa = If(String.Equals(modoSsl, "None", StringComparison.OrdinalIgnoreCase),
+                                 "", txtCertificadoCa.Text.Trim())
         }
     End Function
+
+    Private Sub cmbModoSsl_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cmbModoSsl.SelectedIndexChanged
+        ActualizarEstadoTls()
+    End Sub
+
+    Private Sub ActualizarEstadoTls()
+        Dim modo As String = If(cmbModoSsl.SelectedItem Is Nothing, "", Convert.ToString(cmbModoSsl.SelectedItem))
+        Dim requiereCa As Boolean =
+            String.Equals(modo, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
+            String.Equals(modo, "VerifyFull", StringComparison.OrdinalIgnoreCase)
+        txtCertificadoCa.Enabled = requiereCa
+        btnBuscarCertificado.Enabled = requiereCa
+        lblCertificadoCa.Enabled = requiereCa
+        If requiereCa Then
+            lblAyuda.Text = "VerifyCA valida la CA. VerifyFull también valida el nombre del servidor contra el SAN del certificado."
+        Else
+            lblAyuda.Text = "None: conexión local sin TLS. No requiere certificado CA. Para servidores remotos use VerifyCA o VerifyFull."
+        End If
+    End Sub
 
     Private Sub btnBuscarCertificado_Click(sender As Object, e As EventArgs) Handles btnBuscarCertificado.Click
         Using dialogo As New OpenFileDialog()
