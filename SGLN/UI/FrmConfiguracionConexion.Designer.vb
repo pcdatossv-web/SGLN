@@ -135,7 +135,7 @@ Partial Class FrmConfiguracionConexion
         Me.lblCertificadoCa.Name = "lblCertificadoCa"
         Me.lblCertificadoCa.Size = New System.Drawing.Size(92, 15)
         Me.lblCertificadoCa.TabIndex = 16
-        Me.lblCertificadoCa.Text = "Certificado CA:"
+        Me.lblCertificadoCa.Text = "Certificado CA (TLS remoto):"
         '
         ' txtCertificadoCa
         '
@@ -167,7 +167,7 @@ Partial Class FrmConfiguracionConexion
         '
         Me.cmbModoSsl.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cmbModoSsl.FormattingEnabled = True
-        Me.cmbModoSsl.Items.AddRange(New Object() {"VerifyCA", "VerifyFull"})
+        Me.cmbModoSsl.Items.AddRange(New Object() {"None", "VerifyCA", "VerifyFull"})
         Me.cmbModoSsl.Location = New System.Drawing.Point(185, 387)
         Me.cmbModoSsl.Name = "cmbModoSsl"
         Me.cmbModoSsl.Size = New System.Drawing.Size(335, 23)
