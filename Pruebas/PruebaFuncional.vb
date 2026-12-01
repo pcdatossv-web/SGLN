@@ -244,7 +244,7 @@ Module PruebaFuncional
         Dim tlsSinCaRechazado As Boolean = False
         Try
             Dim datosTls As New DatosConexion With {
-                 .Servidor = "localhost", .Puerto = 3306, .BaseDatos = "sgln_sv_pruebas",
+                 .Servidor = "db.sglntest.local", .Puerto = 3306, .BaseDatos = "sgln_sv_pruebas",
                 .Usuario = "sgln_test_app", .Password = "Prueba",
                 .ModoSsl = "VerifyCA", .CertificadoCa = ""
             }
@@ -253,6 +253,30 @@ Module PruebaFuncional
             tlsSinCaRechazado = ex.Message.Contains("certificado CA")
         End Try
         Verificar("TLS con validación CA rechaza una conexión sin certificado raíz", tlsSinCaRechazado)
+        Dim tlsLocalSinCertificadoAceptado As Boolean = False
+        Try
+            Dim datosLocal As New DatosConexion With {
+                .Servidor = "localhost", .Puerto = 3306, .BaseDatos = "sgln_sv",
+                .Usuario = "sgln_app", .Password = "Prueba", .ModoSsl = "None"
+            }
+            tlsLocalSinCertificadoAceptado = datosLocal.ConstruirCadena().Contains("SslMode=None")
+        Catch
+            tlsLocalSinCertificadoAceptado = False
+        End Try
+        Verificar("La conexión local permite modo None sin certificado CA", tlsLocalSinCertificadoAceptado)
+
+        Dim tlsRemotoDesactivadoRechazado As Boolean = False
+        Try
+            Dim datosRemotos As New DatosConexion With {
+                .Servidor = "db.ejemplo.local", .Puerto = 3306, .BaseDatos = "sgln_sv",
+                .Usuario = "sgln_app", .Password = "Prueba", .ModoSsl = "None"
+            }
+            datosRemotos.ConstruirCadena()
+        Catch ex As InvalidOperationException
+            tlsRemotoDesactivadoRechazado = ex.Message.Contains("servidores MySQL remotos")
+        End Try
+        Verificar("La conexión remota rechaza TLS desactivado", tlsRemotoDesactivadoRechazado)
+
 
         Dim preferredProduccionRechazado As Boolean = False
         Try
