@@ -37,20 +37,17 @@ Public Class FrmConfiguracionConexion
         txtPasswordRespaldo.UseSystemPasswordChar = True
         txtCertificadoCa.Text = datos.CertificadoCa
 
-        ' Migrar instalaciones locales antiguas sin CA a TLS desactivado.
-        ' Nunca reducir automáticamente la seguridad de un servidor remoto.
-        Dim modoActual As String = If(String.IsNullOrWhiteSpace(datos.ModoSsl),
-                                      If(DatosConexion.EsServidorLocal(datos.Servidor), "None", "VerifyCA"),
-                                      datos.ModoSsl.Trim())
-        If DatosConexion.EsServidorLocal(datos.Servidor) AndAlso
-           String.Equals(modoActual, "VerifyCA", StringComparison.OrdinalIgnoreCase) AndAlso
+        ' Preferred intenta cifrar si MySQL ofrece TLS, sin exigir certificados CA.
+        Dim modoActual As String = If(String.IsNullOrWhiteSpace(datos.ModoSsl), "Preferred", datos.ModoSsl.Trim())
+        If (String.Equals(modoActual, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
+            String.Equals(modoActual, "VerifyFull", StringComparison.OrdinalIgnoreCase)) AndAlso
            String.IsNullOrWhiteSpace(datos.CertificadoCa) Then
-            modoActual = "None"
+            modoActual = "Preferred"
         End If
         If cmbModoSsl.Items.Contains(modoActual) Then
             cmbModoSsl.SelectedItem = modoActual
         Else
-            cmbModoSsl.SelectedItem = If(DatosConexion.EsServidorLocal(datos.Servidor), "None", "VerifyCA")
+            cmbModoSsl.SelectedItem = "Preferred"
         End If
         ActualizarEstadoTls()
 
@@ -165,8 +162,7 @@ Public Class FrmConfiguracionConexion
             Return Nothing
         End If
 
-        Dim modoSsl As String = If(cmbModoSsl.SelectedItem Is Nothing,
-                                   If(DatosConexion.EsServidorLocal(txtServidor.Text), "None", "VerifyCA"),
+        Dim modoSsl As String = If(cmbModoSsl.SelectedItem Is Nothing, "Preferred",
                                    Convert.ToString(cmbModoSsl.SelectedItem))
         Dim servidorLocal As Boolean = DatosConexion.EsServidorLocal(txtServidor.Text)
         If String.Equals(modoSsl, "None", StringComparison.OrdinalIgnoreCase) AndAlso Not servidorLocal Then
@@ -176,14 +172,16 @@ Public Class FrmConfiguracionConexion
             Return Nothing
         End If
         If Not String.Equals(modoSsl, "None", StringComparison.OrdinalIgnoreCase) AndAlso
+           Not String.Equals(modoSsl, "Preferred", StringComparison.OrdinalIgnoreCase) AndAlso
            Not String.Equals(modoSsl, "VerifyCA", StringComparison.OrdinalIgnoreCase) AndAlso
            Not String.Equals(modoSsl, "VerifyFull", StringComparison.OrdinalIgnoreCase) Then
-            MessageBox.Show("Seleccione None para MySQL local o VerifyCA/VerifyFull para un servidor remoto.",
+            MessageBox.Show("Seleccione Preferred para conexiones sin certificado o VerifyCA/VerifyFull para validación estricta.",
                             "Validación TLS", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             cmbModoSsl.Focus()
             Return Nothing
         End If
-        If Not String.Equals(modoSsl, "None", StringComparison.OrdinalIgnoreCase) AndAlso
+        If (String.Equals(modoSsl, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
+            String.Equals(modoSsl, "VerifyFull", StringComparison.OrdinalIgnoreCase)) AndAlso
            (String.IsNullOrWhiteSpace(txtCertificadoCa.Text) OrElse
             txtCertificadoCa.Text.Trim().Length > 500 OrElse
             Not System.IO.File.Exists(txtCertificadoCa.Text.Trim())) Then
@@ -202,8 +200,9 @@ Public Class FrmConfiguracionConexion
             .UsuarioRespaldo = txtUsuarioRespaldo.Text.Trim(),
             .PasswordRespaldo = txtPasswordRespaldo.Text,
             .ModoSsl = modoSsl,
-            .CertificadoCa = If(String.Equals(modoSsl, "None", StringComparison.OrdinalIgnoreCase),
-                                 "", txtCertificadoCa.Text.Trim())
+            .CertificadoCa = If(String.Equals(modoSsl, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
+                                 String.Equals(modoSsl, "VerifyFull", StringComparison.OrdinalIgnoreCase),
+                                 txtCertificadoCa.Text.Trim(), "")
         }
     End Function
 
@@ -221,8 +220,10 @@ Public Class FrmConfiguracionConexion
         lblCertificadoCa.Enabled = requiereCa
         If requiereCa Then
             lblAyuda.Text = "VerifyCA valida la CA. VerifyFull también valida el nombre del servidor contra el SAN del certificado."
+        ElseIf String.Equals(modo, "Preferred", StringComparison.OrdinalIgnoreCase) Then
+            lblAyuda.Text = "Preferred: intenta cifrar la conexión si MySQL ofrece TLS, pero no valida el certificado del servidor y puede permitir conexión sin cifrado."
         Else
-            lblAyuda.Text = "None: conexión local sin TLS. No requiere certificado CA. Para servidores remotos use VerifyCA o VerifyFull."
+            lblAyuda.Text = "None: conexión local sin TLS. No requiere certificado CA. Para servidores remotos use Preferred o validación estricta."
         End If
     End Sub
 
