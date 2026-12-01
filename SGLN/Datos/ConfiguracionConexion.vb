@@ -20,7 +20,7 @@ Public Class DatosConexion
     Public Property Password As String = ""
     Public Property UsuarioRespaldo As String = "sgln_backup"
     Public Property PasswordRespaldo As String = ""
-    Public Property ModoSsl As String = "None"
+    Public Property ModoSsl As String = "Preferred"
     Public Property CertificadoCa As String = ""
     ' De dónde se leyó: HKLM, HKCU, App.config o Defecto.
     Public Property Origen As String = ""
@@ -89,7 +89,7 @@ Public Class DatosConexion
         constructor.Password = Password
         constructor.ConnectionTimeout = 15
         constructor.DefaultCommandTimeout = 30
-        Dim modoPredeterminado As String = If(EsServidorLocal(Servidor), "None", "VerifyCA")
+        Dim modoPredeterminado As String = "Preferred"
         Dim modo As String = If(String.IsNullOrWhiteSpace(ModoSsl), modoPredeterminado, ModoSsl.Trim())
         ' Compatibilidad con configuraciones HKCU antiguas: localhost no debe
         ' fallar al iniciar por un VerifyCA heredado sin certificado CA.
@@ -104,9 +104,6 @@ Public Class DatosConexion
            Not String.Equals(modo, "VerifyFull", StringComparison.OrdinalIgnoreCase) AndAlso
            Not String.Equals(modo, "Preferred", StringComparison.OrdinalIgnoreCase) Then
             Throw New InvalidOperationException("El modo TLS configurado no está permitido.")
-        End If
-        If String.Equals(modo, "Preferred", StringComparison.OrdinalIgnoreCase) AndAlso Not basePruebas Then
-            Throw New InvalidOperationException("TLS Preferred solo se permite en la base aislada sgln_sv_pruebas.")
         End If
         If String.Equals(modo, "None", StringComparison.OrdinalIgnoreCase) AndAlso Not EsServidorLocal(Servidor) Then
             Throw New InvalidOperationException("No se permite desactivar TLS para servidores MySQL remotos. Configure VerifyCA o VerifyFull con su certificado CA.")
