@@ -3,6 +3,7 @@ Imports MySql.Data.MySqlClient
 Imports System
 Imports System.Configuration
 Imports System.Diagnostics
+Imports System.Net
 Imports System.Security.Cryptography
 Imports System.Text
 
@@ -19,7 +20,7 @@ Public Class DatosConexion
     Public Property Password As String = ""
     Public Property UsuarioRespaldo As String = "sgln_backup"
     Public Property PasswordRespaldo As String = ""
-    Public Property ModoSsl As String = "VerifyCA"
+    Public Property ModoSsl As String = "None"
     Public Property CertificadoCa As String = ""
     ' De dónde se leyó: HKLM, HKCU, App.config o Defecto.
     Public Property Origen As String = ""
@@ -88,15 +89,19 @@ Public Class DatosConexion
         constructor.Password = Password
         constructor.ConnectionTimeout = 15
         constructor.DefaultCommandTimeout = 30
-        Dim modo As String = If(String.IsNullOrWhiteSpace(ModoSsl), "VerifyCA", ModoSsl.Trim())
-        If Not String.Equals(modo, "VerifyCA", StringComparison.OrdinalIgnoreCase) AndAlso
+        Dim modoPredeterminado As String = If(EsServidorLocal(Servidor), "None", "VerifyCA")
+        Dim modo As String = If(String.IsNullOrWhiteSpace(ModoSsl), modoPredeterminado, ModoSsl.Trim())
+        If Not String.Equals(modo, "None", StringComparison.OrdinalIgnoreCase) AndAlso
+           Not String.Equals(modo, "VerifyCA", StringComparison.OrdinalIgnoreCase) AndAlso
            Not String.Equals(modo, "VerifyFull", StringComparison.OrdinalIgnoreCase) AndAlso
            Not String.Equals(modo, "Preferred", StringComparison.OrdinalIgnoreCase) Then
             Throw New InvalidOperationException("El modo TLS configurado no está permitido.")
         End If
-        If String.Equals(modo, "Preferred", StringComparison.OrdinalIgnoreCase) AndAlso
-           Not String.Equals(constructor.Database, "sgln_sv_pruebas", StringComparison.OrdinalIgnoreCase) Then
-            Throw New InvalidOperationException("Las conexiones normales requieren TLS con validación de CA. Preferred solo se permite en pruebas aisladas.")
+        If String.Equals(modo, "Preferred", StringComparison.OrdinalIgnoreCase) AndAlso Not basePruebas Then
+            Throw New InvalidOperationException("TLS Preferred solo se permite en la base aislada sgln_sv_pruebas.")
+        End If
+        If String.Equals(modo, "None", StringComparison.OrdinalIgnoreCase) AndAlso Not EsServidorLocal(Servidor) Then
+            Throw New InvalidOperationException("No se permite desactivar TLS para servidores MySQL remotos. Configure VerifyCA o VerifyFull con su certificado CA.")
         End If
         If String.Equals(modo, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
            String.Equals(modo, "VerifyFull", StringComparison.OrdinalIgnoreCase) Then
@@ -112,6 +117,14 @@ Public Class DatosConexion
         constructor.CharacterSet = "utf8mb4"
         constructor.Pooling = True
         Return constructor.ConnectionString
+    End Function
+
+    Public Shared Function EsServidorLocal(servidor As String) As Boolean
+        If String.IsNullOrWhiteSpace(servidor) Then Return True
+        Dim host As String = servidor.Trim().TrimEnd("."c)
+        If String.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) Then Return True
+        Dim direccion As IPAddress = Nothing
+        Return IPAddress.TryParse(host, direccion) AndAlso IPAddress.IsLoopback(direccion)
     End Function
 
     Public Function DescripcionCorta() As String
