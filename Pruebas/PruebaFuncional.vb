@@ -253,6 +253,18 @@ Module PruebaFuncional
             tlsSinCaRechazado = ex.Message.Contains("certificado CA")
         End Try
         Verificar("TLS con validación CA rechaza una conexión sin certificado raíz", tlsSinCaRechazado)
+        Dim tlsPreferredRemotoAceptado As Boolean = False
+        Try
+            Dim datosPreferred As New DatosConexion With {
+                .Servidor = "db.sglntest.local", .Puerto = 3306, .BaseDatos = "sgln_sv_pruebas",
+                .Usuario = "sgln_test_app", .Password = "Prueba", .ModoSsl = "Preferred"
+            }
+            tlsPreferredRemotoAceptado = datosPreferred.ConstruirCadena().Contains("SslMode=Preferred")
+        Catch
+            tlsPreferredRemotoAceptado = False
+        End Try
+        Verificar("TLS Preferred permite conexión remota sin certificado CA", tlsPreferredRemotoAceptado)
+
         Dim tlsLocalSinCertificadoAceptado As Boolean = False
         Try
             Dim datosLocal As New DatosConexion With {
