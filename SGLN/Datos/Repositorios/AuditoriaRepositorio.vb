@@ -17,10 +17,17 @@ Public Class AuditoriaRepositorio
                                         hasta As Date,
                                         limiteMaximo As Boolean,
                                         idMaximo As Long?)
-        Parametro(comando, "@usuario", If(usuario, "").Trim())
-        Parametro(comando, "@likeUsuario", "%" & If(usuario, "").Trim() & "%")
-        Parametro(comando, "@tabla", If(tabla, "").Trim())
-        Parametro(comando, "@likeTabla", "%" & If(tabla, "").Trim() & "%")
+        Dim filtroUsuario As String = If(usuario, "").Trim()
+        Dim filtroTabla As String = If(tabla, "").Trim()
+
+        ' Los filtros vacíos se representan como NULL porque las consultas
+        ' usan @parametro IS NULL para omitir el criterio correspondiente.
+        Parametro(comando, "@usuario",
+                  If(filtroUsuario = "", CType(DBNull.Value, Object), filtroUsuario))
+        Parametro(comando, "@likeUsuario", "%" & filtroUsuario & "%")
+        Parametro(comando, "@tabla",
+                  If(filtroTabla = "", CType(DBNull.Value, Object), filtroTabla))
+        Parametro(comando, "@likeTabla", "%" & filtroTabla & "%")
         Parametro(comando, "@accion", If(String.IsNullOrWhiteSpace(accion), CType(DBNull.Value, Object), accion.Trim()))
         Parametro(comando, "@desde", desde.Date)
         Parametro(comando, "@hasta",

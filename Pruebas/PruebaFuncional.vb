@@ -3423,6 +3423,29 @@ Module PruebaFuncional
         Dim bitacoraTodo As DataTable = auditoria.Buscar("", "", "", Date.Today.AddDays(-1), Date.Today)
         Verificar("La bitácora acumula todas las operaciones de la prueba",
                   bitacoraTodo.Rows.Count >= 20, "Registros: " & bitacoraTodo.Rows.Count.ToString())
+
+        ' Los filtros vacíos deben omitirse y los filtros informados deben
+        ' restringir resultados, conteo y páginas con el mismo criterio.
+        Dim maximoIdFiltros As Long = auditoria.ObtenerMaximoId()
+        Dim totalClientesAuditados As Long = auditoria.Contar(
+            "", "Clientes", "", Date.Today.AddDays(-1), Date.Today, maximoIdFiltros)
+        Dim paginaClientesAuditados As DataTable = auditoria.BuscarPagina(
+            "", "Clientes", "", Date.Today.AddDays(-1), Date.Today, maximoIdFiltros, 0, 500)
+        Verificar("El filtro por tabla limita los resultados de auditoría",
+                  totalClientesAuditados >= bitacoraClientes.Rows.Count AndAlso
+                  paginaClientesAuditados.Rows.Count <= 500 AndAlso
+                  (paginaClientesAuditados.Rows.Count = 0 OrElse
+                   paginaClientesAuditados.AsEnumerable().All(
+                       Function(fila As DataRow) Convert.ToString(fila("Tabla_Afectada")) = "Clientes")))
+        If bitacoraClientes.Rows.Count > 0 Then
+            Dim usuarioFiltroAuditado As String = Convert.ToString(bitacoraClientes.Rows(0)("Usuario"))
+            Dim porUsuarioAuditado As DataTable = auditoria.Buscar(
+                usuarioFiltroAuditado, "", "", Date.Today.AddDays(-1), Date.Today, maximoIdFiltros)
+            Verificar("El filtro por usuario limita los resultados de auditoría",
+                      porUsuarioAuditado.Rows.Count > 0 AndAlso
+                      porUsuarioAuditado.AsEnumerable().All(
+                          Function(fila As DataRow) Convert.ToString(fila("Usuario")) = usuarioFiltroAuditado))
+        End If
         Dim consultaAuditoriaLimiteMaximo As Boolean = False
         Try
             auditoria.Buscar("", "", "", Date.MaxValue.Date, Date.MaxValue.Date)
