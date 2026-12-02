@@ -156,6 +156,10 @@ Module PruebaFuncional
                   Not ConfiguracionConexion.RequiereAsistente("HKCU"))
         Verificar("La configuración guardada compartida y privada no vuelve a solicitar el asistente",
                   Not ConfiguracionConexion.RequiereAsistente("HKCU+HKLM"))
+        Verificar("El alias de origen devuelto al guardar configuración compartida tampoco solicita el asistente",
+                  Not ConfiguracionConexion.RequiereAsistente("HKLM+HKCU"))
+        Verificar("Los identificadores de origen se comparan sin espacios ni distinción de mayúsculas",
+                  Not ConfiguracionConexion.RequiereAsistente("  hKcU  "))
         Verificar("Los parámetros HKLM sin credenciales solicitan completar la configuración",
                   ConfiguracionConexion.RequiereAsistente("HKLM"))
         Verificar("Un cliente sin configuración guardada solicita el asistente",
