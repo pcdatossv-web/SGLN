@@ -109,39 +109,52 @@ Public NotInheritable Class Permisos
         End If
 
         Try
-            Dim estado As UsuarioSesion = New UsuarioRepositorio().ObtenerEstadoSesion(usuarioSesion.ID)
-            If estado Is Nothing Then
+            ' Identidad, rol, huella y matriz se obtienen mediante una sola
+            ' consulta. No se mezclan permisos antiguos con un rol recién asignado
+            ' si otra estación modifica la cuenta durante la revalidación.
+            Dim tabla As DataTable =
+                New UsuarioRepositorio().ObtenerEstadoSesionConPermisos(usuarioSesion.ID)
+            If tabla Is Nothing OrElse tabla.Rows.Count = 0 Then
                 Sesion.Limpiar()
                 Return False
             End If
 
-            ' La huella cambia cuando un administrador restablece la clave
-            ' desde otra estación. Revocar antes de refrescar roles/permisos.
+            Dim fila As DataRow = tabla.Rows(0)
+            Dim huellaActual As String = Convert.ToString(fila("Huella_Credencial"))
             If String.IsNullOrWhiteSpace(usuarioSesion.HuellaCredencial) OrElse
-               Not String.Equals(usuarioSesion.HuellaCredencial, estado.HuellaCredencial,
+               Not String.Equals(usuarioSesion.HuellaCredencial, huellaActual,
                                  StringComparison.Ordinal) Then
                 Sesion.Limpiar()
                 Return False
             End If
 
-            usuarioSesion.Usuario = estado.Usuario
-            usuarioSesion.NombreCompleto = estado.NombreCompleto
-            usuarioSesion.IDRol = estado.IDRol
-            usuarioSesion.Rol = estado.Rol
-            usuarioSesion.RolProtegido = estado.RolProtegido
+            Dim permisosNuevos As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            For Each registro As DataRow In tabla.Rows
+                If registro.IsNull("Codigo") Then Continue For
+                Dim codigo As String = Convert.ToString(registro("Codigo"))
+                If Not String.IsNullOrWhiteSpace(codigo) Then permisosNuevos.Add(codigo.Trim())
+            Next
+            Dim accesoTotalNuevo As Boolean =
+                Convert.ToInt32(fila("Rol_Protegido")) = 1
 
-            If Not Cargar(estado.IDRol, estado.RolProtegido) Then
-                ' La cuenta puede seguir activa y aun así no ser posible
-                ' confirmar que su rol está activo y cargar su matriz.
-                ' En ese caso la sesión completa se invalida.
-                Sesion.Limpiar()
-                Return False
-            End If
+            ' Aplicar identidad y matriz como una sola actualización en memoria.
+            usuarioSesion.Usuario = Convert.ToString(fila("Usuario"))
+            usuarioSesion.NombreCompleto = Convert.ToString(fila("Nombre_Completo"))
+            usuarioSesion.IDRol = Convert.ToInt32(fila("ID_Rol"))
+            usuarioSesion.Rol = Convert.ToString(fila("Rol"))
+            usuarioSesion.RolProtegido = accesoTotalNuevo
+
+            SyncLock _sync
+                _activos.Clear()
+                For Each codigo As String In permisosNuevos
+                    _activos.Add(codigo)
+                Next
+                _accesoTotal = accesoTotalNuevo
+            End SyncLock
             Return True
         Catch ex As Exception
             ' Si no se puede comprobar el estado actual, se revoca la sesión
-            ' completa. Limpiar solo los permisos dejaría una identidad antigua
-            ' disponible para mensajes y comprobaciones posteriores.
+            ' completa: no se conserva una identidad o matriz antigua.
             Sesion.Limpiar()
             RegistroErrores.Escribir("Permisos - validar sesión", ex)
             Return False
