@@ -242,7 +242,23 @@ Public Class ServicioDocumentos
 
             RegistroErrores.Escribir("Documentos - importar", ex)
             If TypeOf ex Is UnauthorizedAccessException Then
-                Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+                ' UnauthorizedAccessException también puede proceder del sistema
+                ' de archivos (carpeta documental sin permiso de escritura).
+                ' Revalidar el permiso funcional antes de atribuirlo a la sesión.
+                Dim permisoVigente As Boolean = False
+                Try
+                    permisoVigente = Permisos.TieneAcceso("documentos.importar")
+                Catch exPermiso As Exception
+                    RegistroErrores.Escribir(
+                        "Documentos - revalidar permiso después de acceso denegado", exPermiso)
+                End Try
+
+                If Not permisoVigente Then
+                    Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+                End If
+
+                Return Respuesta.Fallo(
+                    "Windows denegó el acceso al almacenamiento documental. Verifique los permisos de escritura de la carpeta configurada y vuelva a intentarlo.")
             End If
             If TypeOf ex Is ResultadoTransaccionInciertoException Then
                 If reconciliacionVerificada AndAlso archivoReferenciado Then
