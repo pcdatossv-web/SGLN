@@ -250,7 +250,7 @@ Public Module InicializadorBD
                "WHERE r.Protegido = 1 AND rp.Codigo = 'config.editar'") = 0 Then
             Throw New InvalidOperationException(
                 "Falta el permiso config.editar o no está asignado al Administrador. " &
-                "Un administrador debe ejecutar Scripts\Esquema_MySQL.sql.")
+                "Un administrador debe ejecutar Scripts\Migracion_Permiso_Config_Editar.sql.")
         End If
 
         If Not TablaExiste("Intentos_Acceso") Then
