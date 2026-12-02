@@ -19,10 +19,9 @@ Public Module Program
         AddHandler Application.ThreadException, AddressOf ManejarExcepcionInterfaz
         AddHandler AppDomain.CurrentDomain.UnhandledException, AddressOf ManejarExcepcionProceso
 
-        ' Primero la conexión: registro de Windows -> App.config -> valores por defecto.
-        ' Así el inicializador y todo el sistema usan la misma cadena.
-        ConfiguracionConexion.Inicializar()
-
+        ' La carga de la configuración se realiza dentro del flujo recuperable
+        ' de PrepararBaseDeDatos. Si el registro está dañado o no se puede leer,
+        ' el usuario todavía podrá abrir el asistente y corregir la conexión.
         If Not PrepararBaseDeDatos() Then Return
 
         ' Una instalación nueva exige crear una clave única; no hay credencial predeterminada.
@@ -84,6 +83,11 @@ Public Module Program
 
         Do
             Try
+                ' Primero resolver HKCU/HKLM/App.config. Esta operación también
+                ' puede fallar (por ejemplo, ante datos de registro corruptos),
+                ' por lo que debe quedar dentro del mismo flujo de recuperación
+                ' que la conexión y preparación de MySQL.
+                ConfiguracionConexion.Inicializar()
                 InicializadorBD.AsegurarBaseDeDatos()
                 Return True
             Catch ex As Exception
