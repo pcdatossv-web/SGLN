@@ -152,6 +152,17 @@ Module PruebaFuncional
 
         ConfiguracionConexion.Inicializar(True)
 
+        Verificar("La configuración guardada por usuario no vuelve a solicitar el asistente",
+                  Not ConfiguracionConexion.RequiereAsistente("HKCU"))
+        Verificar("La configuración guardada compartida y privada no vuelve a solicitar el asistente",
+                  Not ConfiguracionConexion.RequiereAsistente("HKCU+HKLM"))
+        Verificar("Los parámetros HKLM sin credenciales solicitan completar la configuración",
+                  ConfiguracionConexion.RequiereAsistente("HKLM"))
+        Verificar("Un cliente sin configuración guardada solicita el asistente",
+                  ConfiguracionConexion.RequiereAsistente("Defecto") AndAlso
+                  ConfiguracionConexion.RequiereAsistente("App.config"))
+
+
         ' El identificador de acceso debe cumplir el mismo formato en la capa
         ' de datos que en el alta de usuarios; las entradas inválidas no deben
         ' llegar a consultar Usuarios.
