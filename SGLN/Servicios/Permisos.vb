@@ -103,6 +103,11 @@ Public NotInheritable Class Permisos
     ''' </summary>
     Public Shared Function RevalidarSesion() As Boolean
         SyncLock _revalidacionSync
+            Return RevalidarSesionInterna()
+        End SyncLock
+    End Function
+
+    Private Shared Function RevalidarSesionInterna() As Boolean
         Dim usuarioSesion As UsuarioSesion = Sesion.UsuarioActual
         If usuarioSesion Is Nothing OrElse usuarioSesion.ID <= 0 Then
             ' Una sesión ausente nunca debe dejar permisos de una sesión anterior.
