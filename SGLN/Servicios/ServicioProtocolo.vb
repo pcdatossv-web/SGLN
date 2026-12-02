@@ -133,6 +133,8 @@ Public Class ServicioProtocolo
             Return Respuesta.Ok("Libro cerrado. Recuerde la entrega al Notariado.")
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+        Catch ex As ArgumentException
+            Return Respuesta.Fallo(ex.Message)
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Protocolo - CerrarLibro - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo cerrar el libro"))
