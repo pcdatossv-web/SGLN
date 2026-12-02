@@ -241,6 +241,11 @@ Public Class ServicioDocumentos
             End Try
 
             RegistroErrores.Escribir("Documentos - importar", ex)
+            If TypeOf ex Is InvalidDataException OrElse TypeOf ex Is InvalidOperationException Then
+                ' Son reglas de integridad y de ubicación del archivo; conservar
+                ' el motivo concreto en vez de ocultarlo bajo un error genérico.
+                Return Respuesta.Fallo(ex.Message)
+            End If
             If TypeOf ex Is UnauthorizedAccessException Then
                 ' UnauthorizedAccessException también puede proceder del sistema
                 ' de archivos (carpeta documental sin permiso de escritura).
@@ -323,6 +328,8 @@ Public Class ServicioDocumentos
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As InvalidOperationException
+            Return Respuesta.Fallo(ex.Message)
         Catch ex As Exception
             RegistroErrores.Escribir("Documentos - actualizar metadatos", ex)
             Return Respuesta.Fallo("No se pudieron actualizar los metadatos. Verifique los vínculos, la conexión y los datos.")
