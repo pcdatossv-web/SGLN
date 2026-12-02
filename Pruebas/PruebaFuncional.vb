@@ -3063,6 +3063,19 @@ Module PruebaFuncional
         Verificar("El repositorio documental rechaza categorías no incluidas en el catálogo",
                   tipoDocumentoInventadoRechazado)
 
+        Dim idDocumentoNoCeroRechazado As Boolean = False
+        Try
+            repositorioDocumentosDirecto.Insertar(New Documento With {
+                .ID = 1, .TipoDocumento = "Contrato",
+                .RutaArchivo = "Documentos/registro_existente.pdf",
+                .Hash = New String("A"c, 64)})
+        Catch ex As ArgumentException
+            idDocumentoNoCeroRechazado =
+                ex.Message.Contains("identificador debe ser cero")
+        End Try
+        Verificar("El repositorio documental rechaza IDs distintos de cero en nuevas importaciones",
+                  idDocumentoNoCeroRechazado)
+
         Dim tipoMetadatoInventadoRechazado As Boolean = False
         Try
             repositorioDocumentosDirecto.ActualizarMetadatos(New Documento With {
