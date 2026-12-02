@@ -42,9 +42,8 @@ Public Class DatosConexion
     End Function
 
     ''' <summary>
-    ''' Arma la cadena de conexión. VerifyCA valida la cadena contra el CA PEM;
-    ''' VerifyFull añade la validación del nombre del servidor. Preferred queda
-    ''' reservado al ejecutor de pruebas aislado.
+    ''' Arma la cadena de conexión usando Preferred como política única vigente.
+    ''' Las configuraciones TLS heredadas se normalizan para mantener compatibilidad.
     ''' </summary>
     Public Function ConstruirCadena() As String
         Dim constructor As New MySqlConnectionStringBuilder()
@@ -89,35 +88,11 @@ Public Class DatosConexion
         constructor.Password = Password
         constructor.ConnectionTimeout = 15
         constructor.DefaultCommandTimeout = 30
-        Dim modoPredeterminado As String = "Preferred"
-        Dim modo As String = If(String.IsNullOrWhiteSpace(ModoSsl), modoPredeterminado, ModoSsl.Trim())
-        ' Compatibilidad con configuraciones antiguas sin CA: Preferred intenta
-        ' TLS si el servidor lo ofrece y no bloquea el arranque por falta de CA.
-        If (String.Equals(modo, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
-            String.Equals(modo, "VerifyFull", StringComparison.OrdinalIgnoreCase)) AndAlso
-           String.IsNullOrWhiteSpace(CertificadoCa) Then
-            modo = "Preferred"
-        End If
-        If Not String.Equals(modo, "None", StringComparison.OrdinalIgnoreCase) AndAlso
-           Not String.Equals(modo, "VerifyCA", StringComparison.OrdinalIgnoreCase) AndAlso
-           Not String.Equals(modo, "VerifyFull", StringComparison.OrdinalIgnoreCase) AndAlso
-           Not String.Equals(modo, "Preferred", StringComparison.OrdinalIgnoreCase) Then
-            Throw New InvalidOperationException("El modo TLS configurado no está permitido.")
-        End If
-        If String.Equals(modo, "None", StringComparison.OrdinalIgnoreCase) AndAlso Not EsServidorLocal(Servidor) Then
-            Throw New InvalidOperationException("No se permite desactivar TLS para servidores MySQL remotos. Configure VerifyCA o VerifyFull con su certificado CA.")
-        End If
-        If String.Equals(modo, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
-           String.Equals(modo, "VerifyFull", StringComparison.OrdinalIgnoreCase) Then
-            If String.IsNullOrWhiteSpace(CertificadoCa) OrElse Not System.IO.File.Exists(CertificadoCa.Trim()) Then
-                Throw New InvalidOperationException(
-                    "Debe seleccionar el certificado CA PEM de MySQL para validar la conexión TLS.")
-            End If
-        End If
-        constructor.SslMode = CType([Enum].Parse(GetType(MySqlSslMode), modo, True), MySqlSslMode)
-        If Not String.IsNullOrWhiteSpace(CertificadoCa) Then
-            constructor("SslCa") = CertificadoCa.Trim()
-        End If
+        ' Política vigente de SGLN: Preferred es el único modo admitido.
+        ' Los valores heredados (None, VerifyCA y VerifyFull) se normalizan
+        ' para evitar que una configuración antigua exija certificados o
+        ' desactive TLS inesperadamente.
+        constructor.SslMode = MySqlSslMode.Preferred
         constructor.CharacterSet = "utf8mb4"
         constructor.Pooling = True
         Return constructor.ConnectionString
@@ -369,8 +344,8 @@ Public Class ConfiguracionConexion
         datos.UsuarioRespaldo = Convert.ToString(clave.GetValue(ValorUsuarioRespaldo, "sgln_backup"))
         datos.PasswordRespaldo = If(incluirCredenciales,
                                     Descifrar(Convert.ToString(clave.GetValue(ValorPasswordRespaldo, "")), hive), "")
-        datos.ModoSsl = Convert.ToString(clave.GetValue(ValorModoSsl, "VerifyCA"))
-        datos.CertificadoCa = Convert.ToString(clave.GetValue(ValorCertificadoCa, ""))
+        datos.ModoSsl = "Preferred"
+        datos.CertificadoCa = ""
         Return datos
     End Function
 
@@ -398,8 +373,8 @@ Public Class ConfiguracionConexion
                     clave.SetValue(ValorPasswordRespaldo,
                                    If(incluirCredenciales, Cifrar(datos.PasswordRespaldo), ""),
                                    RegistryValueKind.String)
-                    clave.SetValue(ValorModoSsl, datos.ModoSsl, RegistryValueKind.String)
-                    clave.SetValue(ValorCertificadoCa, datos.CertificadoCa, RegistryValueKind.String)
+                    clave.SetValue(ValorModoSsl, "Preferred", RegistryValueKind.String)
+                    clave.SetValue(ValorCertificadoCa, "", RegistryValueKind.String)
                     clave.SetValue(ValorActualizado, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), RegistryValueKind.String)
                     If hive = RegistryHive.CurrentUser Then
                         clave.SetValue(ValorCompartirServidor, If(compartirServidor, 1, 0), RegistryValueKind.DWord)
