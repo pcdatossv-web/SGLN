@@ -185,6 +185,22 @@ Public Class ConfiguracionConexion
     End Sub
 
     ''' <summary>
+    ''' Indica si el equipo/usuario necesita completar la configuración inicial.
+    ''' Una configuración guardada en HKCU (o HKCU+HKLM) ya tiene credenciales
+    ''' propias y nunca debe provocar el asistente por un fallo de conexión.
+    ''' HKLM por sí solo contiene parámetros compartidos, no credenciales.
+    ''' </summary>
+    Public Shared Function RequiereAsistenteInicial() As Boolean
+        Return RequiereAsistente(Actual.Origen)
+    End Function
+
+    ''' <summary>Regla pura para validar el flujo de inicio y sus pruebas.</summary>
+    Public Shared Function RequiereAsistente(origen As String) As Boolean
+        Return Not String.Equals(origen, "HKCU", StringComparison.OrdinalIgnoreCase) AndAlso
+               Not String.Equals(origen, "HKCU+HKLM", StringComparison.OrdinalIgnoreCase)
+    End Function
+
+    ''' <summary>
     ''' Lee la configuración sin guardar nada: registro primero, luego los
     ''' parámetros no secretos de App.config y por último valores por defecto.
     ''' </summary>
