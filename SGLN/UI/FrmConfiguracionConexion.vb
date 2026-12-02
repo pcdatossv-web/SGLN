@@ -35,20 +35,8 @@ Public Class FrmConfiguracionConexion
         chkMostrarClaves.Checked = False
         txtPassword.UseSystemPasswordChar = True
         txtPasswordRespaldo.UseSystemPasswordChar = True
-        txtCertificadoCa.Text = datos.CertificadoCa
-
-        ' Preferred intenta cifrar si MySQL ofrece TLS, sin exigir certificados CA.
-        Dim modoActual As String = If(String.IsNullOrWhiteSpace(datos.ModoSsl), "Preferred", datos.ModoSsl.Trim())
-        If (String.Equals(modoActual, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
-            String.Equals(modoActual, "VerifyFull", StringComparison.OrdinalIgnoreCase)) AndAlso
-           String.IsNullOrWhiteSpace(datos.CertificadoCa) Then
-            modoActual = "Preferred"
-        End If
-        If cmbModoSsl.Items.Contains(modoActual) Then
-            cmbModoSsl.SelectedItem = modoActual
-        Else
-            cmbModoSsl.SelectedItem = "Preferred"
-        End If
+        txtCertificadoCa.Clear()
+        cmbModoSsl.SelectedItem = "Preferred"
         ActualizarEstadoTls()
 
         ' Si solo existe configuración compartida, se conserva esa elección.
@@ -162,34 +150,8 @@ Public Class FrmConfiguracionConexion
             Return Nothing
         End If
 
-        Dim modoSsl As String = If(cmbModoSsl.SelectedItem Is Nothing, "Preferred",
-                                   Convert.ToString(cmbModoSsl.SelectedItem))
-        Dim servidorLocal As Boolean = DatosConexion.EsServidorLocal(txtServidor.Text)
-        If String.Equals(modoSsl, "None", StringComparison.OrdinalIgnoreCase) AndAlso Not servidorLocal Then
-            MessageBox.Show("La conexión sin TLS solo está permitida cuando MySQL está en este mismo equipo (localhost o una IP loopback). Para servidores remotos seleccione VerifyCA o VerifyFull.",
-                            "Validación TLS", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-            cmbModoSsl.Focus()
-            Return Nothing
-        End If
-        If Not String.Equals(modoSsl, "None", StringComparison.OrdinalIgnoreCase) AndAlso
-           Not String.Equals(modoSsl, "Preferred", StringComparison.OrdinalIgnoreCase) AndAlso
-           Not String.Equals(modoSsl, "VerifyCA", StringComparison.OrdinalIgnoreCase) AndAlso
-           Not String.Equals(modoSsl, "VerifyFull", StringComparison.OrdinalIgnoreCase) Then
-            MessageBox.Show("Seleccione Preferred para conexiones sin certificado o VerifyCA/VerifyFull para validación estricta.",
-                            "Validación TLS", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-            cmbModoSsl.Focus()
-            Return Nothing
-        End If
-        If (String.Equals(modoSsl, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
-            String.Equals(modoSsl, "VerifyFull", StringComparison.OrdinalIgnoreCase)) AndAlso
-           (String.IsNullOrWhiteSpace(txtCertificadoCa.Text) OrElse
-            txtCertificadoCa.Text.Trim().Length > 500 OrElse
-            Not System.IO.File.Exists(txtCertificadoCa.Text.Trim())) Then
-            MessageBox.Show("Seleccione el certificado CA PEM válido que firmó el certificado TLS del servidor MySQL.",
-                            "Validación TLS", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-            txtCertificadoCa.Focus()
-            Return Nothing
-        End If
+        ' El modo TLS queda fijado a Preferred; no se solicita CA al usuario.
+        Dim modoSsl As String = "Preferred"
 
         Return New DatosConexion With {
             .Servidor = txtServidor.Text.Trim(),
@@ -200,9 +162,7 @@ Public Class FrmConfiguracionConexion
             .UsuarioRespaldo = txtUsuarioRespaldo.Text.Trim(),
             .PasswordRespaldo = txtPasswordRespaldo.Text,
             .ModoSsl = modoSsl,
-            .CertificadoCa = If(String.Equals(modoSsl, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
-                                 String.Equals(modoSsl, "VerifyFull", StringComparison.OrdinalIgnoreCase),
-                                 txtCertificadoCa.Text.Trim(), "")
+            .CertificadoCa = ""
         }
     End Function
 
@@ -211,20 +171,11 @@ Public Class FrmConfiguracionConexion
     End Sub
 
     Private Sub ActualizarEstadoTls()
-        Dim modo As String = If(cmbModoSsl.SelectedItem Is Nothing, "", Convert.ToString(cmbModoSsl.SelectedItem))
-        Dim requiereCa As Boolean =
-            String.Equals(modo, "VerifyCA", StringComparison.OrdinalIgnoreCase) OrElse
-            String.Equals(modo, "VerifyFull", StringComparison.OrdinalIgnoreCase)
-        txtCertificadoCa.Enabled = requiereCa
-        btnBuscarCertificado.Enabled = requiereCa
-        lblCertificadoCa.Enabled = requiereCa
-        If requiereCa Then
-            lblAyuda.Text = "VerifyCA valida la CA. VerifyFull también valida el nombre del servidor contra el SAN del certificado."
-        ElseIf String.Equals(modo, "Preferred", StringComparison.OrdinalIgnoreCase) Then
-            lblAyuda.Text = "Preferred: intenta cifrar la conexión si MySQL ofrece TLS, pero no valida el certificado del servidor y puede permitir conexión sin cifrado."
-        Else
-            lblAyuda.Text = "None: conexión local sin TLS. No requiere certificado CA. Para servidores remotos use Preferred o validación estricta."
-        End If
+        ' Preferred no requiere certificado CA ni configuración adicional.
+        txtCertificadoCa.Enabled = False
+        btnBuscarCertificado.Enabled = False
+        lblCertificadoCa.Enabled = False
+        lblAyuda.Text = "Preferred: intenta cifrar la conexión si MySQL ofrece TLS. No valida la identidad del servidor y puede permitir conexión sin cifrado."
     End Sub
 
     Private Sub btnBuscarCertificado_Click(sender As Object, e As EventArgs) Handles btnBuscarCertificado.Click
@@ -253,7 +204,7 @@ Public Class FrmConfiguracionConexion
         Catch ex As Exception
             RegistroErrores.Escribir("FrmConfiguracionConexion.btnProbar", ex)
             correcta = False
-            mensaje = "No se pudo completar la prueba de conexión. Revise el servidor, el certificado TLS y los registros de errores."
+            mensaje = "No se pudo completar la prueba de conexión. Revise el servidor, las credenciales y los registros de errores."
         Finally
             Cursor = Cursors.Default
             btnProbar.Enabled = True
