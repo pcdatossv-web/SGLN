@@ -302,10 +302,22 @@ Public Class FrmProtocolo
 
             lblLimiteEntrega.Text = ""
             If cierre.HasValue Then
-                Dim limite As Date = _servicio.FechaLimiteEntrega(cierre.Value)
-                lblLimiteEntrega.Text = "Estimación interna (días hábiles configurados): " &
-                    limite.ToString("dd/MM/yyyy") & ". Verifique el cómputo legal aplicable. " &
-                    "SGLN no genera ni firma el paquete electrónico; registre la presentación ya realizada."
+                ' El cálculo de entrega no es requisito para consultar ni expedir
+                ' testimonios. No dejar que la falta de ese permiso descarte el
+                ' libro completo en roles con acceso exclusivo a protocolo.testimonios.
+                If Permisos.TieneAccesoAlguno("protocolo.ver", "protocolo.entregar", "protocolo.gestionar") Then
+                    Try
+                        Dim limite As Date = _servicio.FechaLimiteEntrega(cierre.Value)
+                        lblLimiteEntrega.Text = "Estimación interna (días hábiles configurados): " &
+                            limite.ToString("dd/MM/yyyy") & ". Verifique el cómputo legal aplicable. " &
+                            "SGLN no genera ni firma el paquete electrónico; registre la presentación ya realizada."
+                    Catch ex As Exception
+                        RegistroErrores.Escribir("Protocolo - calcular límite informativo de entrega", ex)
+                        lblLimiteEntrega.Text = "No se pudo calcular la fecha límite referencial de entrega."
+                    End Try
+                Else
+                    lblLimiteEntrega.Text = "Cálculo referencial de entrega no disponible para este rol."
+                End If
             End If
         Catch ex As Exception
             LimpiarLibro()
