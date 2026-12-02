@@ -39,6 +39,7 @@ Partial Class FrmPrincipal
         Me.statusPrincipal = New System.Windows.Forms.StatusStrip()
         Me.lblUsuario = New System.Windows.Forms.ToolStripStatusLabel()
         Me.lblRol = New System.Windows.Forms.ToolStripStatusLabel()
+        Me.lblAcceso = New System.Windows.Forms.ToolStripStatusLabel()
         Me.lblFecha = New System.Windows.Forms.ToolStripStatusLabel()
         Me.lblBienvenida = New System.Windows.Forms.Label()
         Me.lblResumen = New System.Windows.Forms.Label()
@@ -187,7 +188,7 @@ Partial Class FrmPrincipal
         '
         ' statusPrincipal
         '
-        Me.statusPrincipal.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.lblUsuario, Me.lblRol, Me.lblFecha})
+        Me.statusPrincipal.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.lblUsuario, Me.lblRol, Me.lblAcceso, Me.lblFecha})
         Me.statusPrincipal.Location = New System.Drawing.Point(0, 678)
         Me.statusPrincipal.Name = "statusPrincipal"
         Me.statusPrincipal.Size = New System.Drawing.Size(1150, 22)
@@ -206,6 +207,12 @@ Partial Class FrmPrincipal
         Me.lblRol.Spring = True
         Me.lblRol.Text = "Rol: -"
         Me.lblRol.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        '
+        ' lblAcceso
+        '
+        Me.lblAcceso.Name = "lblAcceso"
+        Me.lblAcceso.Size = New System.Drawing.Size(180, 17)
+        Me.lblAcceso.Text = "Acceso: Según permisos del rol"
         '
         ' lblFecha
         '
@@ -344,6 +351,7 @@ Partial Class FrmPrincipal
     Friend WithEvents statusPrincipal As System.Windows.Forms.StatusStrip
     Friend WithEvents lblUsuario As System.Windows.Forms.ToolStripStatusLabel
     Friend WithEvents lblRol As System.Windows.Forms.ToolStripStatusLabel
+    Friend WithEvents lblAcceso As System.Windows.Forms.ToolStripStatusLabel
     Friend WithEvents lblFecha As System.Windows.Forms.ToolStripStatusLabel
     Friend WithEvents lblBienvenida As System.Windows.Forms.Label
     Friend WithEvents lblResumen As System.Windows.Forms.Label
