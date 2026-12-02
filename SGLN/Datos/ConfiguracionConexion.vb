@@ -196,8 +196,10 @@ Public Class ConfiguracionConexion
 
     ''' <summary>Regla pura para validar el flujo de inicio y sus pruebas.</summary>
     Public Shared Function RequiereAsistente(origen As String) As Boolean
-        Return Not String.Equals(origen, "HKCU", StringComparison.OrdinalIgnoreCase) AndAlso
-               Not String.Equals(origen, "HKCU+HKLM", StringComparison.OrdinalIgnoreCase)
+        Dim origenNormalizado As String = If(origen, String.Empty).Trim()
+        Return Not String.Equals(origenNormalizado, "HKCU", StringComparison.OrdinalIgnoreCase) AndAlso
+               Not String.Equals(origenNormalizado, "HKCU+HKLM", StringComparison.OrdinalIgnoreCase) AndAlso
+               Not String.Equals(origenNormalizado, "HKLM+HKCU", StringComparison.OrdinalIgnoreCase)
     End Function
 
     ''' <summary>
