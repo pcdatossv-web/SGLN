@@ -8,8 +8,6 @@ Public Class FrmPrincipal
     Private Sub FrmPrincipal_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         lblUsuario.Text = "Usuario: " & Sesion.NombreCompleto
         lblRol.Text = "Rol: " & Sesion.RolActual
-        lblAcceso.Text = If(Permisos.AccesoTotal, "Acceso: Total", "Acceso: Según permisos del rol")
-        lblAcceso.ForeColor = If(Permisos.AccesoTotal, Color.DarkGreen, Color.DarkSlateBlue)
         lblFecha.Text = Date.Now.ToString("dd/MM/yyyy HH:mm")
         UtileriasUI.ConfigurarGrid(dgvAlertas)
         AplicarPermisos()
@@ -28,6 +26,8 @@ Public Class FrmPrincipal
         ' revalidación; el usuario puede haber cambiado de rol desde otra estación.
         lblUsuario.Text = "Usuario: " & Sesion.NombreCompleto
         lblRol.Text = "Rol: " & Sesion.RolActual
+        lblAcceso.Text = If(Permisos.AccesoTotal, "Acceso: Total", "Acceso: Según permisos del rol")
+        lblAcceso.ForeColor = If(Permisos.AccesoTotal, Color.DarkGreen, Color.DarkSlateBlue)
 
         For Each item As ToolStripItem In mnuPrincipal.Items
             AplicarPermisosItem(item)
