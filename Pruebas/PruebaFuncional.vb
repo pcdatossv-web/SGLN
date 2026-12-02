@@ -935,6 +935,11 @@ Module PruebaFuncional
         Verificar("Una sesión abierta adopta el nuevo rol asignado desde otra estación",
                   rolNuevoAplicadoEnSesion, cambioRolEnOtraEstacion.Mensaje)
 
+        Verificar("La identidad y los permisos de la sesión se revalidan desde la misma lectura",
+                  Sesion.UsuarioActual.IDRol = idRolSinPermisos AndAlso
+                  Not Permisos.Puede("casos.ver") AndAlso
+                  Not Permisos.Puede("config.usuarios"))
+
         Sesion.UsuarioActual = admin
         Sesion.CargarPermisos()
         Dim restauracionRolGestor As Respuesta = servicioUsuarios.Actualizar(
