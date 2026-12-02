@@ -22,6 +22,11 @@ Public Class FrmPrincipal
     ''' Ocultar no es la única defensa: cada formulario vuelve a validar.
     ''' </summary>
     Private Sub AplicarPermisos()
+        ' Reflejar siempre la identidad y el rol vigentes después de cada
+        ' revalidación; el usuario puede haber cambiado de rol desde otra estación.
+        lblUsuario.Text = "Usuario: " & Sesion.NombreCompleto
+        lblRol.Text = "Rol: " & Sesion.RolActual
+
         For Each item As ToolStripItem In mnuPrincipal.Items
             AplicarPermisosItem(item)
         Next
