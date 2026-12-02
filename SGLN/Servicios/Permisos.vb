@@ -193,6 +193,19 @@ Public NotInheritable Class Permisos
         Return False
     End Function
 
+    ''' <summary>
+    ''' Revalida la sesión una sola vez y exige que todos los permisos indicados
+    ''' sigan vigentes en la misma matriz consultada.
+    ''' </summary>
+    Public Shared Function TieneAccesoTodos(ParamArray codigos As String()) As Boolean
+        If codigos Is Nothing OrElse codigos.Length = 0 OrElse Not RevalidarSesion() Then Return False
+
+        For Each codigo As String In codigos
+            If Not Puede(codigo) Then Return False
+        Next
+        Return True
+    End Function
+
     Public Shared Function Puede(codigo As String) As Boolean
         ' Un permiso sin código nunca debe conceder acceso (fail-closed).
         If String.IsNullOrWhiteSpace(codigo) Then Return False
