@@ -116,14 +116,15 @@ Public NotInheritable Class Permisos
             ' si otra estación modifica la cuenta durante la revalidación.
             Dim tabla As DataTable =
                 New UsuarioRepositorio().ObtenerEstadoSesionConPermisos(usuarioSesion.ID)
+
+            ' No sobrescribir ni limpiar una sesión nueva si el usuario cerró
+            ' sesión o inició otra mientras se ejecutaba la consulta.
+            If Not Object.ReferenceEquals(Sesion.UsuarioActual, usuarioSesion) Then Return False
+
             If tabla Is Nothing OrElse tabla.Rows.Count = 0 Then
                 Sesion.Limpiar()
                 Return False
             End If
-
-            ' No sobrescribir una sesión nueva si el usuario cerró sesión o
-            ' inició otra mientras se ejecutaba la consulta.
-            If Not Object.ReferenceEquals(Sesion.UsuarioActual, usuarioSesion) Then Return False
 
             Dim fila As DataRow = tabla.Rows(0)
             Dim huellaActual As String = Convert.ToString(fila("Huella_Credencial"))
@@ -159,9 +160,9 @@ Public NotInheritable Class Permisos
             End SyncLock
             Return True
         Catch ex As Exception
-            ' Si no se puede comprobar el estado actual, se revoca la sesión
-            ' completa: no se conserva una identidad o matriz antigua.
-            Sesion.Limpiar()
+            ' Una excepción no debe revocar una sesión distinta que haya
+            ' iniciado mientras esta revalidación estaba en curso.
+            If Object.ReferenceEquals(Sesion.UsuarioActual, usuarioSesion) Then Sesion.Limpiar()
             RegistroErrores.Escribir("Permisos - validar sesión", ex)
             Return False
         End Try
