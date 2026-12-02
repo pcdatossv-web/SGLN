@@ -95,7 +95,13 @@ Public Module Program
                     Return False
                 End If
 
-                If Not PreguntarConfigurarConexion() Then Return False
+                ' Solo ofrecer el asistente cuando todavía no hay credenciales
+                ' guardadas para el usuario Windows actual. Si la conexión ya
+                ' está configurada, un fallo puede ser MySQL detenido, red,
+                ' permisos o esquema; no debe pedir reconfigurar por ello.
+                If ConfiguracionConexion.RequiereAsistenteInicial() Then
+                    If Not PreguntarConfigurarConexion() Then Return False
+                End If
             End Try
         Loop
     End Function
