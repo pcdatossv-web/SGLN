@@ -75,6 +75,8 @@ Public Class ServicioProtocolo
             Return Respuesta.Fallo("Ya existe un libro con ese número para el mismo año.")
         Catch ex As InvalidOperationException
             Return Respuesta.Fallo(ex.Message)
+        Catch ex As ArgumentException
+            Return Respuesta.Fallo(ex.Message)
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
