@@ -235,6 +235,38 @@ Public Class UsuarioRepositorio
         }
     End Function
 
+    ''' <summary>
+    ''' Obtiene identidad, estado, huella de credencial y permisos en una sola
+    ''' lectura SQL. Evita combinar el estado de un rol con la matriz de otro
+    ''' cuando el administrador cambia la asignación entre dos consultas.
+    ''' </summary>
+    Public Function ObtenerEstadoSesionConPermisos(id As Integer) As DataTable
+        If id <= 0 OrElse Sesion.UsuarioActual Is Nothing Then Return New DataTable()
+        If Sesion.UsuarioActual.ID <> id AndAlso Not EsAdministradorAutenticado() Then Return New DataTable()
+
+        Dim tabla As DataTable = Consultar(
+            "SELECT u.ID, u.Usuario, u.Nombre_Completo, u.Clave_Hash, u.Clave_Salt, " &
+            "r.ID AS ID_Rol, r.Nombre AS Rol, r.Protegido AS Rol_Protegido, rp.Codigo " &
+            "FROM Usuarios u " &
+            "INNER JOIN Roles r ON r.ID = u.ID_Rol " &
+            "LEFT JOIN Rol_Permiso rp ON rp.ID_Rol = r.ID " &
+            "WHERE u.ID = @id AND u.Activo = 1 AND r.Activo = 1 " &
+            "ORDER BY rp.Codigo",
+            Sub(comando As MySqlCommand)
+                Parametro(comando, "@id", id)
+            End Sub)
+
+        If tabla.Rows.Count > 0 Then
+            tabla.Columns.Add("Huella_Credencial", GetType(String))
+            For Each fila As DataRow In tabla.Rows
+                fila("Huella_Credencial") = CrearHuellaCredencial(
+                    Convert.ToString(fila("Clave_Hash")),
+                    Convert.ToString(fila("Clave_Salt")))
+            Next
+        End If
+        Return tabla
+    End Function
+
     Public Function Crear(usuario As String, nombreCompleto As String, clave As String,
                           idRol As Integer, activo As Boolean) As Respuesta
         If Not Permisos.TieneAcceso("config.usuarios") Then
