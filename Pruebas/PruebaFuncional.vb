@@ -3088,8 +3088,11 @@ Module PruebaFuncional
                   tipoMetadatoInventadoRechazado)
         Dim rutaPdfFalso As String = Path.Combine(carpetaTrabajo, "archivo_falso.pdf")
         File.WriteAllText(rutaPdfFalso, "Este contenido no es un PDF.")
+        Dim respuestaPdfFalso As Respuesta =
+            documentos.Importar(rutaPdfFalso, "Contrato", Nothing, Nothing)
         Verificar("Un archivo con extensión PDF pero firma incorrecta se rechaza",
-                  Not documentos.Importar(rutaPdfFalso, "Contrato", Nothing, Nothing).Exito)
+                  Not respuestaPdfFalso.Exito AndAlso
+                  respuestaPdfFalso.Mensaje.IndexOf("contenido", StringComparison.OrdinalIgnoreCase) >= 0)
 
         ' Archivo disperso para comprobar el límite de 50 MB sin escribir 50 MB
         ' de datos reales en disco durante la batería automatizada.
