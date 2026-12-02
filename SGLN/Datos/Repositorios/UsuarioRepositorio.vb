@@ -909,9 +909,12 @@ Public Class UsuarioRepositorio
     Private Sub ExigirAdministradorEnTransaccion(conexion As MySqlConnection,
                                                   transaccion As MySqlTransaction)
         Dim actor As UsuarioSesion = Sesion.UsuarioActual
+        ' No volver a consultar la sesión mediante otra conexión mientras esta
+        ' transacción mantiene bloqueos. La consulta FOR UPDATE de abajo verifica
+        ' en la misma transacción el usuario, el rol protegido y ambos permisos
+        ' administrativos; esa comprobación es la autoridad final para el commit.
         If actor Is Nothing OrElse actor.ID <= 0 OrElse
-           Not actor.RolProtegido OrElse Not Permisos.AccesoTotal OrElse
-           Not Permisos.TieneAcceso("config.usuarios") Then
+           Not actor.RolProtegido OrElse Not Permisos.AccesoTotal Then
             Throw New UnauthorizedAccessException("La sesión administrativa ya no está disponible.")
         End If
 
