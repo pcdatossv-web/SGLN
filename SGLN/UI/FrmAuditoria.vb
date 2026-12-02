@@ -271,13 +271,9 @@ Public Class FrmAuditoria
 
             ' El permiso de exportar no sustituye al de consultar datos sensibles.
             ' Ambos se revalidan después del diálogo modal y antes de cada página.
-            If Not Permisos.Puede("auditoria.ver") Then
+            If Not Permisos.TieneAccesoTodos("auditoria.ver", "auditoria.exportar") Then
                 ActualizarEstadoExportacion()
-                UtileriasUI.MostrarError("Su sesión ya no tiene permiso para consultar la bitácora.")
-                Return
-            End If
-            If Not Permisos.ExigirAccion("auditoria.exportar") Then
-                ActualizarEstadoExportacion()
+                UtileriasUI.MostrarError("Su sesión ya no tiene todos los permisos necesarios para exportar la bitácora.")
                 Return
             End If
 
@@ -287,8 +283,7 @@ Public Class FrmAuditoria
                     dialogo.FileName,
                     paginasEsperadas,
                     Function(pagina As Long)
-                        If Not Permisos.Puede("auditoria.ver") OrElse
-                           Not Permisos.Puede("auditoria.exportar") Then
+                        If Not Permisos.TieneAccesoTodos("auditoria.ver", "auditoria.exportar") Then
                             Throw New UnauthorizedAccessException("Los permisos de auditoría cambiaron durante la exportación.")
                         End If
 
