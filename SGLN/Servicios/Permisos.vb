@@ -16,6 +16,7 @@ Public NotInheritable Class Permisos
 
     Private Shared ReadOnly _activos As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
     Private Shared ReadOnly _sync As New Object()
+    Private Shared ReadOnly _revalidacionSync As New Object()
     Private Shared _accesoTotal As Boolean
 
     Private Sub New()
@@ -101,6 +102,7 @@ Public NotInheritable Class Permisos
     ''' de la sesión. También se usa al volver de formularios modales.
     ''' </summary>
     Public Shared Function RevalidarSesion() As Boolean
+        SyncLock _revalidacionSync
         Dim usuarioSesion As UsuarioSesion = Sesion.UsuarioActual
         If usuarioSesion Is Nothing OrElse usuarioSesion.ID <= 0 Then
             ' Una sesión ausente nunca debe dejar permisos de una sesión anterior.
@@ -118,6 +120,10 @@ Public NotInheritable Class Permisos
                 Sesion.Limpiar()
                 Return False
             End If
+
+            ' No sobrescribir una sesión nueva si el usuario cerró sesión o
+            ' inició otra mientras se ejecutaba la consulta.
+            If Not Object.ReferenceEquals(Sesion.UsuarioActual, usuarioSesion) Then Return False
 
             Dim fila As DataRow = tabla.Rows(0)
             Dim huellaActual As String = Convert.ToString(fila("Huella_Credencial"))
@@ -159,6 +165,7 @@ Public NotInheritable Class Permisos
             RegistroErrores.Escribir("Permisos - validar sesión", ex)
             Return False
         End Try
+        End SyncLock
     End Function
 
     ''' <summary>Autoriza operaciones de servicio solo con una sesión autenticada y permiso explícito.</summary>
