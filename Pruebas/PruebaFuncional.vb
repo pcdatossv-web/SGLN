@@ -934,6 +934,8 @@ Module PruebaFuncional
             Sesion.UsuarioActual.IDRol = idRolSinPermisos
         Verificar("Una sesión abierta adopta el nuevo rol asignado desde otra estación",
                   rolNuevoAplicadoEnSesion, cambioRolEnOtraEstacion.Mensaje)
+        Verificar("La validación conjunta rechaza una acción si falta cualquiera de sus permisos",
+                  Not Permisos.TieneAccesoTodos("casos.ver", "config.usuarios"))
 
         Verificar("La identidad y los permisos de la sesión se revalidan desde la misma lectura",
                   Sesion.UsuarioActual IsNot Nothing AndAlso
