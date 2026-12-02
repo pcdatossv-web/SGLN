@@ -145,7 +145,7 @@ Partial Class FrmLogin
         Me.lblPie.Name = "lblPie"
         Me.lblPie.Size = New System.Drawing.Size(416, 20)
         Me.lblPie.TabIndex = 10
-        Me.lblPie.Text = "v1.0 · Fase 1 (IA/OCR planificada para la fase final)"
+        Me.lblPie.Text = "Acceso protegido · Permisos según el rol asignado"
         Me.lblPie.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
         '
         ' FrmLogin
