@@ -27,7 +27,9 @@ Public Class FrmProtocolo
         AplicarPermisosInterfaz()
 
         ' Reflejar en la captura las mismas restricciones temporales del servicio.
-        dtpFechaHoraOtorgamiento.MaxDate = Date.Today
+        ' El control incluye hora; limitarlo a Date.Today (00:00) impedía cargar o capturar
+        ' escrituras otorgadas hoy después de medianoche.
+        dtpFechaHoraOtorgamiento.MaxDate = Date.Today.AddDays(1).AddTicks(-1)
         dtpFechaTestimonio.MaxDate = Date.Today
         ' Exportar el índice es una operación de consulta y queda disponible
         ' para quien ya tiene permiso de lectura del protocolo.
