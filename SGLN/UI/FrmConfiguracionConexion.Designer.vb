@@ -164,7 +164,7 @@ Partial Class FrmConfiguracionConexion
         Me.lblModoSsl.Name = "lblModoSsl"
         Me.lblModoSsl.Size = New System.Drawing.Size(88, 15)
         Me.lblModoSsl.TabIndex = 19
-        Me.lblModoSsl.Text = "Validación TLS:"
+        Me.lblModoSsl.Text = "Modo de cifrado TLS:"
         '
         ' cmbModoSsl
         '
