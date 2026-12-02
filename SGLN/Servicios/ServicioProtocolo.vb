@@ -486,6 +486,8 @@ Public Class ServicioProtocolo
             _repositorio.InsertarTestimonio(idInstrumento, tipo, fecha.Date, destinatario.Trim())
         Catch ex As InvalidOperationException
             Return Respuesta.Fallo(ex.Message)
+        Catch ex As ArgumentException
+            Return Respuesta.Fallo(ex.Message)
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
