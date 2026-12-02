@@ -404,6 +404,10 @@ Public Class ServicioDocumentos
         Catch ex As ResultadoTransaccionInciertoException
             RegistroErrores.Escribir("Resultado de transacción incierto", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As InvalidOperationException
+            Return Respuesta.Fallo(ex.Message)
+        Catch ex As InvalidDataException
+            Return Respuesta.Fallo(ex.Message)
         Catch ex As Exception
             RegistroErrores.Escribir("Documentos - verificar integridad", ex)
             Return Respuesta.Fallo("No se pudo verificar el documento. Revise la ruta, los permisos y la conexión.")
