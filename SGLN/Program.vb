@@ -8,7 +8,7 @@ Imports System.Threading
 ''' </summary>
 Public Module Program
 
-    ' Tras este número de fallos seguidos se muestra el error final y se cierra.
+    ' Número máximo de fallos reales al resolver o abrir la conexión.
     Private Const IntentosConexion As Integer = 3
 
     <STAThread>
@@ -19,9 +19,6 @@ Public Module Program
         AddHandler Application.ThreadException, AddressOf ManejarExcepcionInterfaz
         AddHandler AppDomain.CurrentDomain.UnhandledException, AddressOf ManejarExcepcionProceso
 
-        ' La carga de la configuración se realiza dentro del flujo recuperable
-        ' de PrepararBaseDeDatos. Si el registro está dañado o no se puede leer,
-        ' el usuario todavía podrá abrir el asistente y corregir la conexión.
         If Not PrepararBaseDeDatos() Then Return
 
         ' Una instalación nueva exige crear una clave única; no hay credencial predeterminada.
@@ -40,13 +37,8 @@ Public Module Program
             End Using
 
             Application.Run(New FrmPrincipal())
-
-            ' Se descartan los permisos del usuario anterior para que el
-            ' siguiente inicio de sesión no herede accesos.
             Sesion.Limpiar()
 
-            ' Si el usuario pidió cerrar sesión, se repite el login; si cerró la
-            ' ventana principal, se termina la aplicación.
             If Not Sesion.CerrarSesionSolicitado Then Exit Do
         Loop
     End Sub
@@ -75,46 +67,70 @@ Public Module Program
     End Sub
 
     ''' <summary>
-    ''' Intenta preparar la base; si falla, ofrece abrir la configuración del
-    ''' servidor y reintentar sin tener que cerrar y abrir el programa.
+    ''' Separa la conectividad de la preparación del esquema. El asistente de
+    ''' conexión solo se ofrece cuando no se puede resolver/abrir la conexión;
+    ''' los errores de esquema, permisos o integridad se muestran como tales.
     ''' </summary>
     Private Function PrepararBaseDeDatos() As Boolean
         Dim intento As Integer = 0
 
         Do
+            ' La lectura de HKCU/HKLM/App.config puede fallar si el registro
+            ' está dañado o si DPAPI no puede descifrar las credenciales.
             Try
-                ' Primero resolver HKCU/HKLM/App.config. Esta operación también
-                ' puede fallar (por ejemplo, ante datos de registro corruptos),
-                ' por lo que debe quedar dentro del mismo flujo de recuperación
-                ' que la conexión y preparación de MySQL.
                 ConfiguracionConexion.Inicializar()
-                InicializadorBD.AsegurarBaseDeDatos()
-                Return True
             Catch ex As Exception
                 intento += 1
-                RegistroErrores.Escribir("Inicio", ex)
+                RegistrarExcepcionGlobal("Inicio - lectura de configuración de conexión", ex)
 
                 If intento >= IntentosConexion Then
-                    MostrarErrorBaseDeDatos()
+                    MostrarErrorConfiguracion(ex)
                     Return False
                 End If
 
-                ' El resultado de la conexión es la fuente de verdad: puede existir
-                ' una configuración guardada pero estar incompleta, tener una clave
-                ' incorrecta o apuntar a un servidor que ya cambió. Si no conecta,
-                ' permitir revisar y corregir los datos antes de abortar el inicio.
-                If Not PreguntarConfigurarConexion() Then Return False
+                If Not PreguntarConfigurarConexion(ex.Message) Then Return False
+                Continue Do
+            End Try
+
+            ' Esta prueba solo comprueba que las credenciales permiten abrir
+            ' una sesión MySQL. No valida tablas, triggers ni permisos DDL.
+            If Not ConexionBD.ProbarConexion() Then
+                intento += 1
+
+                If intento >= IntentosConexion Then
+                    MostrarErrorConexion()
+                    Return False
+                End If
+
+                If Not PreguntarConfigurarConexion(
+                    "No se pudo abrir una conexión con MySQL usando la configuración guardada.") Then
+                    Return False
+                End If
+
+                Continue Do
+            End If
+
+            ' La conexión ya fue comprobada. Si falla la preparación posterior,
+            ' no se debe volver a pedir al usuario que valide credenciales:
+            ' aquí se reportan errores de esquema, permisos, triggers o datos.
+            Try
+                InicializadorBD.AsegurarBaseDeDatos()
+                Return True
+            Catch ex As Exception
+                RegistrarExcepcionGlobal("Inicio - preparación de base de datos", ex)
+                MostrarErrorPreparacion(ex)
+                Return False
             End Try
         Loop
     End Function
 
-    Private Function PreguntarConfigurarConexion() As Boolean
+    Private Function PreguntarConfigurarConexion(detalle As String) As Boolean
         Dim mensaje As String =
-            "No se pudo preparar la base de datos." & Environment.NewLine & Environment.NewLine &
-            "Compruebe que el servidor MySQL esté disponible y que la configuración de conexión " &
-            "sea correcta. El detalle técnico quedó registrado localmente." &
+            "SGLN no pudo establecer conexión con la base de datos." & Environment.NewLine & Environment.NewLine &
+            detalle & Environment.NewLine & Environment.NewLine &
+            "Compruebe que MySQL esté iniciado y que el servidor, puerto, usuario y contraseña sean correctos." &
             Environment.NewLine & Environment.NewLine &
-            "¿Desea revisar la configuración de la conexión?"
+            "¿Desea revisar la configuración de conexión?"
 
         If MessageBox.Show(mensaje, "SGLN El Salvador",
                            MessageBoxButtons.YesNo, MessageBoxIcon.Warning) <> DialogResult.Yes Then
@@ -126,14 +142,31 @@ Public Module Program
         End Using
     End Function
 
-    Private Sub MostrarErrorBaseDeDatos()
+    Private Sub MostrarErrorConfiguracion(ex As Exception)
         MessageBox.Show(
-            "No se pudo preparar la base de datos después de varios intentos." &
+            "No se pudo leer la configuración de conexión de SGLN." &
             Environment.NewLine & Environment.NewLine &
-            "Verifique que el servicio MySQL esté iniciado, que el servidor y el puerto " &
-            "sean accesibles y que la configuración de conexión sea correcta." &
+            ex.Message & Environment.NewLine & Environment.NewLine &
+            "Revise los permisos del registro de Windows y el registro local de errores.",
+            "SGLN El Salvador", MessageBoxButtons.OK, MessageBoxIcon.Error)
+    End Sub
+
+    Private Sub MostrarErrorConexion()
+        MessageBox.Show(
+            "No se pudo establecer conexión con MySQL después de varios intentos." &
             Environment.NewLine & Environment.NewLine &
-            "El detalle técnico quedó registrado localmente para su revisión.",
+            "Verifique el servicio, el servidor, el puerto, el usuario, la contraseña y la disponibilidad de la base sgln_sv." &
+            Environment.NewLine & Environment.NewLine &
+            "El detalle técnico quedó registrado localmente.",
+            "SGLN El Salvador", MessageBoxButtons.OK, MessageBoxIcon.Error)
+    End Sub
+
+    Private Sub MostrarErrorPreparacion(ex As Exception)
+        MessageBox.Show(
+            "La conexión con MySQL fue establecida, pero SGLN no pudo completar la preparación de la base de datos." &
+            Environment.NewLine & Environment.NewLine &
+            ex.Message & Environment.NewLine & Environment.NewLine &
+            "Este problema no se resuelve volviendo a validar las credenciales. Revise el esquema, los permisos y los triggers indicados en el mensaje.",
             "SGLN El Salvador", MessageBoxButtons.OK, MessageBoxIcon.Error)
     End Sub
 
