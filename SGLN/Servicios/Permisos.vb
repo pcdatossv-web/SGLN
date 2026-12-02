@@ -171,7 +171,6 @@ Public NotInheritable Class Permisos
             RegistroErrores.Escribir("Permisos - validar sesión", ex)
             Return False
         End Try
-        End SyncLock
     End Function
 
     ''' <summary>Autoriza operaciones de servicio solo con una sesión autenticada y permiso explícito.</summary>
