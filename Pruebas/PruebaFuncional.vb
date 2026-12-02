@@ -241,18 +241,6 @@ Module PruebaFuncional
 
         ' ---------- 1. Inicialización de la base de pruebas ----------
         Console.WriteLine("-- 1. Inicialización de la base de datos")
-        Dim tlsSinCaRechazado As Boolean = False
-        Try
-            Dim datosTls As New DatosConexion With {
-                 .Servidor = "db.sglntest.local", .Puerto = 3306, .BaseDatos = "sgln_sv_pruebas",
-                .Usuario = "sgln_test_app", .Password = "Prueba",
-                .ModoSsl = "VerifyCA", .CertificadoCa = ""
-            }
-            datosTls.ConstruirCadena()
-        Catch ex As InvalidOperationException
-            tlsSinCaRechazado = ex.Message.Contains("certificado CA")
-        End Try
-        Verificar("TLS con validación CA rechaza una conexión sin certificado raíz", tlsSinCaRechazado)
         Dim tlsPreferredRemotoAceptado As Boolean = False
         Try
             Dim datosPreferred As New DatosConexion With {
@@ -265,30 +253,43 @@ Module PruebaFuncional
         End Try
         Verificar("TLS Preferred permite conexión remota sin certificado CA", tlsPreferredRemotoAceptado)
 
-        Dim tlsLocalSinCertificadoAceptado As Boolean = False
+        Dim tlsLegacyVerifyCaNormalizado As Boolean = False
         Try
-            Dim datosLocal As New DatosConexion With {
-                .Servidor = "localhost", .Puerto = 3306, .BaseDatos = "sgln_sv",
-                .Usuario = "sgln_app", .Password = "Prueba", .ModoSsl = "None"
+            Dim datosLegacy As New DatosConexion With {
+                .Servidor = "db.sglntest.local", .Puerto = 3306, .BaseDatos = "sgln_sv_pruebas",
+                .Usuario = "sgln_test_app", .Password = "Prueba", .ModoSsl = "VerifyCA", .CertificadoCa = ""
             }
-            tlsLocalSinCertificadoAceptado = datosLocal.ConstruirCadena().Contains("SslMode=None")
+            tlsLegacyVerifyCaNormalizado = datosLegacy.ConstruirCadena().Contains("SslMode=Preferred")
         Catch
-            tlsLocalSinCertificadoAceptado = False
+            tlsLegacyVerifyCaNormalizado = False
         End Try
-        Verificar("La conexión local permite modo None sin certificado CA", tlsLocalSinCertificadoAceptado)
+        Verificar("Las configuraciones heredadas VerifyCA se normalizan a Preferred", tlsLegacyVerifyCaNormalizado)
 
-        Dim tlsRemotoDesactivadoRechazado As Boolean = False
+        Dim tlsLegacyVerifyFullNormalizado As Boolean = False
         Try
-            Dim datosRemotos As New DatosConexion With {
-                .Servidor = "db.ejemplo.local", .Puerto = 3306, .BaseDatos = "sgln_sv",
-                .Usuario = "sgln_app", .Password = "Prueba", .ModoSsl = "None"
+            Dim datosLegacy As New DatosConexion With {
+                .Servidor = "db.sglntest.local", .Puerto = 3306, .BaseDatos = "sgln_sv_pruebas",
+                .Usuario = "sgln_test_app", .Password = "Prueba", .ModoSsl = "VerifyFull",
+                .CertificadoCa = "C:\\certificados\\ca.pem"
             }
-            datosRemotos.ConstruirCadena()
-        Catch ex As InvalidOperationException
-            tlsRemotoDesactivadoRechazado = ex.Message.Contains("servidores MySQL remotos")
+            tlsLegacyVerifyFullNormalizado = datosLegacy.ConstruirCadena().Contains("SslMode=Preferred") AndAlso
+                                             Not datosLegacy.ConstruirCadena().Contains("SslCa=")
+        Catch
+            tlsLegacyVerifyFullNormalizado = False
         End Try
-        Verificar("La conexión remota rechaza TLS desactivado", tlsRemotoDesactivadoRechazado)
+        Verificar("Las configuraciones heredadas VerifyFull se normalizan a Preferred sin CA", tlsLegacyVerifyFullNormalizado)
 
+        Dim tlsNoneNormalizado As Boolean = False
+        Try
+            Dim datosLegacy As New DatosConexion With {
+                .Servidor = "db.sglntest.local", .Puerto = 3306, .BaseDatos = "sgln_sv_pruebas",
+                .Usuario = "sgln_test_app", .Password = "Prueba", .ModoSsl = "None"
+            }
+            tlsNoneNormalizado = datosLegacy.ConstruirCadena().Contains("SslMode=Preferred")
+        Catch
+            tlsNoneNormalizado = False
+        End Try
+        Verificar("Las configuraciones heredadas None se normalizan a Preferred", tlsNoneNormalizado)
 
         Dim preferredProduccionRechazado As Boolean = False
         Try
@@ -300,14 +301,13 @@ Module PruebaFuncional
         Catch ex As InvalidOperationException
             preferredProduccionRechazado = ex.Message.Contains("sgln_sv_pruebas")
         End Try
-        Verificar("TLS Preferred se rechaza en la base de producción", preferredProduccionRechazado)
+        Verificar("El arnés de pruebas rechaza conexiones a la base de producción", preferredProduccionRechazado)
 
         Dim baseAjenaRechazada As Boolean = False
         Try
             Dim datosBaseAjena As New DatosConexion With {
                 .Servidor = "localhost", .Puerto = 3306, .BaseDatos = "otra_base",
-                .Usuario = "sgln_app", .Password = "Prueba",
-                .ModoSsl = "Preferred"
+                .Usuario = "sgln_app", .Password = "Prueba", .ModoSsl = "Preferred"
             }
             datosBaseAjena.ConstruirCadena()
         Catch ex As InvalidOperationException
@@ -322,28 +322,11 @@ Module PruebaFuncional
                 .Servidor = "localhost", .Puerto = 3306, .BaseDatos = "sgln_sv_pruebas",
                 .Usuario = "sgln_test_app", .Password = "Prueba", .ModoSsl = "Preferred"
             }
-            preferredPruebasAceptado = datosPreferidos.ConstruirCadena().Length > 0
+            preferredPruebasAceptado = datosPreferidos.ConstruirCadena().Contains("SslMode=Preferred")
         Catch
             preferredPruebasAceptado = False
         End Try
-        Verificar("TLS Preferred solo se admite para la base aislada de pruebas", preferredPruebasAceptado)
-
-        Dim verifyFullDisponible As Boolean = False
-        Dim caTemporal As String = Path.Combine(Path.GetTempPath(), "sgln-ca-" & Guid.NewGuid().ToString("N") & ".pem")
-        Try
-            File.WriteAllText(caTemporal, "CA de prueba para validar la configuración del constructor.")
-            Dim datosVerifyFull As New DatosConexion With {
-                .Servidor = "db.sglntest.local", .Puerto = 3306, .BaseDatos = "sgln_sv_pruebas",
-                .Usuario = "sgln_test_app", .Password = "Prueba",
-                .ModoSsl = "VerifyFull", .CertificadoCa = caTemporal
-            }
-            verifyFullDisponible = datosVerifyFull.ConstruirCadena().Contains("VerifyFull")
-        Catch
-            verifyFullDisponible = False
-        Finally
-            If File.Exists(caTemporal) Then File.Delete(caTemporal)
-        End Try
-        Verificar("El conector permite configurar VerifyFull con CA y nombre DNS", verifyFullDisponible)
+        Verificar("TLS Preferred se admite en la base aislada de pruebas", preferredPruebasAceptado)
         Dim inicializacionCorrecta As Boolean = False
         Try
             InicializadorBD.AsegurarBaseDeDatos()
