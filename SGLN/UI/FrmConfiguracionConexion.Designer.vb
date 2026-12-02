@@ -91,7 +91,7 @@ Partial Class FrmConfiguracionConexion
         Me.lblAyuda.Name = "lblAyuda"
         Me.lblAyuda.Size = New System.Drawing.Size(500, 32)
         Me.lblAyuda.TabIndex = 11
-        Me.lblAyuda.Text = "VerifyCA valida la CA. VerifyFull también valida el nombre del servidor contra el SAN del certificado."
+        Me.lblAyuda.Text = "Preferred intenta cifrar la conexión si MySQL ofrece TLS; no requiere certificados CA."
         '
         ' Credenciales separadas para respaldos
         '
@@ -130,6 +130,7 @@ Partial Class FrmConfiguracionConexion
         '
         ' lblCertificadoCa
         '
+        Me.lblCertificadoCa.Visible = False
         Me.lblCertificadoCa.AutoSize = True
         Me.lblCertificadoCa.Location = New System.Drawing.Point(20, 358)
         Me.lblCertificadoCa.Name = "lblCertificadoCa"
@@ -139,6 +140,7 @@ Partial Class FrmConfiguracionConexion
         '
         ' txtCertificadoCa
         '
+        Me.txtCertificadoCa.Visible = False
         Me.txtCertificadoCa.MaxLength = 500
         Me.txtCertificadoCa.Location = New System.Drawing.Point(185, 353)
         Me.txtCertificadoCa.Name = "txtCertificadoCa"
@@ -147,6 +149,7 @@ Partial Class FrmConfiguracionConexion
         '
         ' btnBuscarCertificado
         '
+        Me.btnBuscarCertificado.Visible = False
         Me.btnBuscarCertificado.Location = New System.Drawing.Point(440, 351)
         Me.btnBuscarCertificado.Name = "btnBuscarCertificado"
         Me.btnBuscarCertificado.Size = New System.Drawing.Size(80, 27)
@@ -157,7 +160,7 @@ Partial Class FrmConfiguracionConexion
         ' lblModoSsl
         '
         Me.lblModoSsl.AutoSize = True
-        Me.lblModoSsl.Location = New System.Drawing.Point(20, 392)
+        Me.lblModoSsl.Location = New System.Drawing.Point(20, 358)
         Me.lblModoSsl.Name = "lblModoSsl"
         Me.lblModoSsl.Size = New System.Drawing.Size(88, 15)
         Me.lblModoSsl.TabIndex = 19
@@ -167,8 +170,8 @@ Partial Class FrmConfiguracionConexion
         '
         Me.cmbModoSsl.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cmbModoSsl.FormattingEnabled = True
-        Me.cmbModoSsl.Items.AddRange(New Object() {"Preferred", "None", "VerifyCA", "VerifyFull"})
-        Me.cmbModoSsl.Location = New System.Drawing.Point(185, 387)
+        Me.cmbModoSsl.Items.AddRange(New Object() {"Preferred"})
+        Me.cmbModoSsl.Location = New System.Drawing.Point(185, 353)
         Me.cmbModoSsl.Name = "cmbModoSsl"
         Me.cmbModoSsl.Size = New System.Drawing.Size(335, 23)
         Me.cmbModoSsl.TabIndex = 20
