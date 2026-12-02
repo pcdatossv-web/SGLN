@@ -330,6 +330,8 @@ Public Class ServicioDocumentos
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
         Catch ex As InvalidOperationException
             Return Respuesta.Fallo(ex.Message)
+        Catch ex As ArgumentException
+            Return Respuesta.Fallo(ex.Message)
         Catch ex As Exception
             RegistroErrores.Escribir("Documentos - actualizar metadatos", ex)
             Return Respuesta.Fallo("No se pudieron actualizar los metadatos. Verifique los vínculos, la conexión y los datos.")
