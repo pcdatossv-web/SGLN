@@ -373,7 +373,22 @@ Public Class ServicioDocumentos
             RegistrarAlertaIntegridad(id, "El hash SHA-256 no coincide con el valor registrado.")
             Return Respuesta.Fallo("ALERTA: el hash no coincide. El archivo pudo ser alterado.")
         Catch ex As UnauthorizedAccessException
-            Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+            ' En esta operación UnauthorizedAccessException también puede
+            ' proceder de la ACL del archivo, no solo del permiso funcional.
+            Dim permisoVigente As Boolean = False
+            Try
+                permisoVigente = Permisos.TieneAcceso("documentos.verificar")
+            Catch exPermiso As Exception
+                RegistroErrores.Escribir(
+                    "Documentos - revalidar permiso después de denegación de lectura", exPermiso)
+            End Try
+
+            If Not permisoVigente Then
+                Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+            End If
+
+            Return Respuesta.Fallo(
+                "Windows denegó la lectura del archivo documental. Verifique los permisos de lectura de la carpeta y del archivo.")
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Documentos - verificar integridad - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo verificar la integridad del documento"))
