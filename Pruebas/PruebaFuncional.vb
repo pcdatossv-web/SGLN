@@ -936,6 +936,7 @@ Module PruebaFuncional
                   rolNuevoAplicadoEnSesion, cambioRolEnOtraEstacion.Mensaje)
 
         Verificar("La identidad y los permisos de la sesión se revalidan desde la misma lectura",
+                  Sesion.UsuarioActual IsNot Nothing AndAlso
                   Sesion.UsuarioActual.IDRol = idRolSinPermisos AndAlso
                   Not Permisos.Puede("casos.ver") AndAlso
                   Not Permisos.Puede("config.usuarios"))
