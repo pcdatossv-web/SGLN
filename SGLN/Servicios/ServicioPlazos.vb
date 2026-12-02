@@ -84,6 +84,8 @@ Public Class ServicioPlazos
             Return Respuesta.Ok(
                 "Vencimiento confirmado para el " & actuacion.FechaVencimiento.Value.ToString("dd/MM/yyyy") &
                 ". El cálculo quedó registrado en la auditoría.")
+        Catch ex As UnauthorizedAccessException
+            Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As InvalidOperationException
             ' Las reglas de integridad del repositorio (por ejemplo, actuación
             ' asociada a otro expediente o estado ya cerrado) deben llegar a la
@@ -195,6 +197,8 @@ Public Class ServicioPlazos
             Dim filas As Integer = _repositorio.MarcarCumplida(idActuacion)
             If filas = 0 Then Return Respuesta.Fallo("La actuación no existe, ya fue atendida o no está en un estado que permita marcarla como cumplida.")
             Return Respuesta.Ok("Actuación marcada como cumplida.")
+        Catch ex As UnauthorizedAccessException
+            Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Marcar actuación cumplida - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo marcar la actuación como cumplida"))
