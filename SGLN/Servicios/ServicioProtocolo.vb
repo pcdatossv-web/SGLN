@@ -226,6 +226,8 @@ Public Class ServicioProtocolo
             Return Respuesta.Ok("Entrega al Notariado registrada correctamente.")
         Catch ex As UnauthorizedAccessException
             Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+        Catch ex As ArgumentException
+            Return Respuesta.Fallo(ex.Message)
         Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
             RegistroErrores.Escribir("Protocolo - RegistrarEntrega - conflicto transitorio de base de datos", ex)
             Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo registrar la entrega al Notariado"))
