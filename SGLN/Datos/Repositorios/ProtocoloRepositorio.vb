@@ -699,11 +699,12 @@ Public Class ProtocoloRepositorio
                     duplicado = Convert.ToInt32(consultarDuplicado.ExecuteScalar())
                 End Using
                 If duplicado > 0 Then
-                    ' La combinación instrumento/cliente/calidad es única. Si el
-                    ' usuario repite la operación después de perder la respuesta
-                    ' del COMMIT, el vínculo ya existente satisface la solicitud.
-                    ' No insertar ni generar una segunda auditoría.
-                    Return 1
+                    ' No existe una clave de idempotencia que permita distinguir
+                    ' un reintento técnico de una nueva acción del usuario. No
+                    ' informar éxito si no se creó un vínculo nuevo: el servicio
+                    ' traduce esta regla a un mensaje funcional y no duplica datos.
+                    Throw New InvalidOperationException(
+                        "Ese cliente ya está registrado con la misma calidad en el instrumento.")
                 End If
 
                 Ejecutar(conexion, transaccion,
