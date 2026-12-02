@@ -180,6 +180,11 @@ Public Class DocumentoRepositorio
             Throw New UnauthorizedAccessException("No tiene permiso para importar documentos.")
         End If
         If documento Is Nothing Then Throw New ArgumentNullException(NameOf(documento))
+        If documento.ID <> 0 Then
+            Throw New ArgumentException(
+                "Para importar un documento nuevo, el identificador debe ser cero.",
+                NameOf(documento))
+        End If
         If Not TipoDocumentoValido(documento.TipoDocumento) Then
             Throw New ArgumentException("El tipo de documento no pertenece al catálogo permitido.", NameOf(documento))
         End If
