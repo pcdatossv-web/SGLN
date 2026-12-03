@@ -199,9 +199,9 @@ Public Class FrmUsuarios
         End Try
 
         If String.Equals(dgvUsuarios.Columns(e.ColumnIndex).Name, "Activo", StringComparison.OrdinalIgnoreCase) Then
-            ' Mostrar un estado legible sin modificar el valor booleano de origen,
-            ' por lo que el ordenamiento sigue trabajando con el dato real.
-            e.Value = If(activo, "Activo", "Inactivo")
+            ' La columna enlazada a un Boolean puede ser una DataGridViewCheckBoxColumn.
+            ' No sustituir e.Value por texto: hacerlo provoca una conversión de formato
+            ' incompatible con el tipo Boolean y dispara DataError en el grid.
             e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
             If fila.Selected Then
                 e.CellStyle.SelectionBackColor = dgvUsuarios.DefaultCellStyle.SelectionBackColor
@@ -213,7 +213,6 @@ Public Class FrmUsuarios
                 e.CellStyle.ForeColor = Color.Firebrick
                 e.CellStyle.BackColor = Color.MistyRose
             End If
-            e.FormattingApplied = True
             Return
         End If
 
