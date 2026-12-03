@@ -291,24 +291,36 @@ Public Class FrmConfiguracion
             dgvFeriados.Columns("ID").Visible = False
         End If
 
-        If dgvFeriados.Columns.Contains("Fecha") Then
-            With dgvFeriados.Columns("Fecha")
-                .HeaderText = "Fecha"
-                .DefaultCellStyle.Format = "dd/MM/yyyy"
-                .DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
-                .MinimumWidth = 115
-                .FillWeight = 25
-                .SortMode = DataGridViewColumnSortMode.Automatic
-            End With
+        ' Resolver las columnas una sola vez y validar la referencia antes de
+        ' configurar sus propiedades. Esto evita referencias nulas si el origen
+        ' devuelve un esquema distinto o el grid aún no generó alguna columna.
+        Dim columnaFecha As DataGridViewColumn = Nothing
+        If dgvFeriados IsNot Nothing AndAlso dgvFeriados.Columns IsNot Nothing Then
+            columnaFecha = dgvFeriados.Columns("Fecha")
         End If
 
-        If dgvFeriados.Columns.Contains("Descripcion") Then
-            With dgvFeriados.Columns("Descripcion")
-                .HeaderText = "Descripción"
-                .MinimumWidth = 220
-                .FillWeight = 75
-                .SortMode = DataGridViewColumnSortMode.Automatic
-            End With
+        If columnaFecha IsNot Nothing Then
+            If columnaFecha.DefaultCellStyle Is Nothing Then
+                columnaFecha.DefaultCellStyle = New DataGridViewCellStyle()
+            End If
+            columnaFecha.HeaderText = "Fecha"
+            columnaFecha.DefaultCellStyle.Format = "dd/MM/yyyy"
+            columnaFecha.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
+            columnaFecha.MinimumWidth = 115
+            columnaFecha.FillWeight = 25
+            columnaFecha.SortMode = DataGridViewColumnSortMode.Automatic
+        End If
+
+        Dim columnaDescripcion As DataGridViewColumn = Nothing
+        If dgvFeriados IsNot Nothing AndAlso dgvFeriados.Columns IsNot Nothing Then
+            columnaDescripcion = dgvFeriados.Columns("Descripcion")
+        End If
+
+        If columnaDescripcion IsNot Nothing Then
+            columnaDescripcion.HeaderText = "Descripción"
+            columnaDescripcion.MinimumWidth = 220
+            columnaDescripcion.FillWeight = 75
+            columnaDescripcion.SortMode = DataGridViewColumnSortMode.Automatic
         End If
 
         dgvFeriados.DefaultCellStyle.Padding = New Padding(4)
