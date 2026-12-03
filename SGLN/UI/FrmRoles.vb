@@ -12,7 +12,6 @@ Imports System.Windows.Forms
 Public Class FrmRoles
 
     Private ReadOnly _servicio As New ServicioRoles()
-    Private ReadOnly _servicioUsuarios As New ServicioUsuarios()
     Private _idSeleccionado As Integer
     Private _esProtegido As Boolean
     Private _cargando As Boolean
@@ -416,14 +415,12 @@ Public Class FrmRoles
                 claveAdministrador = dialogo.ClaveCapturada
             End Using
 
-            If Not _servicioUsuarios.VerificarClaveAdministrador(claveAdministrador) Then
+            Dim respuesta As Respuesta
+            Try
+                respuesta = _servicio.Eliminar(_idSeleccionado, claveAdministrador)
+            Finally
                 claveAdministrador = Nothing
-                Mostrar("No se pudo verificar la identidad del administrador. El rol no fue eliminado.", False)
-                Return
-            End If
-            claveAdministrador = Nothing
-
-            Dim respuesta As Respuesta = _servicio.Eliminar(_idSeleccionado)
+            End Try
             Mostrar(respuesta.Mensaje, respuesta.Exito)
 
             If respuesta.Exito Then
