@@ -268,7 +268,7 @@ Public Class FrmConfiguracion
     End Sub
 
     ' ------------------------------------------------------------------
-    ' Feriados
+    ' Feriados - configuración defensiva de columnas enlazadas
     ' ------------------------------------------------------------------
 
     Private Sub CargarFeriados()
