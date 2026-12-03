@@ -225,6 +225,23 @@ Public Class ServicioUsuarios
         Return ""
     End Function
 
+    ''' <summary>
+    ''' Reautentica al administrador antes de una acción administrativa sensible.
+    ''' La verificación comparte el contador y bloqueo de intentos del inicio de sesión.
+    ''' </summary>
+    Public Function VerificarClaveAdministrador(clave As String) As Boolean
+        If Not Permisos.RevalidarSesion() OrElse
+           Not Permisos.Puede("config.roles") OrElse
+           Not Permisos.AccesoTotal OrElse
+           Sesion.UsuarioActual Is Nothing OrElse
+           Not Sesion.UsuarioActual.RolProtegido Then
+            Return False
+        End If
+
+        If String.IsNullOrEmpty(clave) OrElse clave.Length > 128 Then Return False
+        Return _repositorio.VerificarClave(Sesion.UsuarioActual.ID, clave)
+    End Function
+
     Private Function EsAdministradorAutenticado() As Boolean
         Return Sesion.UsuarioActual IsNot Nothing AndAlso
                Sesion.UsuarioActual.RolProtegido AndAlso Permisos.AccesoTotal
