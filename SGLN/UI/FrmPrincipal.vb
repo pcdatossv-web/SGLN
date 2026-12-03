@@ -26,7 +26,7 @@ Public Class FrmPrincipal
         ' revalidación; el usuario puede haber cambiado de rol desde otra estación.
         lblUsuario.Text = "Usuario: " & Sesion.NombreCompleto
         lblRol.Text = "Rol: " & Sesion.RolActual
-        lblAcceso.Text = If(Permisos.AccesoTotal, "Acceso: Total", "Acceso: Según permisos del rol")
+        lblAcceso.Text = If(Permisos.AccesoTotal, "Acceso total: Administrador", "Acceso limitado: permisos del rol")
         lblAcceso.ForeColor = If(Permisos.AccesoTotal, Color.DarkGreen, Color.DarkSlateBlue)
 
         For Each item As ToolStripItem In mnuPrincipal.Items
@@ -55,9 +55,20 @@ Public Class FrmPrincipal
                     Permisos.Puede("cumplimiento.operaciones") OrElse
                     Permisos.Puede("cumplimiento.reportar_uif") OrElse
                     Permisos.Puede("cumplimiento.arco")
+            Case "mnuProtocolo"
+                ' El formulario admite perfiles de consulta, gestión, cierre,
+                ' entrega y expedición de testimonios; el menú debe reflejar
+                ' la misma matriz para no ocultar accesos funcionales válidos.
+                autorizado =
+                    Permisos.Puede("protocolo.ver") OrElse
+                    Permisos.Puede("protocolo.gestionar") OrElse
+                    Permisos.Puede("protocolo.cerrar_libro") OrElse
+                    Permisos.Puede("protocolo.entregar") OrElse
+                    Permisos.Puede("protocolo.testimonios")
             Case "mnuConfiguracion"
                 autorizado =
                     Permisos.Puede("config.ver") OrElse
+                    Permisos.Puede("config.editar") OrElse
                     Permisos.Puede("config.feriados") OrElse
                     Permisos.Puede("config.seguridad") OrElse
                     Permisos.Puede("config.respaldos")
