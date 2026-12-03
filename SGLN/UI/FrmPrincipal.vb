@@ -227,27 +227,44 @@ Public Class FrmPrincipal
         dgvAlertas.DefaultCellStyle.SelectionForeColor = Color.FromArgb(24, 52, 92)
     End Sub
 
+    ''' <summary>
+    ''' Abre los módulos como ventanas MDI, reutiliza una instancia ya abierta
+    ''' y actualiza el panel al cerrar cada módulo.
+    ''' </summary>
     Private Sub Abrir(Of T As {Form, New})()
         Try
-            Using formulario As New T()
-                formulario.ShowDialog(Me)
-            End Using
+            For Each ventana As Form In Me.MdiChildren
+                If TypeOf ventana Is T Then
+                    If ventana.WindowState = FormWindowState.Minimized Then
+                        ventana.WindowState = FormWindowState.Maximized
+                    End If
+                    ventana.Activate()
+                    Return
+                End If
+            Next
 
-            ' La cuenta o el rol pudieron desactivarse mientras el módulo
-            ' estaba abierto. Si no se puede revalidar, se fuerza el cierre
-            ' de sesión en lugar de restaurar permisos desde el rol en memoria.
-            If Not Permisos.RevalidarSesion() Then
-                Sesion.CerrarSesionSolicitado = True
-                Me.Close()
-                Return
-            End If
-
-            AplicarPermisos()
-            CargarPanel()
+            Dim formulario As New T()
+            formulario.MdiParent = Me
+            formulario.WindowState = FormWindowState.Maximized
+            AddHandler formulario.FormClosed, AddressOf Modulo_FormClosed
+            formulario.Show()
         Catch ex As Exception
-            RegistroErrores.Escribir("Abrir módulo", ex)
+            RegistroErrores.Escribir("Abrir módulo MDI", ex)
             UtileriasUI.MostrarError("No se pudo abrir el módulo. Verifique los permisos y la conexión con la base de datos.")
         End Try
+    End Sub
+
+    Private Sub Modulo_FormClosed(sender As Object, e As FormClosedEventArgs)
+        If IsDisposed OrElse Not IsHandleCreated Then Return
+
+        If Not Permisos.RevalidarSesion() Then
+            Sesion.CerrarSesionSolicitado = True
+            Me.Close()
+            Return
+        End If
+
+        AplicarPermisos()
+        CargarPanel()
     End Sub
 
     Private Sub AbrirCasoDesdeAlerta(idCaso As Integer)
