@@ -243,11 +243,18 @@ Public Class FrmPrincipal
                 End If
             Next
 
+            ' Ocultar el panel ANTES de crear/mostrar el hijo MDI.
+            ' Los controles del formulario contenedor tienen prioridad visual
+            ' sobre el área MDI si permanecen visibles.
+            EstablecerVisibilidadPanel(False)
+
             Dim formulario As New T()
             formulario.MdiParent = Me
             formulario.WindowState = FormWindowState.Maximized
             AddHandler formulario.FormClosed, AddressOf Modulo_FormClosed
             formulario.Show()
+            formulario.Activate()
+            ActualizarVisibilidadPanel()
         Catch ex As Exception
             RegistroErrores.Escribir("Abrir módulo MDI", ex)
             UtileriasUI.MostrarError("No se pudo abrir el módulo. Verifique los permisos y la conexión con la base de datos.")
@@ -259,16 +266,21 @@ Public Class FrmPrincipal
     ''' Al abrir un módulo se ocultan sus controles para evitar que queden
     ''' superpuestos al área de trabajo MDI.
     ''' </summary>
-    Private Sub ActualizarVisibilidadPanel()
-        Dim mostrarPanel As Boolean = (Me.ActiveMdiChild Is Nothing)
+    Private Sub EstablecerVisibilidadPanel(visible As Boolean)
+        lblBienvenida.Visible = visible
+        lblResumen.Visible = visible
+        grpAlertas.Visible = visible
+        btnActualizar.Visible = visible
+        lblNota.Visible = visible
+        lblBuscarAlertas.Visible = visible
+        txtBuscarAlertas.Visible = visible
+    End Sub
 
-        lblBienvenida.Visible = mostrarPanel
-        lblResumen.Visible = mostrarPanel
-        grpAlertas.Visible = mostrarPanel
-        btnActualizar.Visible = mostrarPanel
-        lblNota.Visible = mostrarPanel
-        lblBuscarAlertas.Visible = mostrarPanel
-        txtBuscarAlertas.Visible = mostrarPanel
+    Private Sub ActualizarVisibilidadPanel()
+        ' El panel solo se muestra cuando no hay ningún módulo MDI activo.
+        ' Mantener esta decisión centralizada evita que los controles del
+        ' contenedor queden superpuestos a las ventanas hijas.
+        EstablecerVisibilidadPanel(Me.ActiveMdiChild Is Nothing)
     End Sub
 
     Private Sub FrmPrincipal_MdiChildActivate(sender As Object, e As EventArgs) Handles Me.MdiChildActivate
