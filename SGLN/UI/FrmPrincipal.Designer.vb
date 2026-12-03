@@ -17,6 +17,7 @@ Partial Class FrmPrincipal
 
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
+        Me.components = New System.ComponentModel.Container()
         Me.mnuPrincipal = New System.Windows.Forms.MenuStrip()
         Me.mnuArchivo = New System.Windows.Forms.ToolStripMenuItem()
         Me.mnuCambiarClave = New System.Windows.Forms.ToolStripMenuItem()
