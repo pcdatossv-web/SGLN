@@ -274,7 +274,17 @@ Public Class FrmConfiguracion
     Private Sub CargarFeriados()
         Try
             _cargando = True
-            dgvFeriados.DataSource = _servicio.Feriados()
+
+            ' Forzar columnas automáticas antes de enlazar el origen. La utilidad
+            ' visual puede haber desactivado AutoGenerateColumns en otros grids.
+            Dim tablaFeriados As DataTable = _servicio.Feriados()
+            If tablaFeriados Is Nothing Then
+                Throw New InvalidOperationException("La consulta de feriados no devolvió una tabla.")
+            End If
+
+            dgvFeriados.DataSource = Nothing
+            dgvFeriados.AutoGenerateColumns = True
+            dgvFeriados.DataSource = tablaFeriados.DefaultView
             ConfigurarGridFeriados()
             _cargando = False
         Catch ex As Exception
@@ -306,7 +316,8 @@ Public Class FrmConfiguracion
             columnaFecha.HeaderText = "Fecha"
             columnaFecha.DefaultCellStyle.Format = "dd/MM/yyyy"
             columnaFecha.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
-            columnaFecha.MinimumWidth = 115
+            ' No imponer MinimumWidth: el modo Fill puede rechazar un mínimo
+            ' mayor al ancho disponible del grid y cancelar el enlace visual.
             columnaFecha.FillWeight = 25
             columnaFecha.SortMode = DataGridViewColumnSortMode.Automatic
         End If
@@ -318,11 +329,16 @@ Public Class FrmConfiguracion
 
         If columnaDescripcion IsNot Nothing Then
             columnaDescripcion.HeaderText = "Descripción"
-            columnaDescripcion.MinimumWidth = 220
             columnaDescripcion.FillWeight = 75
             columnaDescripcion.SortMode = DataGridViewColumnSortMode.Automatic
         End If
 
+        If dgvFeriados.DefaultCellStyle Is Nothing Then
+            dgvFeriados.DefaultCellStyle = New DataGridViewCellStyle()
+        End If
+        If dgvFeriados.ColumnHeadersDefaultCellStyle Is Nothing Then
+            dgvFeriados.ColumnHeadersDefaultCellStyle = New DataGridViewCellStyle()
+        End If
         dgvFeriados.DefaultCellStyle.Padding = New Padding(4)
         dgvFeriados.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft
     End Sub
