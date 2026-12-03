@@ -254,6 +254,27 @@ Public Class FrmPrincipal
         End Try
     End Sub
 
+    ''' <summary>
+    ''' El panel de control ocupa el área principal cuando no hay módulos MDI.
+    ''' Al abrir un módulo se ocultan sus controles para evitar que queden
+    ''' superpuestos al área de trabajo MDI.
+    ''' </summary>
+    Private Sub ActualizarVisibilidadPanel()
+        Dim mostrarPanel As Boolean = (Me.ActiveMdiChild Is Nothing)
+
+        lblBienvenida.Visible = mostrarPanel
+        lblResumen.Visible = mostrarPanel
+        grpAlertas.Visible = mostrarPanel
+        btnActualizar.Visible = mostrarPanel
+        lblNota.Visible = mostrarPanel
+        lblBuscarAlertas.Visible = mostrarPanel
+        txtBuscarAlertas.Visible = mostrarPanel
+    End Sub
+
+    Private Sub FrmPrincipal_MdiChildActivate(sender As Object, e As EventArgs) Handles Me.MdiChildActivate
+        ActualizarVisibilidadPanel()
+    End Sub
+
     Private Sub Modulo_FormClosed(sender As Object, e As FormClosedEventArgs)
         If IsDisposed OrElse Not IsHandleCreated Then Return
 
@@ -264,7 +285,8 @@ Public Class FrmPrincipal
         End If
 
         AplicarPermisos()
-        CargarPanel()
+        ActualizarVisibilidadPanel()
+        If Me.ActiveMdiChild Is Nothing Then CargarPanel()
     End Sub
 
     Private Sub AbrirCasoDesdeAlerta(idCaso As Integer)
