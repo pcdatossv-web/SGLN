@@ -12,6 +12,7 @@ Imports System.Windows.Forms
 Public Class FrmRoles
 
     Private ReadOnly _servicio As New ServicioRoles()
+    Private ReadOnly _servicioUsuarios As New ServicioUsuarios()
     Private _idSeleccionado As Integer
     Private _esProtegido As Boolean
     Private _cargando As Boolean
@@ -402,6 +403,25 @@ Public Class FrmRoles
             End If
 
             If Not UtileriasUI.Confirmar("¿Eliminar el rol '" & txtNombre.Text & "'? Esta acción no se puede deshacer.") Then Return
+
+            ' La eliminación de un rol modifica la matriz de acceso del sistema.
+            ' Exigir la clave actual evita que una sesión administrativa desatendida
+            ' autorice por sí sola una operación irreversible.
+            Dim claveAdministrador As String = Nothing
+            Using dialogo As New FrmCapturaClave(
+                False,
+                "Confirmar identidad del administrador",
+                "Ingrese su clave actual para autorizar la eliminación del rol:")
+                If dialogo.ShowDialog(Me) <> DialogResult.OK Then Return
+                claveAdministrador = dialogo.ClaveCapturada
+            End Using
+
+            If Not _servicioUsuarios.VerificarClaveAdministrador(claveAdministrador) Then
+                claveAdministrador = Nothing
+                Mostrar("No se pudo verificar la identidad del administrador. El rol no fue eliminado.", False)
+                Return
+            End If
+            claveAdministrador = Nothing
 
             Dim respuesta As Respuesta = _servicio.Eliminar(_idSeleccionado)
             Mostrar(respuesta.Mensaje, respuesta.Exito)
