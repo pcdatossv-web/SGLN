@@ -191,21 +191,19 @@ Public Class FrmRoles
                 Return
             End Try
 
+            ' Las columnas Boolean enlazadas pueden ser CheckBoxColumn.
+            ' Conservar e.Value con su tipo original evita el error de conversión
+            ' "el valor con formato de la celda tiene un tipo erróneo".
             If nombreColumna = "Activo" Then
-                e.Value = If(estado, "Activo", "Inactivo")
                 If Not seleccionada Then
                     e.CellStyle.ForeColor = If(estado, Color.DarkGreen, Color.Firebrick)
                     e.CellStyle.BackColor = If(estado, Color.Honeydew, Color.MistyRose)
                 End If
-            Else
-                e.Value = If(estado, "Sí", "No")
-                If Not seleccionada AndAlso estado Then
-                    e.CellStyle.ForeColor = Color.DarkSlateBlue
-                End If
+            ElseIf Not seleccionada AndAlso estado Then
+                e.CellStyle.ForeColor = Color.DarkSlateBlue
             End If
 
             e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
-            e.FormattingApplied = True
             Return
         End If
 
