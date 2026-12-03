@@ -113,8 +113,40 @@ Public Class ServicioRoles
         Return _repositorio.Actualizar(id, nombre, descripcion.Trim(), activo, codigosNormalizados)
     End Function
 
+    ''' <summary>
+    ''' La eliminación de roles requiere reautenticación; la capa de servicio
+    ''' no acepta como suficiente la confirmación visual del formulario.
+    ''' </summary>
+    Public Function Eliminar(id As Integer, claveAdministrador As String) As Respuesta
+        If Not Permisos.RevalidarSesion() OrElse
+           Not Permisos.Puede("config.roles") OrElse
+           Not EsAdministradorAutenticado() Then
+            Return Respuesta.Fallo("La sesión no tiene autorización vigente para eliminar roles.")
+        End If
+        If String.IsNullOrEmpty(claveAdministrador) OrElse claveAdministrador.Length > 128 Then
+            Return Respuesta.Fallo("Ingrese la clave actual del administrador.")
+        End If
+        Dim servicioUsuarios As New ServicioUsuarios()
+        If Not servicioUsuarios.VerificarClaveAdministrador(claveAdministrador) Then
+            Return Respuesta.Fallo("No se pudo verificar la identidad del administrador. El rol no fue eliminado.")
+        End If
+        If Not Permisos.RevalidarSesion() OrElse
+           Not Permisos.Puede("config.roles") OrElse
+           Not EsAdministradorAutenticado() Then
+            Return Respuesta.Fallo("Los permisos administrativos cambiaron durante la operación. El rol no fue eliminado.")
+        End If
+        Return EliminarInterno(id)
+    End Function
+
+    ''' <summary>
+    ''' Compatibilidad segura: las llamadas antiguas sin reautenticación se
+    ''' rechazan para impedir que otra ruta omita la comprobación de identidad.
+    ''' </summary>
     Public Function Eliminar(id As Integer) As Respuesta
-        If Not Permisos.TieneAcceso("config.roles") Then Return Respuesta.Fallo("No tiene permiso para administrar roles.")
+        Return Respuesta.Fallo("Para eliminar un rol debe confirmar la identidad del administrador.")
+    End Function
+
+    Private Function EliminarInterno(id As Integer) As Respuesta
         If Not EsAdministradorAutenticado() Then
             Return Respuesta.Fallo("Solo un administrador puede eliminar roles.")
         End If
