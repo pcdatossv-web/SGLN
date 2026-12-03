@@ -316,6 +316,8 @@ Partial Class FrmPrincipal
         Me.Font = New System.Drawing.Font("Segoe UI", 9.0!)
         Me.MainMenuStrip = Me.mnuPrincipal
         Me.MinimumSize = New System.Drawing.Size(1000, 650)
+        Me.IsMdiContainer = True
+        Me.WindowState = System.Windows.Forms.FormWindowState.Maximized
         Me.tmrActualizacion.Interval = 120000
         Me.tmrActualizacion.Enabled = False
         Me.Name = "FrmPrincipal"
