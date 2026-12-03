@@ -218,8 +218,9 @@ Public Class FrmClientes
                 Return
             End If
 
-            e.Value = If(activo, "Activo", "Inactivo")
-            e.FormattingApplied = True
+            ' La columna se genera desde un campo Boolean y puede ser
+            ' DataGridViewCheckBoxColumn. No sustituir e.Value por String:
+            ' conservar el tipo enlazado evita el error de formato de celda.
             e.CellStyle.ForeColor = If(activo, Color.DarkGreen, Color.DimGray)
             e.CellStyle.BackColor = If(activo, Color.Honeydew, Color.Gainsboro)
             e.CellStyle.SelectionBackColor = e.CellStyle.BackColor
