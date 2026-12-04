@@ -81,18 +81,24 @@ Public Class ServicioUsuarios
     ''' (permiso config.usuarios).
     ''' </summary>
     Public Function RestablecerClave(id As Integer, claveNueva As String) As Respuesta
-        If Not Permisos.TieneAcceso("config.usuarios") Then Return Respuesta.Fallo("No tiene permiso para restablecer claves de otros usuarios.")
+        Return Respuesta.Fallo("El restablecimiento requiere confirmar la identidad del administrador.")
+    End Function
 
+    Public Function RestablecerClave(id As Integer, claveNueva As String, claveAdministrador As String) As Respuesta
+        If Not Permisos.RevalidarSesion() OrElse Not Permisos.Puede("config.usuarios") OrElse
+           Not EsAdministradorAutenticado() Then
+            Return Respuesta.Fallo("No tiene autorización administrativa vigente para restablecer claves.")
+        End If
         If id <= 0 Then Return Respuesta.Fallo("Seleccione un usuario.")
         If Sesion.UsuarioActual IsNot Nothing AndAlso Sesion.UsuarioActual.ID = id Then
             Return Respuesta.Fallo("Para cambiar su propia clave, utilice la opción de cambio de clave que solicita la clave actual.")
         End If
-        If _repositorio.EsAdministrador(id) AndAlso Not EsAdministradorAutenticado() Then
-            Return Respuesta.Fallo("Solo un administrador puede restablecer la clave de otra cuenta Administrador.")
+        If String.IsNullOrEmpty(claveAdministrador) OrElse claveAdministrador.Length > 128 Then
+            Return Respuesta.Fallo("Ingrese la clave actual del administrador.")
         End If
         Dim errorClave As String = SeguridadClave.ValidarClaveNuevaInicial(claveNueva)
         If errorClave <> "" Then Return Respuesta.Fallo(errorClave)
-        Return _repositorio.CambiarClave(id, claveNueva)
+        Return _repositorio.CambiarClave(id, claveNueva, claveAdministrador)
     End Function
 
     ''' <summary>Cambio de la propia clave: exige la clave actual.</summary>
