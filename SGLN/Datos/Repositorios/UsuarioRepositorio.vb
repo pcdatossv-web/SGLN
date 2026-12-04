@@ -367,15 +367,22 @@ Public Class UsuarioRepositorio
                     ExigirAdministradorEnTransaccion(conexion, transaccion)
                     Dim estadoActual As Object = Nothing
                     Dim rolActualProtegido As Boolean = False
+                    Dim nombreAnterior As String = ""
+                    Dim nombreRolAnterior As String = ""
+                    Dim idRolAnterior As Integer = 0
                     Using comandoEstado As New MySqlCommand(
-                        "SELECT u.Activo, r.Protegido FROM Usuarios u " &
-                        "INNER JOIN Roles r ON r.ID = u.ID_Rol WHERE u.ID = @id FOR UPDATE",
+                        "SELECT u.Activo, r.Protegido, u.Nombre_Completo, u.ID_Rol, r.Nombre AS Nombre_Rol " &
+                        "FROM Usuarios u INNER JOIN Roles r ON r.ID = u.ID_Rol " &
+                        "WHERE u.ID = @id FOR UPDATE",
                         conexion, transaccion)
                         Parametro(comandoEstado, "@id", id)
                         Using lector As MySqlDataReader = comandoEstado.ExecuteReader()
                             If lector.Read() Then
                                 estadoActual = lector("Activo")
                                 rolActualProtegido = Convert.ToInt32(lector("Protegido")) = 1
+                                nombreAnterior = Convert.ToString(lector("Nombre_Completo"))
+                                idRolAnterior = Convert.ToInt32(lector("ID_Rol"))
+                                nombreRolAnterior = Convert.ToString(lector("Nombre_Rol"))
                             End If
                         End Using
                     End Using
@@ -421,8 +428,16 @@ Public Class UsuarioRepositorio
                         End Sub)
 
                     If afectadas > 0 Then
+                        Dim nombreRolNuevo As String = ""
+                        Using comandoNombreRol As New MySqlCommand(
+                            "SELECT Nombre FROM Roles WHERE ID = @rol", conexion, transaccion)
+                            Parametro(comandoNombreRol, "@rol", idRol)
+                            nombreRolNuevo = Convert.ToString(comandoNombreRol.ExecuteScalar())
+                        End Using
                         AuditarEnTransaccion(conexion, transaccion, "MODIFICAR", "Usuarios", id,
-                            "Rol " & idRol & "; datos generales actualizados")
+                            "Nombre: [" & nombreAnterior & "] -> [" & nombreCompleto.Trim() & "]; " &
+                            "Rol: [" & nombreRolAnterior & " #" & idRolAnterior.ToString() & "] -> [" &
+                            nombreRolNuevo & " #" & idRol.ToString() & "]")
                     End If
                     Return afectadas
                 End Function)
