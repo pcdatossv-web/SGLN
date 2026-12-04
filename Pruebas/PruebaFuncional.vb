@@ -688,6 +688,13 @@ Module PruebaFuncional
                           idUsuarioBloqueo > 0 AndAlso restablecimientoBloqueo.Exito AndAlso
                           usuarios.Autenticar(usuarioBloqueo, "DesbloqueoSeguro99!") IsNot Nothing,
                           restablecimientoBloqueo.Mensaje)
+                Dim auditoriaResetDetallada As Integer = ContarSqlDirecto(
+                    "SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'RESTABLECER CLAVE' " &
+                    "AND Tabla_Afectada = 'Usuarios' AND ID_Registro = " & idUsuarioBloqueo.ToString() &
+                    " AND Detalle LIKE '%Cuenta: " & usuarioBloqueo & "%' " &
+                    "AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'")
+                Verificar("El restablecimiento registra la cuenta afectada y el ID del administrador",
+                          restablecimientoBloqueo.Exito AndAlso auditoriaResetDetallada > 0)
                 Dim desactivacionConHistorial As Respuesta = servicioUsuarios.Desactivar(idUsuarioBloqueo)
                 Verificar("La cuenta con intentos registrados se puede desactivar para probar el bloqueo histórico",
                           desactivacionConHistorial.Exito, desactivacionConHistorial.Mensaje)
