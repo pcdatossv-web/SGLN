@@ -402,18 +402,43 @@ Module PruebaFuncional
         Verificar("El asistente inicial no permite crear un segundo administrador",
                   segundoAdminRechazado)
 
+        Dim fallidosAdminAntes As Long =
+            ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' AND Accion = 'INGRESO FALLIDO'")
         IntentarSinExcepcion("Login con clave incorrecta solo devuelve Nothing",
             Sub()
                 If usuarios.Autenticar("admin", "ClaveMala1") IsNot Nothing Then
                     Throw New Exception("Aceptó una clave incorrecta")
                 End If
             End Sub)
+        Verificar("El login con clave incorrecta queda registrado en Audit_Log",
+                  ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' AND Accion = 'INGRESO FALLIDO'") =
+                  fallidosAdminAntes + 1)
+
+        Dim fallidosDesconocidoAntes As Long =
+            ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'nadie' AND Accion = 'INGRESO FALLIDO'")
         IntentarSinExcepcion("Login con usuario inexistente solo devuelve Nothing",
             Sub()
                 If usuarios.Autenticar("nadie", "x") IsNot Nothing Then
                     Throw New Exception("Aceptó un usuario inexistente")
                 End If
             End Sub)
+        Verificar("El login con usuario inexistente queda registrado sin revelar su existencia",
+                  ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'nadie' AND Accion = 'INGRESO FALLIDO'") =
+                  fallidosDesconocidoAntes + 1)
+
+        Dim reautenticacionesFallidasAntes As Long =
+            ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' AND Accion = 'REAUTENTICACION FALLIDA'")
+        Verificar("La reautenticación rechaza una clave incorrecta",
+                  Not usuarios.VerificarClave(admin.ID, "ClaveMala1"))
+        Verificar("La reautenticación fallida queda registrada en Audit_Log",
+                  ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' AND Accion = 'REAUTENTICACION FALLIDA'") =
+                  reautenticacionesFallidasAntes + 1)
+        Dim reautenticacionesCorrectasAntes As Long =
+            ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' AND Accion = 'REAUTENTICACION'")
+        Verificar("La reautenticación correcta queda registrada antes de autorizar la acción",
+                  usuarios.VerificarClave(admin.ID, "PruebaInicial99!") AndAlso
+                  ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' AND Accion = 'REAUTENTICACION'") =
+                  reautenticacionesCorrectasAntes + 1)
 
         Dim seguridad As New ServicioConfiguracion()
         Dim claveMal As Respuesta = seguridad.CambiarClave(admin.ID, "Incorrecta99", "NuevaClave99!")
