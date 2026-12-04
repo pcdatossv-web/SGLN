@@ -1022,8 +1022,15 @@ Module PruebaFuncional
         Sesion.UsuarioActual = admin
         Sesion.CargarPermisos()
         If idRolSinPermisos > 0 Then
-            Verificar("El rol temporal sin permisos se elimina tras la prueba",
-                      roles.Eliminar(idRolSinPermisos).Exito)
+            Dim eliminacionRolSinPermisos As Respuesta = roles.Eliminar(idRolSinPermisos)
+            Dim auditoriaEliminacionRol As Integer = ContarSqlDirecto(
+                "SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'ELIMINAR' " &
+                "AND Tabla_Afectada = 'Roles' AND ID_Registro = " & idRolSinPermisos.ToString() &
+                " AND Detalle LIKE '%Protegido: False%' " &
+                "AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'")
+            Verificar("El rol temporal se elimina conservando sus datos previos y permisos en auditoría",
+                      eliminacionRolSinPermisos.Exito AndAlso auditoriaEliminacionRol > 0,
+                      eliminacionRolSinPermisos.Mensaje)
         End If
         Sesion.UsuarioActual = sesionGestorAntesRevocacion
         Permisos.RevalidarSesion()
