@@ -800,7 +800,8 @@ Module PruebaFuncional
         Verificar("El permiso inventado no queda guardado",
                   roles.PermisosDeRol(idRolPrueba).Count = 1)
 
-        Dim guardarPermisosRol As Respuesta = roles.GuardarPermisos(
+        Dim repoAuditoriaPermisos As New RolRepositorio()
+        Dim guardarPermisosRol As Respuesta = repoAuditoriaPermisos.GuardarPermisos(
             idRolPrueba, New List(Of String) From {"casos.ver", "clientes.ver"})
         Dim auditoriaPermisosRol As Integer = ContarSqlDirecto(
             "SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'MODIFICAR PERMISOS' " &
@@ -808,7 +809,7 @@ Module PruebaFuncional
             " AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'")
         Verificar("Guardar permisos registra el administrador responsable",
                   guardarPermisosRol.Exito AndAlso auditoriaPermisosRol > 0)
-        Dim restaurarPermisosRol As Respuesta = roles.GuardarPermisos(
+        Dim restaurarPermisosRol As Respuesta = repoAuditoriaPermisos.GuardarPermisos(
             idRolPrueba, New List(Of String) From {"casos.ver"})
         Verificar("La batería restaura la matriz de permisos original del rol temporal",
                   restaurarPermisosRol.Exito)
