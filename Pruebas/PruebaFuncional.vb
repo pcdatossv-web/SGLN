@@ -524,7 +524,7 @@ Module PruebaFuncional
             Verificar("Se desactiva el administrador temporal antes de retirarlo",
                       desactivacionAdminTemporal.Exito, desactivacionAdminTemporal.Mensaje)
             Dim eliminacionAdminTemporal As Respuesta =
-                servicioUsuarios.EliminarDefinitivamente(idAdminTemporal, "TemporalClave99!")
+                servicioUsuarios.EliminarDefinitivamente(idAdminTemporal, "AdminTemporal99!")
             Verificar("La eliminación segura permite retirar un administrador temporal inactivo si queda otro activo",
                       desactivacionAdminTemporal.Exito AndAlso eliminacionAdminTemporal.Exito,
                       eliminacionAdminTemporal.Mensaje)
