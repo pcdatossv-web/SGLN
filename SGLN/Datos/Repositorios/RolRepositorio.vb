@@ -117,8 +117,10 @@ Public Class RolRepositorio
                         Dim detallePermisosNuevos As String =
                             DescribirCambiosPermisos(conexion, transaccion, nuevoId, codigos)
                         SincronizarPermisos(conexion, transaccion, nuevoId, codigos)
+                        Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
                         AuditarEnTransaccion(conexion, transaccion, "CREAR", "Roles", nuevoId,
-                            "Rol: " & nombre.Trim() & "; " & detallePermisosNuevos)
+                            "Rol: " & nombre.Trim() & "; " & detallePermisosNuevos &
+                            "; Actor ID: " & actorId.ToString())
                         ConfirmarTransaccion(transaccion)
                     Catch ex As ResultadoTransaccionInciertoException
                         Throw
@@ -238,6 +240,8 @@ Public Class RolRepositorio
                                 "Descripción: [" & descripcionActual & "] -> [" & descripcion.Trim() & "]; " &
                                 "Activo: " & activoActual.ToString() & " -> " & activo.ToString()
                             If permisosModificados Then detalle &= "; " & detallePermisos
+                            Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
+                            detalle &= "; Actor ID: " & actorId.ToString()
                             AuditarEnTransaccion(conexion, transaccion, "MODIFICAR", "Roles", id, detalle)
                         End If
                         ConfirmarTransaccion(transaccion)
@@ -383,8 +387,9 @@ Public Class RolRepositorio
                             DescribirCambiosPermisos(conexion, transaccion, idRol, codigos)
                         Dim permisosModificados As Boolean = SincronizarPermisos(conexion, transaccion, idRol, codigos)
                         If permisosModificados Then
+                            Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
                             AuditarEnTransaccion(conexion, transaccion, "MODIFICAR PERMISOS", "Roles", idRol,
-                                detallePermisos)
+                                detallePermisos & "; Actor ID: " & actorId.ToString())
                         End If
                         ConfirmarTransaccion(transaccion)
                     Catch ex As ResultadoTransaccionInciertoException
