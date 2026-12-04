@@ -107,8 +107,9 @@ Public Class CatalogoRepositorio
                 ' GUARDAR no presupone si la clave fue creada o modificada.
                 ' Evita atribuir una modificación cuando la clave se inserta por primera vez.
                 If filas > 0 Then
+                    Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
                     AuditarEnTransaccion(conexion, transaccion, "GUARDAR", "Configuracion",
-                        Nothing, "Clave guardada: " & clave.Trim())
+                        Nothing, "Clave guardada: " & clave.Trim() & "; Actor ID: " & actorId.ToString())
                 End If
                 Return filas
             End Function)
