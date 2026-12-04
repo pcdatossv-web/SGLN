@@ -283,11 +283,22 @@ Public Class RolRepositorio
             Dim filas As Integer = EnTransaccion(
                 Function(conexion As MySqlConnection, transaccion As MySqlTransaction) As Integer
                     ExigirAdministradorEnTransaccion(conexion, transaccion)
-                    Dim protegido As Object
+                    Dim protegido As Object = Nothing
+                    Dim nombreAnterior As String = ""
+                    Dim descripcionAnterior As String = ""
+                    Dim activoAnterior As Boolean = False
                     Using comandoExiste As New MySqlCommand(
-                        "SELECT Protegido FROM Roles WHERE ID = @id FOR UPDATE", conexion, transaccion)
+                        "SELECT Nombre, Descripcion, Activo, Protegido " &
+                        "FROM Roles WHERE ID = @id FOR UPDATE", conexion, transaccion)
                         Parametro(comandoExiste, "@id", id)
-                        protegido = comandoExiste.ExecuteScalar()
+                        Using lector As MySqlDataReader = comandoExiste.ExecuteReader()
+                            If lector.Read() Then
+                                nombreAnterior = Convert.ToString(lector("Nombre"))
+                                descripcionAnterior = Convert.ToString(lector("Descripcion"))
+                                activoAnterior = Convert.ToBoolean(lector("Activo"))
+                                protegido = lector("Protegido")
+                            End If
+                        End Using
                     End Using
                     If protegido Is Nothing OrElse protegido Is DBNull.Value Then Return 0
                     If Convert.ToInt32(protegido) = 1 Then Return -1
@@ -298,13 +309,19 @@ Public Class RolRepositorio
                         If Convert.ToInt32(comandoUsuarios.ExecuteScalar()) > 0 Then Return -2
                     End Using
 
+                    Dim detallePermisos As String =
+                        DescribirCambiosPermisos(conexion, transaccion, id, New List(Of String)())
                     Dim afectadas As Integer = Ejecutar(conexion, transaccion,
                         "DELETE FROM Roles WHERE ID = @id",
                         Sub(comando As MySqlCommand)
                             Parametro(comando, "@id", id)
                         End Sub)
                     If afectadas > 0 Then
-                        AuditarEnTransaccion(conexion, transaccion, "ELIMINAR", "Roles", id, "Rol eliminado")
+                        Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
+                        AuditarEnTransaccion(conexion, transaccion, "ELIMINAR", "Roles", id,
+                            "Nombre: [" & nombreAnterior & "]; Descripción: [" & descripcionAnterior &
+                            "]; Activo: " & activoAnterior.ToString() & "; Protegido: False; " &
+                            detallePermisos & "; Actor ID: " & actorId.ToString())
                     End If
                     Return afectadas
                 End Function)
