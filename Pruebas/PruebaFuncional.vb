@@ -441,11 +441,21 @@ Module PruebaFuncional
                   reautenticacionesCorrectasAntes + 1)
 
         Dim seguridad As New ServicioConfiguracion()
+        Dim cambiosClaveFallidosAntes As Long =
+            ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' AND Accion = 'CAMBIO CLAVE FALLIDO'")
         Dim claveMal As Respuesta = seguridad.CambiarClave(admin.ID, "Incorrecta99", "NuevaClave99!")
         Verificar("Cambio de clave con clave actual incorrecta se rechaza", Not claveMal.Exito)
+        Verificar("El intento fallido de cambio de clave queda en Audit_Log",
+                  ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' AND Accion = 'CAMBIO CLAVE FALLIDO'") =
+                  cambiosClaveFallidosAntes + 1)
 
+        Dim cambiosClaveCorrectosAntes As Long =
+            ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' AND Accion = 'CAMBIAR CLAVE'")
         Dim claveBien As Respuesta = seguridad.CambiarClave(admin.ID, "PruebaInicial99!", "TemporalClave99!")
         Verificar("Cambio de clave válido se acepta", claveBien.Exito)
+        Verificar("El cambio correcto de clave queda en Audit_Log",
+                  ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' AND Accion = 'CAMBIAR CLAVE'") =
+                  cambiosClaveCorrectosAntes + 1)
         Verificar("La nueva clave permite iniciar sesión",
                   usuarios.Autenticar("admin", "TemporalClave99!") IsNot Nothing AndAlso
                   Not usuarios.Autenticar("admin", "TemporalClave99!").DebeCambiarClave)
