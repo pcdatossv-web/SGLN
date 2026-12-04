@@ -387,12 +387,20 @@ Public Class FrmUsuarios
                 Return
             End If
 
+            Dim claveAdministrador As String = SolicitarClaveAdministrador()
+            If claveAdministrador Is Nothing Then
+                txtClaveNueva.Clear()
+                txtClaveConfirmar.Clear()
+                Return
+            End If
+
             Dim respuesta As Respuesta
             Try
-                respuesta = _servicio.RestablecerClave(_idSeleccionado, txtClaveNueva.Text)
+                respuesta = _servicio.RestablecerClave(_idSeleccionado, txtClaveNueva.Text, claveAdministrador)
             Finally
-                ' Las credenciales temporales no deben permanecer en el formulario,
-                ' incluso si el repositorio devuelve un error o lanza una excepción.
+                ' Liberar las referencias a las credenciales tras la operación.
+                ' String es inmutable; esto no garantiza el borrado físico de memoria.
+                claveAdministrador = Nothing
                 txtClaveNueva.Clear()
                 txtClaveConfirmar.Clear()
             End Try
