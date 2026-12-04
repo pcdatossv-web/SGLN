@@ -312,8 +312,18 @@ Public Class UsuarioRepositorio
                             Parametro(comando, "@rol", idRol)
                             Parametro(comando, "@activo", activo)
                         End Sub)
+                    Dim nombreRol As String = ""
+                    Using comandoRol As New MySqlCommand(
+                        "SELECT Nombre FROM Roles WHERE ID = @id", conexion, transaccion)
+                        Parametro(comandoRol, "@id", idRol)
+                        nombreRol = Convert.ToString(comandoRol.ExecuteScalar())
+                    End Using
+                    Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
                     AuditarEnTransaccion(conexion, transaccion, "CREAR", "Usuarios", nuevoId,
-                        usuario.Trim() & " con rol " & idRol)
+                        "Cuenta: " & usuario.Trim() & "; Nombre: " & nombreCompleto.Trim() &
+                        "; Rol: " & nombreRol & " #" & idRol.ToString() &
+                        "; Estado inicial: " & If(activo, "Activo", "Inactivo") &
+                        "; Actor ID: " & actorId.ToString())
                     Return nuevoId
                 End Function)
             Return Respuesta.Ok("Usuario creado correctamente.")
@@ -782,13 +792,22 @@ Public Class UsuarioRepositorio
             Dim filas As Integer = EnTransaccion(
                 Function(conexion As MySqlConnection, transaccion As MySqlTransaction) As Integer
                     ExigirAdministradorEnTransaccion(conexion, transaccion)
-                    Dim existe As Object
+                    Dim cuentaObjetivo As String = ""
+                    Dim nombreObjetivo As String = ""
+                    Dim activoObjetivo As Boolean = False
+                    Dim rolObjetivo As Integer = 0
                     Using comandoExiste As New MySqlCommand(
-                        "SELECT ID FROM Usuarios WHERE ID = @id FOR UPDATE", conexion, transaccion)
+                        "SELECT Usuario, Nombre_Completo, Activo, ID_Rol " &
+                        "FROM Usuarios WHERE ID = @id FOR UPDATE", conexion, transaccion)
                         Parametro(comandoExiste, "@id", idUsuario)
-                        existe = comandoExiste.ExecuteScalar()
+                        Using lector As MySqlDataReader = comandoExiste.ExecuteReader()
+                            If Not lector.Read() Then Return 0
+                            cuentaObjetivo = Convert.ToString(lector("Usuario"))
+                            nombreObjetivo = Convert.ToString(lector("Nombre_Completo"))
+                            activoObjetivo = Convert.ToBoolean(lector("Activo"))
+                            rolObjetivo = Convert.ToInt32(lector("ID_Rol"))
+                        End Using
                     End Using
-                    If existe Is Nothing OrElse existe Is DBNull.Value Then Return 0
 
                     Ejecutar(conexion, transaccion,
                         "UPDATE Usuarios SET Clave_Hash = @hash, Clave_Salt = @salt WHERE ID = @id",
@@ -803,8 +822,12 @@ Public Class UsuarioRepositorio
                         Sub(comando As MySqlCommand)
                             Parametro(comando, "@id", idUsuario)
                         End Sub)
+                    Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
                     AuditarEnTransaccion(conexion, transaccion, "RESTABLECER CLAVE", "Usuarios",
-                        idUsuario, "Restablecimiento administrativo de clave confirmado")
+                        idUsuario, "Cuenta: " & cuentaObjetivo & "; Nombre: " & nombreObjetivo &
+                        "; Rol ID: " & rolObjetivo.ToString() &
+                        "; Estado de cuenta: " & If(activoObjetivo, "Activo", "Inactivo") &
+                        "; Restablecimiento administrativo confirmado; Actor ID: " & actorId.ToString())
                     Return 1
                 End Function)
 
