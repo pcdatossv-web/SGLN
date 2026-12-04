@@ -872,6 +872,15 @@ Module PruebaFuncional
             If UtileriasUI.Texto(fila, "Usuario") = "pruebauser" Then idUsuarioPrueba = UtileriasUI.Entero(fila, "ID")
         Next
         Verificar("El usuario nuevo aparece en el listado", idUsuarioPrueba > 0)
+        Dim auditoriaAltaUsuario As Integer = ContarSqlDirecto(
+            "SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'CREAR' " &
+            "AND Tabla_Afectada = 'Usuarios' AND ID_Registro = " & idUsuarioPrueba.ToString() &
+            " AND Detalle LIKE '%Cuenta: pruebauser%' " &
+            "AND Detalle LIKE '%Nombre: Usuario de Prueba%' " &
+            "AND Detalle LIKE '%Estado inicial: Activo%' " &
+            "AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'")
+        Verificar("El alta registra cuenta, nombre, estado inicial y administrador responsable",
+                  idUsuarioPrueba > 0 AndAlso auditoriaAltaUsuario > 0)
 
         If idUsuarioPrueba > 0 Then
             Dim edicionEstadoDirecta As Respuesta = usuarios.Actualizar(
