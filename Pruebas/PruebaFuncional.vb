@@ -3810,8 +3810,23 @@ Module PruebaFuncional
                 idNuevoFeriado = UtileriasUI.Entero(fila, "ID")
             End If
         Next
+        Dim auditoriaAltaFeriado As Integer = ContarSqlDirecto(
+            "SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'CREAR' " &
+            "AND Tabla_Afectada = 'Feriados' AND ID_Registro = " & idNuevoFeriado.ToString() &
+            " AND Detalle LIKE '%31/12/2026 - Feriado de prueba%' " &
+            "AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'")
+        Verificar("El alta de feriado registra fecha, descripción y administrador responsable",
+                  idNuevoFeriado > 0 AndAlso auditoriaAltaFeriado > 0)
+
         Dim rEliminarFeriado As Respuesta = seguridad.EliminarFeriado(idNuevoFeriado)
         Verificar("Eliminar el feriado de prueba", rEliminarFeriado.Exito, rEliminarFeriado.Mensaje)
+        Dim auditoriaBajaFeriado As Integer = ContarSqlDirecto(
+            "SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'ELIMINAR' " &
+            "AND Tabla_Afectada = 'Feriados' AND ID_Registro = " & idNuevoFeriado.ToString() &
+            " AND Detalle LIKE '%31/12/2026 - Feriado de prueba%' " &
+            "AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'")
+        Verificar("La eliminación de feriado conserva sus datos anteriores y administrador responsable",
+                  auditoriaBajaFeriado > 0)
         Verificar("Eliminar un feriado inexistente se rechaza",
                   Not seguridad.EliminarFeriado(Integer.MaxValue).Exito)
         Dim calculadora3 As CalculadoraDiasHabiles = plazos.ObtenerCalculadora()
