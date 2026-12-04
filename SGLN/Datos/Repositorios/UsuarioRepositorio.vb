@@ -669,11 +669,15 @@ Public Class UsuarioRepositorio
                     ' Así no se puede probar indefinidamente la clave actual desde esta pantalla.
                     If EstaBloqueado(idUsuario) Then
                         SeguridadClave.Verificar(claveActual, hashActual, saltActual)
+                        AuditarEnTransaccion(conexion, transaccion, "CAMBIO CLAVE BLOQUEADO",
+                            "Usuarios", idUsuario, "Intento de cambio de clave durante bloqueo temporal")
                         Return -2
                     End If
 
                     If Not SeguridadClave.Verificar(claveActual, hashActual, saltActual) Then
                         RegistrarIntentoFallido(idUsuario, usuarioActual)
+                        AuditarEnTransaccion(conexion, transaccion, "CAMBIO CLAVE FALLIDO",
+                            "Usuarios", idUsuario, "Clave actual incorrecta al intentar cambiar la propia clave")
                         Return -1
                     End If
 
@@ -699,8 +703,8 @@ Public Class UsuarioRepositorio
                         Sub(comando As MySqlCommand)
                             Parametro(comando, "@id", idUsuario)
                         End Sub)
-                    AuditarEnTransaccion(conexion, transaccion, "MODIFICAR", "Usuarios",
-                        idUsuario, "Cambio de clave propia")
+                    AuditarEnTransaccion(conexion, transaccion, "CAMBIAR CLAVE", "Usuarios",
+                        idUsuario, "Cambio de clave propia confirmado")
                     Return 1
                 End Function)
 
@@ -766,8 +770,8 @@ Public Class UsuarioRepositorio
                         Sub(comando As MySqlCommand)
                             Parametro(comando, "@id", idUsuario)
                         End Sub)
-                    AuditarEnTransaccion(conexion, transaccion, "MODIFICAR", "Usuarios",
-                        idUsuario, "Restablecimiento administrativo de clave")
+                    AuditarEnTransaccion(conexion, transaccion, "RESTABLECER CLAVE", "Usuarios",
+                        idUsuario, "Restablecimiento administrativo de clave confirmado")
                     Return 1
                 End Function)
 
