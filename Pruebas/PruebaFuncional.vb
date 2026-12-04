@@ -674,8 +674,16 @@ Module PruebaFuncional
                 ' y retirar el bloqueo de la cuenta temporal de forma controlada.
                 Sesion.UsuarioActual = admin
                 Sesion.CargarPermisos()
-                Dim restablecimientoBloqueo As Respuesta =
+                Dim restablecimientoSinReautenticar As Respuesta =
                     servicioUsuarios.RestablecerClave(idUsuarioBloqueo, "DesbloqueoSeguro99!")
+                Verificar("El restablecimiento administrativo rechaza llamadas sin reautenticación",
+                          Not restablecimientoSinReautenticar.Exito)
+                Dim restablecimientoClaveIncorrecta As Respuesta =
+                    servicioUsuarios.RestablecerClave(idUsuarioBloqueo, "DesbloqueoSeguro99!", "ClaveIncorrecta99!")
+                Verificar("El restablecimiento administrativo rechaza una clave actual incorrecta",
+                          Not restablecimientoClaveIncorrecta.Exito)
+                Dim restablecimientoBloqueo As Respuesta =
+                    servicioUsuarios.RestablecerClave(idUsuarioBloqueo, "DesbloqueoSeguro99!", "TemporalClave99!")
                 Verificar("Restablecer la clave también retira el bloqueo de acceso",
                           idUsuarioBloqueo > 0 AndAlso restablecimientoBloqueo.Exito AndAlso
                           usuarios.Autenticar(usuarioBloqueo, "DesbloqueoSeguro99!") IsNot Nothing,
