@@ -44,6 +44,8 @@ Public Class UsuarioRepositorio
         If tabla.Rows.Count = 0 Then
             ' Evita que una respuesta inmediata permita inferir si el usuario existe.
             SeguridadClave.Verificar(clave, HashTiempoConstante, SaltTiempoConstante)
+            RegistrarEventoAutenticacion(usuario, "INGRESO FALLIDO", Nothing,
+                "Credenciales no válidas o cuenta no disponible")
             Return Nothing
         End If
 
@@ -55,12 +57,16 @@ Public Class UsuarioRepositorio
         If EstaBloqueado(idUsuario) Then
             ' El bloqueo no debe convertirse en un canal de enumeración por tiempo.
             SeguridadClave.Verificar(clave, hash, salt)
+            RegistrarEventoAutenticacion(Convert.ToString(fila("Usuario")), "INGRESO BLOQUEADO",
+                idUsuario, "Intento de acceso durante el bloqueo temporal")
             Return Nothing
         End If
 
         Dim requiereActualizacionHash As Boolean = False
         If Not SeguridadClave.Verificar(clave, hash, salt, requiereActualizacionHash) Then
             RegistrarIntentoFallido(idUsuario, Convert.ToString(fila("Usuario")))
+            RegistrarEventoAutenticacion(Convert.ToString(fila("Usuario")), "INGRESO FALLIDO",
+                idUsuario, "Credencial incorrecta")
             Return Nothing
         End If
 
@@ -99,13 +105,9 @@ Public Class UsuarioRepositorio
             .HuellaCredencial = CrearHuellaCredencial(hash, salt)
         }
 
-        Try
-            AuditarObligatorio(sesion.Usuario, "INGRESO", "Usuarios", sesion.ID, "Inicio de sesión")
-        Catch ex As Exception
-            ' Si no se puede conservar el evento de acceso, se deniega el login.
-            RegistroErrores.Escribir("Usuarios - auditoría obligatoria de ingreso", ex)
-            Return Nothing
-        End Try
+        ' El acceso no se concede si no queda registrada su auditoría.
+        If Not RegistrarEventoAutenticacion(sesion.Usuario, "INGRESO", sesion.ID,
+                                             "Inicio de sesión") Then Return Nothing
 
         Return sesion
     End Function
@@ -817,16 +819,40 @@ Public Class UsuarioRepositorio
         ' esté bloqueada, pero nunca se autoriza una acción durante el bloqueo.
         If EstaBloqueado(idUsuario) Then
             SeguridadClave.Verificar(clave, hash, salt)
+            RegistrarEventoAutenticacion(usuario, "REAUTENTICACION BLOQUEADA",
+                idUsuario, "Intento de reautenticación durante el bloqueo temporal")
             Return False
         End If
 
         If Not SeguridadClave.Verificar(clave, hash, salt) Then
             RegistrarIntentoFallido(idUsuario, usuario)
+            RegistrarEventoAutenticacion(usuario, "REAUTENTICACION FALLIDA",
+                idUsuario, "Credencial incorrecta")
             Return False
         End If
 
         RestablecerIntentos(idUsuario, usuario)
-        Return True
+        ' Una acción sensible no continúa si no queda registrada la reautenticación.
+        Return RegistrarEventoAutenticacion(usuario, "REAUTENTICACION",
+            idUsuario, "Reautenticación correcta para operación sensible")
+    End Function
+
+    ''' <summary>
+    ''' Registra eventos de autenticación sin incluir contraseñas, hashes ni sales.
+    ''' Devuelve False si la bitácora no pudo conservar el evento.
+    ''' </summary>
+    Private Function RegistrarEventoAutenticacion(usuario As String,
+                                                   accion As String,
+                                                   idUsuario As Integer?,
+                                                   detalle As String) As Boolean
+        Try
+            Dim identificador As String = If(String.IsNullOrWhiteSpace(usuario), "N/D", usuario.Trim())
+            AuditarObligatorio(identificador, accion, "Usuarios", idUsuario, detalle)
+            Return True
+        Catch ex As Exception
+            RegistroErrores.Escribir("Usuarios - auditoría de autenticación: " & accion, ex)
+            Return False
+        End Try
     End Function
 
     ''' <summary>
