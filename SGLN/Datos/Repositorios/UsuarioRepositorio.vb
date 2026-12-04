@@ -484,14 +484,19 @@ Public Class UsuarioRepositorio
                     ExigirAdministradorEnTransaccion(conexion, transaccion)
                     Dim idRol As Integer
                     Dim activo As Boolean
+                    Dim usuarioObjetivo As String = ""
+                    Dim nombreObjetivo As String = ""
                     Using comandoEstado As New MySqlCommand(
-                        "SELECT u.ID_Rol, u.Activo FROM Usuarios u WHERE u.ID = @id FOR UPDATE",
+                        "SELECT u.ID_Rol, u.Activo, u.Usuario, u.Nombre_Completo " &
+                        "FROM Usuarios u WHERE u.ID = @id FOR UPDATE",
                         conexion, transaccion)
                         Parametro(comandoEstado, "@id", id)
                         Using lector As MySqlDataReader = comandoEstado.ExecuteReader()
                             If Not lector.Read() Then Return 0
                             idRol = Convert.ToInt32(lector("ID_Rol"))
                             activo = Convert.ToBoolean(lector("Activo"))
+                            usuarioObjetivo = Convert.ToString(lector("Usuario"))
+                            nombreObjetivo = Convert.ToString(lector("Nombre_Completo"))
                         End Using
                     End Using
                     If activo Then Return 2
@@ -518,8 +523,11 @@ Public Class UsuarioRepositorio
                             Parametro(comando, "@id", id)
                         End Sub)
                     If afectadas > 0 Then
+                        Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
                         AuditarEnTransaccion(conexion, transaccion, "ACTIVAR", "Usuarios", id,
-                            "Cuenta reactivada por administrador")
+                            "Cuenta: " & usuarioObjetivo & "; Nombre: " & nombreObjetivo &
+                            "; Estado: Inactivo -> Activo; Rol ID: " & idRol.ToString() &
+                            "; Actor ID: " & actorId.ToString())
                     End If
                     Return afectadas
                 End Function)
@@ -562,15 +570,21 @@ Public Class UsuarioRepositorio
                     ExigirAdministradorEnTransaccion(conexion, transaccion)
                     Dim estado As Object = Nothing
                     Dim esAdministrador As Boolean = False
+                    Dim usuarioObjetivo As String = ""
+                    Dim nombreObjetivo As String = ""
+                    Dim idRolObjetivo As Integer = 0
                     Using comandoEstado As New MySqlCommand(
-                        "SELECT u.Activo, r.Protegido FROM Usuarios u " &
-                        "INNER JOIN Roles r ON r.ID = u.ID_Rol " &
+                        "SELECT u.Activo, u.Usuario, u.Nombre_Completo, u.ID_Rol, r.Protegido " &
+                        "FROM Usuarios u INNER JOIN Roles r ON r.ID = u.ID_Rol " &
                         "WHERE u.ID = @id FOR UPDATE", conexion, transaccion)
                         Parametro(comandoEstado, "@id", id)
                         Using lector As MySqlDataReader = comandoEstado.ExecuteReader()
                             If lector.Read() Then
                                 estado = lector("Activo")
                                 esAdministrador = Convert.ToInt32(lector("Protegido")) = 1
+                                usuarioObjetivo = Convert.ToString(lector("Usuario"))
+                                nombreObjetivo = Convert.ToString(lector("Nombre_Completo"))
+                                idRolObjetivo = Convert.ToInt32(lector("ID_Rol"))
                             End If
                         End Using
                     End Using
@@ -604,8 +618,11 @@ Public Class UsuarioRepositorio
                             Parametro(comando, "@id", id)
                         End Sub)
                     If afectadas > 0 Then
+                        Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
                         AuditarEnTransaccion(conexion, transaccion, "DESACTIVAR", "Usuarios", id,
-                            "Cuenta desactivada por administrador")
+                            "Cuenta: " & usuarioObjetivo & "; Nombre: " & nombreObjetivo &
+                            "; Estado: Activo -> Inactivo; Rol ID: " & idRolObjetivo.ToString() &
+                            "; Actor ID: " & actorId.ToString())
                     End If
                     Return afectadas
                 End Function)
