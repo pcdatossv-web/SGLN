@@ -348,7 +348,7 @@ jobs:
             throw 'El mantenimiento de usuarios debe impedir cambios de rol propios y restablecimientos sin clave actual.'
           }
           if ($rolRepo -notmatch 'SELECT COUNT\(\*\) FROM Usuarios WHERE ID_Rol = @id' -or
-              $rolRepo -notmatch 'SELECT Protegido FROM Roles WHERE ID = @id FOR UPDATE' -or
+              $rolRepo -notmatch 'SELECT Nombre, Descripcion, Activo, Protegido FROM Roles WHERE ID = @id FOR UPDATE' -or
               $rolRepo -notmatch 'No se puede desactivar un rol con usuarios asignados' -or
               $rolRepo -notmatch 'No se puede eliminar un rol con usuarios asignados') {
             throw 'La desactivación y eliminación de roles deben revalidar usuarios asignados dentro de la transacción.'
