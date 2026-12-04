@@ -733,12 +733,28 @@ Public Class UsuarioRepositorio
     End Function
 
     Public Function CambiarClave(idUsuario As Integer, claveNueva As String) As Respuesta
-        If Sesion.UsuarioActual Is Nothing OrElse Not Permisos.TieneAcceso("config.usuarios") OrElse
+        Return Respuesta.Fallo("El restablecimiento administrativo requiere reautenticación. Ingrese la clave actual del administrador.")
+    End Function
+
+    Public Function CambiarClave(idUsuario As Integer, claveNueva As String, claveAdministrador As String) As Respuesta
+        If Not Permisos.RevalidarSesion() OrElse
+           Sesion.UsuarioActual Is Nothing OrElse
+           Not Permisos.Puede("config.usuarios") OrElse
            Not EsAdministradorAutenticado() Then
-            Return Respuesta.Fallo("Solo un administrador con permiso puede restablecer claves.")
+            Return Respuesta.Fallo("Solo un administrador con permiso y sesión vigente puede restablecer claves.")
         End If
         If idUsuario <= 0 OrElse Sesion.UsuarioActual.ID = idUsuario Then
             Return Respuesta.Fallo("El restablecimiento administrativo solo se permite para otra cuenta.")
+        End If
+        If String.IsNullOrEmpty(claveAdministrador) OrElse claveAdministrador.Length > 128 Then
+            Return Respuesta.Fallo("Ingrese la clave actual del administrador.")
+        End If
+        If Not VerificarClave(Sesion.UsuarioActual.ID, claveAdministrador) Then
+            Return Respuesta.Fallo("La clave del administrador no es válida o la cuenta está bloqueada.")
+        End If
+        If Not Permisos.RevalidarSesion() OrElse Not Permisos.Puede("config.usuarios") OrElse
+           Not EsAdministradorAutenticado() Then
+            Return Respuesta.Fallo("La sesión administrativa dejó de ser válida. Inicie sesión nuevamente.")
         End If
 
         Dim errorClave As String = SeguridadClave.ValidarClaveNuevaInicial(claveNueva)
