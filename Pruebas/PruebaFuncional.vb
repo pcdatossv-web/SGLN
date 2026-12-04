@@ -761,6 +761,13 @@ Module PruebaFuncional
         Verificar("El rol nuevo aparece en el listado", idRolPrueba > 0)
         Verificar("El rol nuevo guarda exactamente los permisos indicados",
                   roles.PermisosDeRol(idRolPrueba).Count = 2)
+        Dim auditoriaAltaRol As Integer = ContarSqlDirecto(
+            "SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'CREAR' " &
+            "AND Tabla_Afectada = 'Roles' AND ID_Registro = " & idRolPrueba.ToString() &
+            " AND Detalle LIKE '%Rol: Rol de prueba%' " &
+            "AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'")
+        Verificar("El alta del rol registra nombre y administrador responsable",
+                  idRolPrueba > 0 AndAlso auditoriaAltaRol > 0)
 
         Verificar("No se permite crear un rol con nombre repetido",
                   Not roles.Crear("Rol de prueba", "Otro", New List(Of String)()).Exito)
@@ -770,6 +777,13 @@ Module PruebaFuncional
         Dim rRolEdit As Respuesta = roles.Actualizar(idRolPrueba, "Rol de prueba editado",
             "Descripción editada", True, New List(Of String) From {"casos.ver"})
         Verificar("Editar el rol de prueba", rRolEdit.Exito, rRolEdit.Mensaje)
+        Dim auditoriaEdicionRol As Integer = ContarSqlDirecto(
+            "SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'MODIFICAR' " &
+            "AND Tabla_Afectada = 'Roles' AND ID_Registro = " & idRolPrueba.ToString() &
+            " AND Detalle LIKE '%Nombre: [Rol de prueba] -> [Rol de prueba editado]%' " &
+            "AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'")
+        Verificar("La modificación del rol registra valores anteriores, nuevos y administrador responsable",
+                  auditoriaEdicionRol > 0)
         Verificar("Una descripción de rol superior a 200 caracteres se rechaza",
                   Not roles.Actualizar(idRolPrueba, "Rol de prueba editado",
                       New String("D"c, 201), True,
@@ -785,6 +799,19 @@ Module PruebaFuncional
                       New List(Of String) From {"casos.ver", "permiso.inventado"}).Exito)
         Verificar("El permiso inventado no queda guardado",
                   roles.PermisosDeRol(idRolPrueba).Count = 1)
+
+        Dim guardarPermisosRol As Respuesta = roles.GuardarPermisos(
+            idRolPrueba, New List(Of String) From {"casos.ver", "clientes.ver"})
+        Dim auditoriaPermisosRol As Integer = ContarSqlDirecto(
+            "SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'MODIFICAR PERMISOS' " &
+            "AND Tabla_Afectada = 'Roles' AND ID_Registro = " & idRolPrueba.ToString() &
+            " AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'")
+        Verificar("Guardar permisos registra el administrador responsable",
+                  guardarPermisosRol.Exito AndAlso auditoriaPermisosRol > 0)
+        Dim restaurarPermisosRol As Respuesta = roles.GuardarPermisos(
+            idRolPrueba, New List(Of String) From {"casos.ver"})
+        Verificar("La batería restaura la matriz de permisos original del rol temporal",
+                  restaurarPermisosRol.Exito)
 
         ' Las operaciones directas del repositorio deben revertir también la
         ' fila de Roles si falla la inserción de cualquier permiso relacionado.
