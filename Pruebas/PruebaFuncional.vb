@@ -889,6 +889,28 @@ Module PruebaFuncional
                       sesionDesactivadaRechazada)
             Sesion.UsuarioActual = admin
             Sesion.CargarPermisos()
+
+            Dim auditoriaDesactivacion As Integer = ContarSqlDirecto(
+                "SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'DESACTIVAR' " &
+                "AND Tabla_Afectada = 'Usuarios' AND ID_Registro = " & idUsuarioPrueba.ToString() &
+                " AND Detalle LIKE '%Estado: Activo -> Inactivo%' " &
+                "AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'")
+            Verificar("La desactivación registra usuario objetivo, cambio de estado y actor",
+                      auditoriaDesactivacion > 0)
+
+            Dim reactivacionDedicada As Respuesta = servicioUsuarios.Activar(idUsuarioPrueba)
+            Dim auditoriaReactivacion As Integer = ContarSqlDirecto(
+                "SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'ACTIVAR' " &
+                "AND Tabla_Afectada = 'Usuarios' AND ID_Registro = " & idUsuarioPrueba.ToString() &
+                " AND Detalle LIKE '%Estado: Inactivo -> Activo%' " &
+                "AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'")
+            Verificar("La reactivación registra usuario objetivo, cambio de estado y actor",
+                      reactivacionDedicada.Exito AndAlso auditoriaReactivacion > 0,
+                      reactivacionDedicada.Mensaje)
+
+            Dim desactivacionFinal As Respuesta = servicioUsuarios.Desactivar(idUsuarioPrueba)
+            Verificar("La cuenta temporal vuelve a quedar inactiva tras probar la reactivación",
+                      desactivacionFinal.Exito, desactivacionFinal.Mensaje)
         End If
 
         ' Un rol ordinario no puede recibir permisos administrativos ni por SQL directo.
