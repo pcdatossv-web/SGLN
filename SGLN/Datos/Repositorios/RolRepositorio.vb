@@ -114,8 +114,11 @@ Public Class RolRepositorio
                             nuevoId = Convert.ToInt32(comandoId.ExecuteScalar())
                         End Using
 
+                        Dim detallePermisosNuevos As String =
+                            DescribirCambiosPermisos(conexion, transaccion, nuevoId, codigos)
                         SincronizarPermisos(conexion, transaccion, nuevoId, codigos)
-                        AuditarEnTransaccion(conexion, transaccion, "CREAR", "Roles", nuevoId, "Rol " & nombre.Trim())
+                        AuditarEnTransaccion(conexion, transaccion, "CREAR", "Roles", nuevoId,
+                            "Rol: " & nombre.Trim() & "; " & detallePermisosNuevos)
                         ConfirmarTransaccion(transaccion)
                     Catch ex As ResultadoTransaccionInciertoException
                         Throw
@@ -222,14 +225,20 @@ Public Class RolRepositorio
                             comando.ExecuteNonQuery()
                         End Using
 
+                        Dim detallePermisos As String =
+                            DescribirCambiosPermisos(conexion, transaccion, id, codigos)
                         Dim permisosModificados As Boolean = SincronizarPermisos(conexion, transaccion, id, codigos)
                         Dim datosModificados As Boolean =
                             Not String.Equals(nombreActual, nombre.Trim(), StringComparison.Ordinal) OrElse
                             Not String.Equals(descripcionActual, descripcion.Trim(), StringComparison.Ordinal) OrElse
                             activoActual <> activo
                         If datosModificados OrElse permisosModificados Then
-                            AuditarEnTransaccion(conexion, transaccion, "MODIFICAR", "Roles", id,
-                                "Rol " & nombre.Trim())
+                            Dim detalle As String =
+                                "Nombre: [" & nombreActual & "] -> [" & nombre.Trim() & "]; " &
+                                "Descripción: [" & descripcionActual & "] -> [" & descripcion.Trim() & "]; " &
+                                "Activo: " & activoActual.ToString() & " -> " & activo.ToString()
+                            If permisosModificados Then detalle &= "; " & detallePermisos
+                            AuditarEnTransaccion(conexion, transaccion, "MODIFICAR", "Roles", id, detalle)
                         End If
                         ConfirmarTransaccion(transaccion)
                     Catch ex As ResultadoTransaccionInciertoException
@@ -353,10 +362,12 @@ Public Class RolRepositorio
                             Return Respuesta.Fallo("El rol ya no existe.")
                         End If
 
+                        Dim detallePermisos As String =
+                            DescribirCambiosPermisos(conexion, transaccion, idRol, codigos)
                         Dim permisosModificados As Boolean = SincronizarPermisos(conexion, transaccion, idRol, codigos)
                         If permisosModificados Then
                             AuditarEnTransaccion(conexion, transaccion, "MODIFICAR PERMISOS", "Roles", idRol,
-                                "Matriz de permisos actualizada")
+                                detallePermisos)
                         End If
                         ConfirmarTransaccion(transaccion)
                     Catch ex As ResultadoTransaccionInciertoException
@@ -385,6 +396,47 @@ Public Class RolRepositorio
             RegistroErrores.Escribir("Roles - guardar permisos", ex)
             Return Respuesta.Fallo("No se pudieron guardar los permisos. Verifique la conexión y los datos.")
         End Try
+    End Function
+
+    ''' <summary>
+    ''' Describe diferencias de permisos antes de aplicar los cambios. Se ejecuta
+    ''' dentro de la misma transacción para que el detalle corresponda al estado
+    ''' exacto que se modifica.
+    ''' </summary>
+    Private Function DescribirCambiosPermisos(conexion As MySqlConnection,
+                                               transaccion As MySqlTransaction,
+                                               idRol As Integer,
+                                               codigosNuevos As List(Of String)) As String
+        Dim actuales As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        Using comando As New MySqlCommand(
+            "SELECT Codigo FROM Rol_Permiso WHERE ID_Rol = @rol ORDER BY Codigo",
+            conexion, transaccion)
+            Parametro(comando, "@rol", idRol)
+            Using lector As MySqlDataReader = comando.ExecuteReader()
+                While lector.Read()
+                    actuales.Add(lector.GetString(0))
+                End While
+            End Using
+        End Using
+
+        Dim nuevos As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        For Each codigo As String In codigosNuevos
+            If Not String.IsNullOrWhiteSpace(codigo) Then nuevos.Add(codigo.Trim())
+        Next
+
+        Dim agregados As New List(Of String)()
+        Dim retirados As New List(Of String)()
+        For Each codigo As String In nuevos
+            If Not actuales.Contains(codigo) Then agregados.Add(codigo)
+        Next
+        For Each codigo As String In actuales
+            If Not nuevos.Contains(codigo) Then retirados.Add(codigo)
+        Next
+        agregados.Sort(StringComparer.OrdinalIgnoreCase)
+        retirados.Sort(StringComparer.OrdinalIgnoreCase)
+
+        Return "Permisos agregados: [" & If(agregados.Count = 0, "ninguno", String.Join(", ", agregados)) &
+               "]; permisos retirados: [" & If(retirados.Count = 0, "ninguno", String.Join(", ", retirados)) & "]"
     End Function
 
     ''' <summary>
