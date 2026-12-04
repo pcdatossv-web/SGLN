@@ -72,8 +72,9 @@ Public Class ConfiguracionRepositorio
                 ' GUARDAR describe con precisión tanto altas como cambios de configuración.
                 ' No registrar auditoría si MySQL informa que el valor ya era idéntico.
                 If filas > 0 Then
+                    Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
                     AuditarEnTransaccion(conexion, transaccion, "GUARDAR", "Configuracion",
-                        Nothing, "Clave guardada: " & clave.Trim())
+                        Nothing, "Clave guardada: " & clave.Trim() & "; Actor ID: " & actorId.ToString())
                 End If
                 Return filas
             End Function)
@@ -106,8 +107,9 @@ Public Class ConfiguracionRepositorio
                         Parametro(comando, "@fecha", fecha.Date)
                         Parametro(comando, "@descripcion", descripcion)
                     End Sub)
+                Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
                 AuditarEnTransaccion(conexion, transaccion, "CREAR", "Feriados", id,
-                    fecha.ToString("dd/MM/yyyy") & " - " & descripcion)
+                    fecha.ToString("dd/MM/yyyy") & " - " & descripcion & "; Actor ID: " & actorId.ToString())
                 Return id
             End Function)
     End Sub
@@ -120,12 +122,34 @@ Public Class ConfiguracionRepositorio
 
         Return EnTransaccion(
             Function(conexion As MySqlConnection, transaccion As MySqlTransaction) As Integer
+                Dim fechaAnterior As Date? = Nothing
+                Dim descripcionAnterior As String = ""
+                Using comandoLectura As New MySqlCommand(
+                    "SELECT Fecha, Descripcion FROM Feriados WHERE ID = @id FOR UPDATE",
+                    conexion, transaccion)
+                    Parametro(comandoLectura, "@id", id)
+                    Using lector As MySqlDataReader = comandoLectura.ExecuteReader()
+                        If lector.Read() Then
+                            fechaAnterior = Convert.ToDateTime(lector("Fecha")).Date
+                            descripcionAnterior = Convert.ToString(lector("Descripcion"))
+                        End If
+                    End Using
+                End Using
+
                 Dim filas As Integer = Ejecutar(conexion, transaccion,
                     "DELETE FROM Feriados WHERE ID = @id",
                     Sub(comando As MySqlCommand)
                         Parametro(comando, "@id", id)
                     End Sub)
-                If filas > 0 Then AuditarEnTransaccion(conexion, transaccion, "ELIMINAR", "Feriados", id, "Feriado eliminado")
+                If filas > 0 Then
+                    Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
+                    Dim detalle As String = "Feriado eliminado"
+                    If fechaAnterior.HasValue Then
+                        detalle &= ": " & fechaAnterior.Value.ToString("dd/MM/yyyy") & " - " & descripcionAnterior
+                    End If
+                    detalle &= "; Actor ID: " & actorId.ToString()
+                    AuditarEnTransaccion(conexion, transaccion, "ELIMINAR", "Feriados", id, detalle)
+                End If
                 Return filas
             End Function)
     End Function
