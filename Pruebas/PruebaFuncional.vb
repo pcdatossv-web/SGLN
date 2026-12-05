@@ -439,6 +439,10 @@ Module PruebaFuncional
                   usuarios.VerificarClave(admin.ID, "PruebaInicial99!") AndAlso
                   ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' AND Accion = 'REAUTENTICACION'") =
                   reautenticacionesCorrectasAntes + 1)
+        Verificar("La reautenticación obligatoria identifica al administrador responsable",
+                  ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Usuario = 'admin' " &
+                                   "AND Accion = 'REAUTENTICACION' AND ID_Registro = " & admin.ID.ToString() &
+                                   " AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'") > 0)
 
         Dim seguridad As New ServicioConfiguracion()
         Dim cambiosClaveFallidosAntes As Long =
@@ -3842,6 +3846,10 @@ Module PruebaFuncional
                   rRespaldo.Exito AndAlso
                   ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'RESPALDO' " &
                                    "AND Tabla_Afectada = 'BaseDatos'") > 0)
+        Verificar("El respaldo registra al administrador que lo generó",
+                  ContarSqlDirecto("SELECT COUNT(*) FROM Audit_Log WHERE Accion = 'RESPALDO' " &
+                                   "AND Tabla_Afectada = 'BaseDatos' " &
+                                   "AND Detalle LIKE '%Actor ID: " & admin.ID.ToString() & "%'") > 0)
 
         Dim repositorioRespaldoPrueba As New ConfiguracionRepositorio()
         Dim carpetaRespaldoPrueba As String = seguridad.CarpetaRespaldos()
