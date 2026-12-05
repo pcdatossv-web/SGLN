@@ -160,6 +160,13 @@ Public MustInherit Class RepositorioBase
                                      tabla As String,
                                      idRegistro As Integer?,
                                      detalle As String)
+        Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
+        Dim detalleAuditoria As String = If(detalle, "")
+        If detalleAuditoria.IndexOf("Actor ID:", StringComparison.OrdinalIgnoreCase) < 0 Then
+            detalleAuditoria = "Actor ID: " & actorId.ToString() &
+                               If(String.IsNullOrWhiteSpace(detalleAuditoria), "", "; " & detalleAuditoria)
+        End If
+
         Ejecutar(
             "INSERT INTO Audit_Log (Usuario, Fecha_Hora, Accion, Tabla_Afectada, ID_Registro, Detalle) " &
             "VALUES (@usuario, NOW(), @accion, @tabla, @id, @detalle)",
@@ -168,7 +175,7 @@ Public MustInherit Class RepositorioBase
                 Parametro(comando, "@accion", Recortar(accion, 40))
                 Parametro(comando, "@tabla", Recortar(tabla, 80))
                 Parametro(comando, "@id", If(idRegistro.HasValue, CObj(idRegistro.Value), DBNull.Value))
-                Parametro(comando, "@detalle", Recortar(detalle, 1000))
+                Parametro(comando, "@detalle", Recortar(detalleAuditoria, 1000))
             End Sub)
     End Sub
 
