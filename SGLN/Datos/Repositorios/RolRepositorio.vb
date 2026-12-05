@@ -153,7 +153,11 @@ Public Class RolRepositorio
     End Function
 
     Public Function Actualizar(id As Integer, nombre As String, descripcion As String,
-                               activo As Boolean, codigos As List(Of String)) As Respuesta
+                               activo As Boolean, codigos As List(Of String),
+                               Optional nombreEsperado As String = Nothing,
+                               Optional descripcionEsperada As String = Nothing,
+                               Optional activoEsperado As Boolean = True,
+                               Optional permisosEsperados As List(Of String) = Nothing) As Respuesta
         If codigos Is Nothing Then
             Return Respuesta.Fallo("La lista de permisos no fue proporcionada. No se modificó el rol.")
         End If
@@ -198,6 +202,40 @@ Public Class RolRepositorio
                         If Not existeRol Then
                             Revertir(transaccion)
                             Return Respuesta.Fallo("El rol ya no existe.")
+                        End If
+
+                        ' Verifica la versión que cargó el formulario mientras
+                        ' la fila del rol permanece bloqueada. Esto protege también
+                        ' los cambios de permisos hechos desde otra estación.
+                        If nombreEsperado IsNot Nothing AndAlso
+                           (Not String.Equals(nombreActual, nombreEsperado, StringComparison.Ordinal) OrElse
+                            Not String.Equals(descripcionActual, descripcionEsperada, StringComparison.Ordinal) OrElse
+                            activoActual <> activoEsperado) Then
+                            Revertir(transaccion)
+                            Return Respuesta.Fallo("Este rol fue modificado desde otra estación. Se canceló la actualización para evitar sobrescribir datos. Actualice la lista y vuelva a editar.")
+                        End If
+
+                        If permisosEsperados IsNot Nothing Then
+                            Dim permisosActuales As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                            Using comandoPermisos As New MySqlCommand(
+                                "SELECT Codigo FROM Rol_Permiso WHERE ID_Rol = @rol",
+                                conexion, transaccion)
+                                Parametro(comandoPermisos, "@rol", id)
+                                Using lectorPermisos As MySqlDataReader = comandoPermisos.ExecuteReader()
+                                    While lectorPermisos.Read()
+                                        permisosActuales.Add(Convert.ToString(lectorPermisos("Codigo")))
+                                    End While
+                                End Using
+                            End Using
+
+                            Dim permisosOriginales As New HashSet(Of String)(
+                                permisosEsperados.Where(Function(c) Not String.IsNullOrWhiteSpace(c)).
+                                    Select(Function(c) c.Trim()),
+                                StringComparer.OrdinalIgnoreCase)
+                            If Not permisosActuales.SetEquals(permisosOriginales) Then
+                                Revertir(transaccion)
+                                Return Respuesta.Fallo("Los permisos de este rol fueron modificados desde otra estación. Se canceló la actualización para evitar restaurar permisos desactualizados. Actualice la lista y vuelva a editar.")
+                            End If
                         End If
 
                         If rolProtegido AndAlso Not activo Then
