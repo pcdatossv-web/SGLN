@@ -54,7 +54,11 @@ Public Class ProtocoloRepositorio
             End Function)
     End Function
 
-    Public Sub ActualizarLibro(libro As LibroProtocolo)
+    Public Sub ActualizarLibro(libro As LibroProtocolo,
+                                Optional numeroEsperado As Integer? = Nothing,
+                                Optional anioEsperado As Integer? = Nothing,
+                                Optional autorizacionEsperada As Date? = Nothing,
+                                Optional vencimientoEsperado As Date? = Nothing)
         If Not Permisos.TieneAcceso("protocolo.gestionar") Then Throw New UnauthorizedAccessException("No tiene permiso para gestionar el protocolo.")
         If libro Is Nothing OrElse libro.ID <= 0 Then Throw New ArgumentException("El libro seleccionado no es válido.", NameOf(libro))
         ValidarDatosLibro(libro)
@@ -86,6 +90,16 @@ Public Class ProtocoloRepositorio
 
                 If estadoActual <> "Vigente" Then
                     Throw New InvalidOperationException("El libro ya no existe o dejó de estar vigente.")
+                End If
+
+                ' Comparación optimista dentro del bloqueo: impide que una estación
+                ' sobrescriba los datos cargados por otra estación.
+                If numeroEsperado.HasValue AndAlso numeroActual <> numeroEsperado.Value OrElse
+                   anioEsperado.HasValue AndAlso anioActual <> anioEsperado.Value OrElse
+                   autorizacionEsperada.HasValue AndAlso autorizacionActual <> autorizacionEsperada.Value.Date OrElse
+                   vencimientoEsperado.HasValue AndAlso vencimientoActual <> vencimientoEsperado.Value.Date Then
+                    Throw New InvalidOperationException(
+                        "El libro fue modificado desde otra estación. Recargue el libro antes de guardar.")
                 End If
 
                 Dim instrumentos As Integer
