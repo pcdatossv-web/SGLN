@@ -36,7 +36,7 @@ Public Class ServicioUsuarios
 
     Public Function Crear(usuario As String, nombreCompleto As String, clave As String,
                           idRol As Integer, activo As Boolean) As Respuesta
-        If Not TienePermisoUsuariosVigente() Then Return Respuesta.Fallo("La sesión no tiene permiso vigente para administrar usuarios.")
+        If Not TienePermisoUsuariosVigente() Then Return Respuesta.Fallo("No tiene permiso vigente para administrar usuarios o la sesión dejó de ser válida.")
 
 
         Dim errorValidacion As String = ValidarDatos(usuario, nombreCompleto, clave, idRol)
@@ -50,7 +50,7 @@ Public Class ServicioUsuarios
 
     Public Function Actualizar(id As Integer, nombreCompleto As String, idRol As Integer,
                                activo As Boolean) As Respuesta
-        If Not TienePermisoUsuariosVigente() Then Return Respuesta.Fallo("La sesión no tiene permiso vigente para administrar usuarios.")
+        If Not TienePermisoUsuariosVigente() Then Return Respuesta.Fallo("No tiene permiso vigente para administrar usuarios o la sesión dejó de ser válida.")
 
 
         If id <= 0 Then Return Respuesta.Fallo("Seleccione un usuario.")
@@ -125,7 +125,7 @@ Public Class ServicioUsuarios
     End Function
 
     Public Function Activar(id As Integer) As Respuesta
-        If Not TienePermisoUsuariosVigente() Then Return Respuesta.Fallo("La sesión no tiene permiso vigente para administrar usuarios.")
+        If Not TienePermisoUsuariosVigente() Then Return Respuesta.Fallo("No tiene permiso vigente para administrar usuarios o la sesión dejó de ser válida.")
         If id <= 0 Then Return Respuesta.Fallo("Seleccione un usuario válido.")
         If Sesion.UsuarioActual IsNot Nothing AndAlso Sesion.UsuarioActual.ID = id Then
             Return Respuesta.Fallo("No puede reactivar la cuenta con la que inició sesión.")
@@ -137,7 +137,7 @@ Public Class ServicioUsuarios
     End Function
 
     Public Function Desactivar(id As Integer) As Respuesta
-        If Not TienePermisoUsuariosVigente() Then Return Respuesta.Fallo("La sesión no tiene permiso vigente para administrar usuarios.")
+        If Not TienePermisoUsuariosVigente() Then Return Respuesta.Fallo("No tiene permiso vigente para administrar usuarios o la sesión dejó de ser válida.")
 
         If id <= 0 Then Return Respuesta.Fallo("Seleccione un usuario.")
         If Sesion.UsuarioActual IsNot Nothing AndAlso id = Sesion.UsuarioActual.ID Then
