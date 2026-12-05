@@ -2865,6 +2865,37 @@ Module PruebaFuncional
                   detalleAuditoriaInstrumento.Contains("otorgamiento: 10/02/2026 10:30:00 -> 11/02/2026 10:30:00") AndAlso
                   detalleAuditoriaInstrumento.Contains("folios: 1-15 -> 1-15"))
 
+        ' Simular dos estaciones que abrieron la misma escritura antes de editarla.
+        Dim snapshotInstrumento As DataRow = repositorioProtocoloDirecto.ObtenerInstrumento(idInstrumento1).Rows(0)
+        Dim numeroSnapshot As Integer = UtileriasUI.Entero(snapshotInstrumento, "Numero_Escritura")
+        Dim fechaSnapshot As Date = Convert.ToDateTime(snapshotInstrumento("Fecha_Hora_Otorgamiento"))
+        Dim inicioSnapshot As Integer = UtileriasUI.Entero(snapshotInstrumento, "Folio_Inicio")
+        Dim finSnapshot As Integer = UtileriasUI.Entero(snapshotInstrumento, "Folio_Fin")
+        Dim objetoSnapshot As String = UtileriasUI.Texto(snapshotInstrumento, "Objeto_Acto")
+        Dim estacionA As Respuesta = protocolo.GuardarInstrumento(
+            New Instrumento With {.ID = idInstrumento1, .IDLibro = idLibro,
+                .NumeroEscritura = numeroSnapshot, .FechaHoraOtorgamiento = fechaSnapshot.AddDays(1),
+                .FolioInicio = inicioSnapshot, .FolioFin = finSnapshot,
+                .ObjetoActo = objetoSnapshot},
+            numeroSnapshot, fechaSnapshot, inicioSnapshot, finSnapshot, objetoSnapshot)
+        Dim estacionB As Respuesta = protocolo.GuardarInstrumento(
+            New Instrumento With {.ID = idInstrumento1, .IDLibro = idLibro,
+                .NumeroEscritura = numeroSnapshot, .FechaHoraOtorgamiento = fechaSnapshot.AddDays(2),
+                .FolioInicio = inicioSnapshot, .FolioFin = finSnapshot,
+                .ObjetoActo = objetoSnapshot},
+            numeroSnapshot, fechaSnapshot, inicioSnapshot, finSnapshot, objetoSnapshot)
+        Verificar("La segunda estación no sobrescribe una escritura modificada desde otra estación",
+                  estacionA.Exito AndAlso Not estacionB.Exito AndAlso
+                  estacionB.Mensaje.Contains("otra estación"), estacionB.Mensaje)
+        Dim restaurarInstrumento As Respuesta = protocolo.GuardarInstrumento(
+            New Instrumento With {.ID = idInstrumento1, .IDLibro = idLibro,
+                .NumeroEscritura = numeroSnapshot, .FechaHoraOtorgamiento = fechaSnapshot,
+                .FolioInicio = inicioSnapshot, .FolioFin = finSnapshot,
+                .ObjetoActo = objetoSnapshot},
+            numeroSnapshot, fechaSnapshot.AddDays(1), inicioSnapshot, finSnapshot, objetoSnapshot)
+        Verificar("La prueba restaura los datos originales de la escritura",
+                  restaurarInstrumento.Exito, restaurarInstrumento.Mensaje)
+
         Verificar("Escritura duplicada en el libro se rechaza con mensaje",
                   Not protocolo.GuardarInstrumento(New Instrumento With {
                       .IDLibro = idLibro, .NumeroEscritura = 1,
