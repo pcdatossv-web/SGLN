@@ -25,7 +25,11 @@ Public Class ServicioProtocolo
         Return _repositorio.ObtenerLibro(id)
     End Function
 
-    Public Function GuardarLibro(libro As LibroProtocolo) As Respuesta
+    Public Function GuardarLibro(libro As LibroProtocolo,
+                                  Optional numeroEsperado As Integer? = Nothing,
+                                  Optional anioEsperado As Integer? = Nothing,
+                                  Optional autorizacionEsperada As Date? = Nothing,
+                                  Optional vencimientoEsperado As Date? = Nothing) As Respuesta
         If Not Permisos.TieneAcceso("protocolo.gestionar") Then Return Respuesta.Fallo("No tiene permiso para gestionar el protocolo.")
         If libro Is Nothing Then Return Respuesta.Fallo("No se recibieron los datos del libro.")
         If libro.ID < 0 Then Return Respuesta.Fallo("El identificador del libro no es válido.")
@@ -69,7 +73,7 @@ Public Class ServicioProtocolo
             If libro.ID = 0 Then
                 libro.ID = _repositorio.InsertarLibro(libro)
             Else
-                _repositorio.ActualizarLibro(libro)
+                _repositorio.ActualizarLibro(libro, numeroEsperado, anioEsperado, autorizacionEsperada, vencimientoEsperado)
             End If
         Catch ex As MySqlException When ex.Number = 1062
             Return Respuesta.Fallo("Ya existe un libro con ese número para el mismo año.")
