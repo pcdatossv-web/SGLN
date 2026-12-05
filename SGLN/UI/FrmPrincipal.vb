@@ -580,7 +580,11 @@ Public Class FrmPrincipal
         If Me.WindowState = FormWindowState.Minimized Then Return
 
         AplicarPermisos()
-        CargarPanel()
+
+        ' El temporizador mantiene la revalidación de sesión y permisos,
+        ' pero solo actualiza alertas cuando el panel principal está visible.
+        ' Evita consultas y repintados innecesarios mientras se usa un módulo MDI.
+        If Me.ActiveMdiChild Is Nothing Then CargarPanel()
     End Sub
 
 
