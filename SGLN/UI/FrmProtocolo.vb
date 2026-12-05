@@ -8,6 +8,10 @@ Public Class FrmProtocolo
     Private ReadOnly _servicio As New ServicioProtocolo()
     Private _cargando As Boolean
     Private _idLibro As Integer
+    Private _numeroLibroOriginal As Integer?
+    Private _anioLibroOriginal As Integer?
+    Private _fechaAutorizacionOriginal As Date?
+    Private _fechaVencimientoOriginal As Date?
     Private _vistaInstrumentos As DataView
     Private _vistaTestimonios As DataView
 
@@ -278,10 +282,14 @@ Public Class FrmProtocolo
             End If
 
             Dim fila As DataRow = tabla.Rows(0)
-            nudNumeroLibro.Value = Math.Max(1, UtileriasUI.Entero(fila, "Numero_Libro"))
-            nudAnio.Value = UtileriasUI.Entero(fila, "Anio_Vigencia")
-            dtpFechaAutorizacion.Value = UtileriasUI.Fecha(fila, "Fecha_Autorizacion").GetValueOrDefault(Date.Today)
-            dtpFechaVencimiento.Value = UtileriasUI.Fecha(fila, "Fecha_Vencimiento").GetValueOrDefault(Date.Today.AddYears(1))
+            _numeroLibroOriginal = UtileriasUI.Entero(fila, "Numero_Libro")
+            _anioLibroOriginal = UtileriasUI.Entero(fila, "Anio_Vigencia")
+            _fechaAutorizacionOriginal = UtileriasUI.Fecha(fila, "Fecha_Autorizacion")
+            _fechaVencimientoOriginal = UtileriasUI.Fecha(fila, "Fecha_Vencimiento")
+            nudNumeroLibro.Value = Math.Max(1, _numeroLibroOriginal.Value)
+            nudAnio.Value = _anioLibroOriginal.Value
+            dtpFechaAutorizacion.Value = _fechaAutorizacionOriginal.GetValueOrDefault(Date.Today)
+            dtpFechaVencimiento.Value = _fechaVencimientoOriginal.GetValueOrDefault(Date.Today.AddYears(1))
             SeleccionarTexto(cboEstadoLibro, UtileriasUI.Texto(fila, "Estado"))
             txtRazonCierre.Text = UtileriasUI.Texto(fila, "Razon_Cierre")
 
@@ -332,6 +340,10 @@ Public Class FrmProtocolo
 
     Private Sub LimpiarLibro()
         _idLibro = 0
+        _numeroLibroOriginal = Nothing
+        _anioLibroOriginal = Nothing
+        _fechaAutorizacionOriginal = Nothing
+        _fechaVencimientoOriginal = Nothing
         nudNumeroLibro.Value = 1
         nudAnio.Value = Date.Today.Year
         dtpFechaAutorizacion.Value = Date.Today
@@ -358,7 +370,12 @@ Public Class FrmProtocolo
                 .Estado = Convert.ToString(cboEstadoLibro.SelectedItem)
             }
 
-            Dim respuesta As Respuesta = _servicio.GuardarLibro(libro)
+            Dim respuesta As Respuesta = _servicio.GuardarLibro(
+                libro,
+                If(_idLibro > 0, _numeroLibroOriginal, Nothing),
+                If(_idLibro > 0, _anioLibroOriginal, Nothing),
+                If(_idLibro > 0, _fechaAutorizacionOriginal, Nothing),
+                If(_idLibro > 0, _fechaVencimientoOriginal, Nothing))
             If Not respuesta.Exito Then
                 MostrarMensaje(respuesta.Mensaje, False)
                 Return
