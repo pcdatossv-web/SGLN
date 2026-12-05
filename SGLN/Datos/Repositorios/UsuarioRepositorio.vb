@@ -348,7 +348,8 @@ Public Class UsuarioRepositorio
     End Function
 
     Public Function Actualizar(id As Integer, nombreCompleto As String, idRol As Integer,
-                               activo As Boolean) As Respuesta
+                               activo As Boolean, Optional nombreEsperado As String = Nothing,
+                               Optional idRolEsperado As Integer = 0) As Respuesta
         If Not Permisos.TieneAcceso("config.usuarios") Then
             Return Respuesta.Fallo("No tiene permiso para administrar usuarios.")
         End If
@@ -401,6 +402,15 @@ Public Class UsuarioRepositorio
 
                     If estadoActual Is Nothing OrElse estadoActual Is DBNull.Value Then Return 0
                     If Convert.ToBoolean(estadoActual) <> activo Then Return -1
+
+                    ' Comparación optimista: el formulario debe seguir editando
+                    ' la misma versión lógica que cargó. El bloqueo de fila evita
+                    ' carreras durante la comprobación y la escritura.
+                    If nombreEsperado IsNot Nothing AndAlso
+                       (Not String.Equals(nombreAnterior, nombreEsperado, StringComparison.Ordinal) OrElse
+                        idRolAnterior <> idRolEsperado) Then
+                        Return -2
+                    End If
 
                     ' La validez del nuevo rol se comprueba bajo bloqueo en la
                     ' misma transacción que asigna el usuario.
@@ -455,6 +465,7 @@ Public Class UsuarioRepositorio
                 End Function)
 
             If filas = -1 Then Return Respuesta.Fallo("El estado Activo no se puede cambiar desde la edición general. Utilice la acción específica de desactivación.")
+            If filas = -2 Then Return Respuesta.Fallo("Este usuario fue modificado desde otra estación. Se canceló la actualización para evitar sobrescribir cambios. Actualice la lista y vuelva a editar.")
             If filas = 0 AndAlso Not Existe(id) Then Return Respuesta.Fallo("El usuario ya no existe.")
             Return Respuesta.Ok("Usuario actualizado.")
         Catch ex As UnauthorizedAccessException
