@@ -124,10 +124,10 @@ Public MustInherit Class RepositorioBase
         ' La atribución se centraliza para que ninguna operación transaccional
         ' dependa de que cada repositorio recuerde agregar manualmente el actor.
         ' Se conserva el ID al inicio del detalle para que no se pierda al recortar.
-        Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
+        Dim actorId As String = If(Sesion.UsuarioActual Is Nothing, "N/D", Sesion.UsuarioActual.ID.ToString())
         Dim detalleAuditoria As String = If(detalle, "")
         If detalleAuditoria.IndexOf("Actor ID:", StringComparison.OrdinalIgnoreCase) < 0 Then
-            detalleAuditoria = "Actor ID: " & actorId.ToString() &
+            detalleAuditoria = "Actor ID: " & actorId &
                                If(String.IsNullOrWhiteSpace(detalleAuditoria), "", "; " & detalleAuditoria)
         End If
 
@@ -160,10 +160,10 @@ Public MustInherit Class RepositorioBase
                                      tabla As String,
                                      idRegistro As Integer?,
                                      detalle As String)
-        Dim actorId As Integer = If(Sesion.UsuarioActual Is Nothing, 0, Sesion.UsuarioActual.ID)
+        Dim actorId As String = If(Sesion.UsuarioActual Is Nothing, "N/D", Sesion.UsuarioActual.ID.ToString())
         Dim detalleAuditoria As String = If(detalle, "")
         If detalleAuditoria.IndexOf("Actor ID:", StringComparison.OrdinalIgnoreCase) < 0 Then
-            detalleAuditoria = "Actor ID: " & actorId.ToString() &
+            detalleAuditoria = "Actor ID: " & actorId &
                                If(String.IsNullOrWhiteSpace(detalleAuditoria), "", "; " & detalleAuditoria)
         End If
 
