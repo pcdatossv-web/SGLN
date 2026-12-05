@@ -451,7 +451,12 @@ Public Class ProtocoloRepositorio
     ''' </summary>
     Public Function GuardarInstrumentoConBloqueo(instrumento As Instrumento, _
                                                  ByRef idGuardado As Integer, _
-                                                 ByRef motivo As String) As Boolean
+                                                 ByRef motivo As String, _
+                                                 Optional numeroEsperado As Integer? = Nothing, _
+                                                 Optional fechaEsperada As Date? = Nothing, _
+                                                 Optional folioInicioEsperado As Integer? = Nothing, _
+                                                 Optional folioFinEsperado As Integer? = Nothing, _
+                                                 Optional objetoEsperado As String = Nothing) As Boolean
         If Not Permisos.TieneAcceso("protocolo.gestionar") Then Throw New UnauthorizedAccessException("No tiene permiso para gestionar el protocolo.")
         If instrumento Is Nothing Then Throw New ArgumentNullException(NameOf(instrumento))
         If instrumento.ID < 0 Then Throw New ArgumentException("El identificador de la escritura no es válido.", NameOf(instrumento))
@@ -516,8 +521,9 @@ Public Class ProtocoloRepositorio
                         Dim fechaAnterior As Date = Date.MinValue
                         Dim folioInicioAnterior As Integer = 0
                         Dim folioFinAnterior As Integer = 0
+                        Dim objetoAnterior As String = Nothing
                         Using comandoExiste As New MySqlCommand(
-                            "SELECT Estado, Numero_Escritura, Fecha_Hora_Otorgamiento, Folio_Inicio, Folio_Fin " &
+                            "SELECT Estado, Numero_Escritura, Fecha_Hora_Otorgamiento, Folio_Inicio, Folio_Fin, Objeto_Acto " &
                             "FROM Instrumentos WHERE ID = @id AND ID_Libro = @libro FOR UPDATE",
                             conexion, transaccion)
                             Parametro(comandoExiste, "@id", instrumento.ID)
@@ -529,11 +535,26 @@ Public Class ProtocoloRepositorio
                                     fechaAnterior = Convert.ToDateTime(lectorExiste("Fecha_Hora_Otorgamiento"))
                                     folioInicioAnterior = Convert.ToInt32(lectorExiste("Folio_Inicio"))
                                     folioFinAnterior = Convert.ToInt32(lectorExiste("Folio_Fin"))
+                                    objetoAnterior = Convert.ToString(lectorExiste("Objeto_Acto"))
                                 End If
                             End Using
                         End Using
                         If estadoExistente <> "Vigente" Then
                             motivo = "El instrumento no existe en el libro seleccionado o ya fue anulado."
+                            transaccion.Rollback()
+                            Return False
+                        End If
+
+                        ' Comparación optimista del snapshot capturado al abrir la escritura.
+                        ' El bloqueo FOR UPDATE evita que otra estación cambie los datos
+                        ' entre esta comparación y la actualización.
+                        If numeroEsperado.HasValue AndAlso numeroAnterior <> numeroEsperado.Value OrElse
+                           fechaEsperada.HasValue AndAlso fechaAnterior <> fechaEsperada.Value OrElse
+                           folioInicioEsperado.HasValue AndAlso folioInicioAnterior <> folioInicioEsperado.Value OrElse
+                           folioFinEsperado.HasValue AndAlso folioFinAnterior <> folioFinEsperado.Value OrElse
+                           objetoEsperado IsNot Nothing AndAlso
+                           Not String.Equals(objetoAnterior, objetoEsperado, StringComparison.Ordinal) Then
+                            motivo = "La escritura fue modificada desde otra estación. Recargue la escritura antes de guardar."
                             transaccion.Rollback()
                             Return False
                         End If
