@@ -63,7 +63,11 @@ Public Class ServicioRoles
     End Function
 
     Public Function Actualizar(id As Integer, nombre As String, descripcion As String,
-                               activo As Boolean, codigos As List(Of String)) As Respuesta
+                               activo As Boolean, codigos As List(Of String),
+                               Optional nombreEsperado As String = Nothing,
+                               Optional descripcionEsperada As String = Nothing,
+                               Optional activoEsperado As Boolean = True,
+                               Optional permisosEsperados As List(Of String) = Nothing) As Respuesta
         If codigos Is Nothing Then
             Return Respuesta.Fallo("La lista de permisos no fue proporcionada. No se modificó el rol.")
         End If
@@ -110,7 +114,9 @@ Public Class ServicioRoles
             End If
         End If
 
-        Return _repositorio.Actualizar(id, nombre, descripcion.Trim(), activo, codigosNormalizados)
+        Return _repositorio.Actualizar(
+            id, nombre, descripcion.Trim(), activo, codigosNormalizados,
+            nombreEsperado, descripcionEsperada, activoEsperado, permisosEsperados)
     End Function
 
     ''' <summary>
