@@ -49,7 +49,8 @@ Public Class ServicioUsuarios
     End Function
 
     Public Function Actualizar(id As Integer, nombreCompleto As String, idRol As Integer,
-                               activo As Boolean) As Respuesta
+                               activo As Boolean, Optional nombreEsperado As String = Nothing,
+                               Optional idRolEsperado As Integer = 0) As Respuesta
         If Not TienePermisoUsuariosVigente() Then Return Respuesta.Fallo("No tiene permiso vigente para administrar usuarios o la sesión dejó de ser válida.")
 
 
@@ -83,7 +84,7 @@ Public Class ServicioUsuarios
             End If
         End If
 
-        Return _repositorio.Actualizar(id, nombreCompleto, idRol, activo)
+        Return _repositorio.Actualizar(id, nombreCompleto, idRol, activo, nombreEsperado, idRolEsperado)
     End Function
 
     ''' <summary>
