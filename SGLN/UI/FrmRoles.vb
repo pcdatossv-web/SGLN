@@ -13,6 +13,10 @@ Public Class FrmRoles
 
     Private ReadOnly _servicio As New ServicioRoles()
     Private _idSeleccionado As Integer
+    Private _nombreOriginal As String = Nothing
+    Private _descripcionOriginal As String = Nothing
+    Private _activoOriginal As Boolean
+    Private _permisosOriginales As New List(Of String)()
     Private _esProtegido As Boolean
     Private _cargando As Boolean
     Private _catalogoDisponible As Boolean
@@ -280,16 +284,20 @@ Public Class FrmRoles
             _idSeleccionado = UtileriasUI.Entero(fila, "ID")
             _esProtegido = UtileriasUI.Booleano(fila, "Protegido")
 
-            txtNombre.Text = UtileriasUI.Texto(fila, "Nombre")
-            txtDescripcion.Text = UtileriasUI.Texto(fila, "Descripcion")
-            chkActivo.Checked = UtileriasUI.Booleano(fila, "Activo")
+            _nombreOriginal = UtileriasUI.Texto(fila, "Nombre")
+            _descripcionOriginal = UtileriasUI.Texto(fila, "Descripcion")
+            _activoOriginal = UtileriasUI.Booleano(fila, "Activo")
+            txtNombre.Text = _nombreOriginal
+            txtDescripcion.Text = _descripcionOriginal
+            chkActivo.Checked = _activoOriginal
 
             ' El rol protegido solo admite cambios de descripción y permisos.
             txtNombre.ReadOnly = _esProtegido
             chkActivo.Enabled = Not _esProtegido
             btnEliminar.Enabled = Not _esProtegido
 
-            MarcarPermisos(_servicio.PermisosDeRol(_idSeleccionado))
+            _permisosOriginales = New List(Of String)(_servicio.PermisosDeRol(_idSeleccionado))
+            MarcarPermisos(_permisosOriginales)
             ActualizarEstadoAccionesRol()
             Mostrar("", True)
         Catch ex As Exception
@@ -328,6 +336,10 @@ Public Class FrmRoles
 
     Private Sub Nuevo()
         _idSeleccionado = 0
+        _nombreOriginal = Nothing
+        _descripcionOriginal = Nothing
+        _activoOriginal = False
+        _permisosOriginales = New List(Of String)()
         _esProtegido = False
         _cargando = True
         dgvRoles.ClearSelection()
@@ -368,7 +380,9 @@ Public Class FrmRoles
                 respuesta = _servicio.Crear(txtNombre.Text, txtDescripcion.Text, codigosRol)
             Else
                 respuesta = _servicio.Actualizar(
-                    _idSeleccionado, txtNombre.Text, txtDescripcion.Text, chkActivo.Checked, codigosRol)
+                    _idSeleccionado, txtNombre.Text, txtDescripcion.Text, chkActivo.Checked, codigosRol,
+                    _nombreOriginal, _descripcionOriginal, _activoOriginal,
+                    New List(Of String)(_permisosOriginales))
             End If
 
             Mostrar(respuesta.Mensaje, respuesta.Exito)
