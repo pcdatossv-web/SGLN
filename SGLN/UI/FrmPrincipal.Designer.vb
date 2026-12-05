@@ -212,8 +212,11 @@ Partial Class FrmPrincipal
         ' lblAcceso
         '
         Me.lblAcceso.Name = "lblAcceso"
-        Me.lblAcceso.Size = New System.Drawing.Size(180, 17)
-        Me.lblAcceso.Text = "Acceso: Según permisos del rol"
+        Me.lblAcceso.Size = New System.Drawing.Size(135, 17)
+        Me.lblAcceso.AutoToolTip = True
+        Me.lblAcceso.AccessibleName = "Estado de acceso"
+        Me.lblAcceso.AccessibleDescription = "Indica si la cuenta tiene acceso total o acceso limitado por permisos."
+        Me.lblAcceso.Text = "ACCESO LIMITADO"
         '
         ' lblFecha
         '
