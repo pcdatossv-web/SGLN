@@ -258,7 +258,12 @@ Public Class ServicioProtocolo
         Return _repositorio.ObtenerInstrumento(id)
     End Function
 
-    Public Function GuardarInstrumento(instrumento As Instrumento) As Respuesta
+    Public Function GuardarInstrumento(instrumento As Instrumento,
+                                           Optional numeroEsperado As Integer? = Nothing,
+                                           Optional fechaEsperada As Date? = Nothing,
+                                           Optional folioInicioEsperado As Integer? = Nothing,
+                                           Optional folioFinEsperado As Integer? = Nothing,
+                                           Optional objetoEsperado As String = Nothing) As Respuesta
         If Not Permisos.TieneAcceso("protocolo.gestionar") Then Return Respuesta.Fallo("No tiene permiso para gestionar el protocolo.")
         If instrumento Is Nothing Then Return Respuesta.Fallo("No se recibieron los datos de la escritura.")
         If instrumento.ID < 0 Then Return Respuesta.Fallo("El identificador de la escritura no es válido.")
@@ -318,7 +323,9 @@ Public Class ServicioProtocolo
         Try
             Dim idGuardado As Integer = 0
             Dim motivo As String = ""
-            If Not _repositorio.GuardarInstrumentoConBloqueo(instrumento, idGuardado, motivo) Then
+            If Not _repositorio.GuardarInstrumentoConBloqueo(
+                    instrumento, idGuardado, motivo, numeroEsperado,
+                    fechaEsperada, folioInicioEsperado, folioFinEsperado, objetoEsperado) Then
                 Return Respuesta.Fallo(motivo)
             End If
 
