@@ -13,6 +13,8 @@ Public Class FrmUsuarios
 
     Private ReadOnly _servicio As New ServicioUsuarios()
     Private _idSeleccionado As Integer
+    Private _nombreOriginal As String = Nothing
+    Private _idRolOriginal As Integer
     Private _cargando As Boolean
     Private _permisosInicializados As Boolean
     Private _tablaUsuarios As DataTable
@@ -243,8 +245,10 @@ Public Class FrmUsuarios
         _idSeleccionado = UtileriasUI.Entero(fila, "ID")
         txtUsuario.Text = UtileriasUI.Texto(fila, "Usuario")
         txtUsuario.ReadOnly = True
-        txtNombre.Text = UtileriasUI.Texto(fila, "Nombre_Completo")
-        UtileriasUI.SeleccionarValor(cboRol, UtileriasUI.Entero(fila, "ID_Rol"))
+        _nombreOriginal = UtileriasUI.Texto(fila, "Nombre_Completo")
+        _idRolOriginal = UtileriasUI.Entero(fila, "ID_Rol")
+        txtNombre.Text = _nombreOriginal
+        UtileriasUI.SeleccionarValor(cboRol, _idRolOriginal)
         chkActivo.Checked = UtileriasUI.Booleano(fila, "Activo")
         ' Permitir reactivar/desactivar desde el formulario, excepto la cuenta propia.
         ' El servicio vuelve a validar la regla del último administrador activo.
@@ -304,6 +308,8 @@ Public Class FrmUsuarios
 
     Private Sub Nuevo()
         _idSeleccionado = 0
+        _nombreOriginal = Nothing
+        _idRolOriginal = 0
         _cargando = True
         dgvUsuarios.ClearSelection()
         dgvUsuarios.CurrentCell = Nothing
@@ -346,7 +352,8 @@ Public Class FrmUsuarios
             Else
                 respuesta = _servicio.Actualizar(
                     _idSeleccionado, txtNombre.Text,
-                    UtileriasUI.ValorCombo(cboRol), chkActivo.Checked)
+                    UtileriasUI.ValorCombo(cboRol), chkActivo.Checked,
+                    _nombreOriginal, _idRolOriginal)
             End If
 
             Mostrar(respuesta.Mensaje, respuesta.Exito)
