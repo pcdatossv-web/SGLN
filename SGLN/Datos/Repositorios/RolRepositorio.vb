@@ -228,10 +228,12 @@ Public Class RolRepositorio
                                 End Using
                             End Using
 
-                            Dim permisosOriginales As New HashSet(Of String)(
-                                permisosEsperados.Where(Function(c) Not String.IsNullOrWhiteSpace(c)).
-                                    Select(Function(c) c.Trim()),
-                                StringComparer.OrdinalIgnoreCase)
+                            Dim permisosOriginales As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                            For Each codigoEsperado As String In permisosEsperados
+                                If Not String.IsNullOrWhiteSpace(codigoEsperado) Then
+                                    permisosOriginales.Add(codigoEsperado.Trim())
+                                End If
+                            Next
                             If Not permisosActuales.SetEquals(permisosOriginales) Then
                                 Revertir(transaccion)
                                 Return Respuesta.Fallo("Los permisos de este rol fueron modificados desde otra estación. Se canceló la actualización para evitar restaurar permisos desactualizados. Actualice la lista y vuelva a editar.")
