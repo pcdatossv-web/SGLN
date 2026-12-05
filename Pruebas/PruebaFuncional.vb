@@ -804,6 +804,46 @@ Module PruebaFuncional
         Verificar("El permiso inventado no queda guardado",
                   roles.PermisosDeRol(idRolPrueba).Count = 1)
 
+        ' Simula dos estaciones que abren el mismo rol y conservan la versión
+        ' original de sus datos. La segunda debe detectar cambios externos.
+        Dim permisosBaseConcurrente As List(Of String) = roles.PermisosDeRol(idRolPrueba)
+        Dim cambioRolEstacionA As Respuesta = roles.Actualizar(
+            idRolPrueba, "Rol de prueba editado", "Descripción estación A", True,
+            permisosBaseConcurrente, "Rol de prueba editado", "Descripción editada",
+            True, permisosBaseConcurrente)
+        Dim cambioRolEstacionB As Respuesta = roles.Actualizar(
+            idRolPrueba, "Rol de prueba editado", "Descripción estación B", True,
+            permisosBaseConcurrente, "Rol de prueba editado", "Descripción editada",
+            True, permisosBaseConcurrente)
+        Verificar("La edición concurrente de datos del rol rechaza una versión desactualizada",
+                  cambioRolEstacionA.Exito AndAlso Not cambioRolEstacionB.Exito AndAlso
+                  roles.Obtener(idRolPrueba).Rows.Count = 1 AndAlso
+                  UtileriasUI.Texto(roles.Obtener(idRolPrueba).Rows(0), "Descripcion") = "Descripción estación A",
+                  cambioRolEstacionB.Mensaje)
+
+        Dim permisosTrasEstacionA As List(Of String) =
+            New List(Of String) From {"casos.ver", "clientes.ver"}
+        Dim cambioPermisosEstacionA As Respuesta = roles.Actualizar(
+            idRolPrueba, "Rol de prueba editado", "Descripción estación A", True,
+            permisosTrasEstacionA, "Rol de prueba editado", "Descripción estación A",
+            True, permisosBaseConcurrente)
+        Dim cambioPermisosEstacionB As Respuesta = roles.Actualizar(
+            idRolPrueba, "Rol de prueba editado", "Descripción estación A", True,
+            permisosBaseConcurrente, "Rol de prueba editado", "Descripción estación A",
+            True, permisosBaseConcurrente)
+        Verificar("La edición concurrente rechaza una matriz de permisos desactualizada",
+                  cambioPermisosEstacionA.Exito AndAlso Not cambioPermisosEstacionB.Exito AndAlso
+                  roles.PermisosDeRol(idRolPrueba).Count = 2 AndAlso
+                  roles.PermisosDeRol(idRolPrueba).Contains("clientes.ver"),
+                  cambioPermisosEstacionB.Mensaje)
+
+        Dim restaurarRolTrasConcurrencia As Respuesta = roles.Actualizar(
+            idRolPrueba, "Rol de prueba editado", "Descripción editada", True,
+            permisosBaseConcurrente, "Rol de prueba editado", "Descripción estación A",
+            True, permisosTrasEstacionA)
+        Verificar("La batería restaura los datos y permisos originales del rol temporal",
+                  restaurarRolTrasConcurrencia.Exito)
+
         Dim repoAuditoriaPermisos As New RolRepositorio()
         Dim guardarPermisosRol As Respuesta = repoAuditoriaPermisos.GuardarPermisos(
             idRolPrueba, New List(Of String) From {"casos.ver", "clientes.ver"})
