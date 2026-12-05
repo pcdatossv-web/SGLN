@@ -26,7 +26,11 @@ Public Class FrmPrincipal
         ' revalidación; el usuario puede haber cambiado de rol desde otra estación.
         lblUsuario.Text = "Usuario: " & Sesion.NombreCompleto
         lblRol.Text = "Rol: " & Sesion.RolActual
-        lblAcceso.Text = If(Permisos.AccesoTotal, "Acceso total: Administrador", "Acceso limitado: permisos del rol")
+        lblAcceso.Text = If(Permisos.AccesoTotal, "ACCESO TOTAL", "ACCESO LIMITADO")
+        lblAcceso.ToolTipText = If(
+            Permisos.AccesoTotal,
+            "Acceso total habilitado para el rol Administrador protegido.",
+            "Acceso restringido a los permisos asignados al rol actual.")
         lblAcceso.ForeColor = If(Permisos.AccesoTotal, Color.DarkGreen, Color.DarkSlateBlue)
 
         For Each item As ToolStripItem In mnuPrincipal.Items
