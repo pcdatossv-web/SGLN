@@ -33,6 +33,7 @@ Partial Class FrmCapturaClave
         Me.txtClave.Location = New System.Drawing.Point(18, 86)
         Me.txtClave.MaxLength = 128
         Me.txtClave.Name = "txtClave"
+        Me.txtClave.TabIndex = 0
         Me.txtClave.Size = New System.Drawing.Size(388, 23)
         Me.txtClave.UseSystemPasswordChar = True
         Me.lblConfirmar.AutoSize = True
@@ -43,15 +44,18 @@ Partial Class FrmCapturaClave
         Me.txtConfirmar.Location = New System.Drawing.Point(18, 142)
         Me.txtConfirmar.MaxLength = 128
         Me.txtConfirmar.Name = "txtConfirmar"
+        Me.txtConfirmar.TabIndex = 1
         Me.txtConfirmar.Size = New System.Drawing.Size(388, 23)
         Me.txtConfirmar.UseSystemPasswordChar = True
         Me.btnAceptar.Location = New System.Drawing.Point(160, 205)
         Me.btnAceptar.Name = "btnAceptar"
+        Me.btnAceptar.TabIndex = 3
         Me.btnAceptar.Size = New System.Drawing.Size(120, 32)
         Me.btnAceptar.Text = "Continuar"
         Me.btnCancelar.DialogResult = System.Windows.Forms.DialogResult.Cancel
         Me.btnCancelar.Location = New System.Drawing.Point(286, 205)
         Me.btnCancelar.Name = "btnCancelar"
+        Me.btnCancelar.TabIndex = 4
         Me.btnCancelar.Size = New System.Drawing.Size(120, 32)
         Me.btnCancelar.Text = "Cancelar"
         Me.AcceptButton = Me.btnAceptar
@@ -62,6 +66,7 @@ Partial Class FrmCapturaClave
         Me.chkMostrarClaves.AutoSize = True
         Me.chkMostrarClaves.Location = New System.Drawing.Point(18, 174)
         Me.chkMostrarClaves.Name = "chkMostrarClaves"
+        Me.chkMostrarClaves.TabIndex = 2
         Me.chkMostrarClaves.Size = New System.Drawing.Size(139, 19)
         Me.chkMostrarClaves.Text = "Mostrar contraseñas"
         Me.Controls.Add(Me.chkMostrarClaves)
