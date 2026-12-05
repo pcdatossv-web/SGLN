@@ -956,6 +956,28 @@ Module PruebaFuncional
                       reactivacionDedicada.Exito AndAlso auditoriaReactivacion > 0,
                       reactivacionDedicada.Mensaje)
 
+            ' Simula dos estaciones que cargan la misma versión del usuario.
+            ' La segunda no debe sobrescribir el cambio confirmado por la primera.
+            Dim estadoOriginalConcurrente As DataTable = usuarios.Obtener(idUsuarioPrueba)
+            If reactivacionDedicada.Exito AndAlso estadoOriginalConcurrente.Rows.Count = 1 Then
+                Dim nombreOriginalConcurrente As String = UtileriasUI.Texto(estadoOriginalConcurrente.Rows(0), "Nombre_Completo")
+                Dim rolOriginalConcurrente As Integer = UtileriasUI.Entero(estadoOriginalConcurrente.Rows(0), "ID_Rol")
+                Dim cambioEstacionA As Respuesta = servicioUsuarios.Actualizar(
+                    idUsuarioPrueba, "Usuario actualizado estación A", rolOriginalConcurrente, True,
+                    nombreOriginalConcurrente, rolOriginalConcurrente)
+                Dim cambioEstacionB As Respuesta = servicioUsuarios.Actualizar(
+                    idUsuarioPrueba, "Usuario actualizado estación B", rolOriginalConcurrente, True,
+                    nombreOriginalConcurrente, rolOriginalConcurrente)
+                Dim estadoFinalConcurrente As DataTable = usuarios.Obtener(idUsuarioPrueba)
+                Verificar("La edición concurrente rechaza datos desactualizados sin sobrescribir el cambio confirmado",
+                          cambioEstacionA.Exito AndAlso Not cambioEstacionB.Exito AndAlso
+                          estadoFinalConcurrente.Rows.Count = 1 AndAlso
+                          UtileriasUI.Texto(estadoFinalConcurrente.Rows(0), "Nombre_Completo") = "Usuario actualizado estación A",
+                          cambioEstacionB.Mensaje)
+            Else
+                Verificar("La prueba de concurrencia requiere que la cuenta se haya reactivado", False)
+            End If
+
             Dim desactivacionFinal As Respuesta = servicioUsuarios.Desactivar(idUsuarioPrueba)
             Verificar("La cuenta temporal vuelve a quedar inactiva tras probar la reactivación",
                       desactivacionFinal.Exito, desactivacionFinal.Mensaje)
