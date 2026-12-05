@@ -18,6 +18,11 @@ Public Class FrmProtocolo
     ''' <summary>Libro que debe seleccionarse al abrir desde una alerta.</summary>
     Public Property IDLibroInicial As Integer
     Private _idInstrumento As Integer
+    Private _numeroEscrituraOriginal As Integer?
+    Private _fechaOtorgamientoOriginal As Date?
+    Private _folioInicioOriginal As Integer?
+    Private _folioFinOriginal As Integer?
+    Private _objetoActoOriginal As String
     Private _comparecientesDisponibles As Boolean
     Private _permisosInicializados As Boolean
 
@@ -554,6 +559,11 @@ Public Class FrmProtocolo
 
             Dim fila As DataRow = tabla.Rows(0)
             _idInstrumento = id
+            _numeroEscrituraOriginal = UtileriasUI.Entero(fila, "Numero_Escritura")
+            _fechaOtorgamientoOriginal = Convert.ToDateTime(fila("Fecha_Hora_Otorgamiento"))
+            _folioInicioOriginal = UtileriasUI.Entero(fila, "Folio_Inicio")
+            _folioFinOriginal = UtileriasUI.Entero(fila, "Folio_Fin")
+            _objetoActoOriginal = UtileriasUI.Texto(fila, "Objeto_Acto")
 
             nudNumeroEscritura.Value = Math.Max(1, UtileriasUI.Entero(fila, "Numero_Escritura"))
             dtpFechaHoraOtorgamiento.Value = Convert.ToDateTime(fila("Fecha_Hora_Otorgamiento"))
@@ -574,6 +584,11 @@ Public Class FrmProtocolo
 
     Private Sub LimpiarInstrumento()
         _idInstrumento = 0
+        _numeroEscrituraOriginal = Nothing
+        _fechaOtorgamientoOriginal = Nothing
+        _folioInicioOriginal = Nothing
+        _folioFinOriginal = Nothing
+        _objetoActoOriginal = Nothing
         _comparecientesDisponibles = False
         nudNumeroEscritura.Value = 1
         dtpFechaHoraOtorgamiento.Value = Date.Now
@@ -629,7 +644,9 @@ Public Class FrmProtocolo
                 .Estado = Convert.ToString(cboEstadoInstrumento.SelectedItem)
             }
 
-            Dim respuesta As Respuesta = _servicio.GuardarInstrumento(instrumento)
+            Dim respuesta As Respuesta = _servicio.GuardarInstrumento(
+                instrumento, _numeroEscrituraOriginal, _fechaOtorgamientoOriginal,
+                _folioInicioOriginal, _folioFinOriginal, _objetoActoOriginal)
             If Not respuesta.Exito Then
                 MostrarMensaje(respuesta.Mensaje, False)
                 Return
