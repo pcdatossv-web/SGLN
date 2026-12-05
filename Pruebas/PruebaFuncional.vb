@@ -2689,6 +2689,40 @@ Module PruebaFuncional
         Verificar("El repositorio no permite saltarse el cierre y la entrega del libro",
                   intentoCambioEstadoLibro)
 
+        ' Simular dos estaciones con el mismo snapshot del libro.
+        Dim autorizacionSnapshot As Date = libro.FechaAutorizacion.Date
+        Dim vencimientoSnapshot As Date = libro.FechaVencimiento.Date
+        Dim libroEstacionA As New LibroProtocolo With {
+            .ID = idLibro, .NumeroLibro = libro.NumeroLibro, .AnioVigencia = libro.AnioVigencia,
+            .FechaAutorizacion = autorizacionSnapshot, .FechaVencimiento = vencimientoSnapshot.AddDays(1),
+            .Estado = "Vigente"
+        }
+        Dim guardadoEstacionA As Respuesta = protocolo.GuardarLibro(
+            libroEstacionA, libro.NumeroLibro, libro.AnioVigencia,
+            autorizacionSnapshot, vencimientoSnapshot)
+        Verificar("La primera estación guarda la modificación del libro", guardadoEstacionA.Exito, guardadoEstacionA.Mensaje)
+
+        Dim libroEstacionB As New LibroProtocolo With {
+            .ID = idLibro, .NumeroLibro = libro.NumeroLibro, .AnioVigencia = libro.AnioVigencia,
+            .FechaAutorizacion = autorizacionSnapshot, .FechaVencimiento = vencimientoSnapshot,
+            .Estado = "Vigente"
+        }
+        Dim guardadoEstacionB As Respuesta = protocolo.GuardarLibro(
+            libroEstacionB, libro.NumeroLibro, libro.AnioVigencia,
+            autorizacionSnapshot, vencimientoSnapshot)
+        Verificar("La segunda estación no sobrescribe una versión desactualizada del libro",
+                  Not guardadoEstacionB.Exito AndAlso guardadoEstacionB.Mensaje.Contains("otra estación"),
+                  guardadoEstacionB.Mensaje)
+
+        Dim restaurarLibro As Respuesta = protocolo.GuardarLibro(
+            New LibroProtocolo With {
+                .ID = idLibro, .NumeroLibro = libro.NumeroLibro, .AnioVigencia = libro.AnioVigencia,
+                .FechaAutorizacion = autorizacionSnapshot, .FechaVencimiento = vencimientoSnapshot,
+                .Estado = "Vigente"
+            },
+            libro.NumeroLibro, libro.AnioVigencia, autorizacionSnapshot, vencimientoSnapshot.AddDays(1))
+        Verificar("La prueba restaura la vigencia original del libro", restaurarLibro.Exito, restaurarLibro.Mensaje)
+
         Verificar("Libro duplicado (número y año) se rechaza con mensaje",
                   Not protocolo.GuardarLibro(New LibroProtocolo With {
                       .NumeroLibro = 1, .AnioVigencia = 2026,
