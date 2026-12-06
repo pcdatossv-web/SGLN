@@ -27,7 +27,7 @@ Public Class FrmVistaPreviaProtocolo
         Dim superficie As Graphics = e.Graphics
         superficie.Clear(Color.FromArgb(238, 240, 243))
         superficie.SmoothingMode = SmoothingMode.AntiAlias
-        superficie.TextRenderingHint = Drawing.Text.TextRenderingHint.ClearTypeGridFit
+        superficie.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit
 
         Const proporcionAnchoAlto As Single = 638.0F / 800.0F
         Dim anchoDisponible As Single = Math.Max(100.0F, pnlHoja.ClientSize.Width - 50.0F)
@@ -45,7 +45,7 @@ Public Class FrmVistaPreviaProtocolo
         superficie.FillRectangle(Brushes.White, hoja)
         superficie.DrawRectangle(Pens.Gray, hoja.X, hoja.Y, hoja.Width, hoja.Height)
 
-        Dim estadoAnterior As Drawing2D.GraphicsState = superficie.Save()
+        Dim estadoAnterior As System.Drawing.Drawing2D.GraphicsState = superficie.Save()
         superficie.TranslateTransform(hoja.X, hoja.Y)
         superficie.ScaleTransform(escala, escala)
 
@@ -80,7 +80,7 @@ Public Class FrmVistaPreviaProtocolo
             End Using
         End Using
 
-        Dim lineas As List(Of String) = AjustarTexto(superficie, _contenido, 488.0F, escala)
+        Dim lineas As List(Of String) = AjustarTexto(superficie, _contenido, 488.0F)
         Using fuenteContenido As New Font("Times New Roman", 13.0F, FontStyle.Regular, GraphicsUnit.Pixel)
             Dim cantidad As Integer = Math.Min(24, lineas.Count)
             For indice As Integer = 0 To cantidad - 1
@@ -107,8 +107,7 @@ Public Class FrmVistaPreviaProtocolo
 
     Private Shared Function AjustarTexto(superficie As Graphics,
                                          contenido As String,
-                                         anchoMaximo As Single,
-                                         escala As Single) As List(Of String)
+                                         anchoMaximo As Single) As List(Of String)
         Dim resultado As New List(Of String)()
         If String.IsNullOrWhiteSpace(contenido) Then Return resultado
 
