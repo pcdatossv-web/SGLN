@@ -1406,7 +1406,7 @@ Public Class FrmProtocolo
             cboVersionContenido.DataSource = _versionesContenido
             cboVersionContenido.DisplayMember = "Etiqueta"
             cboVersionContenido.ValueMember = "Numero_Version"
-            cboVersionContenido.SelectedValue = _versionContenido.Rows(0)("Numero_Version")
+            cboVersionContenido.SelectedValue = _versionesContenido.Rows(0)("Numero_Version")
             CargarVersionSeleccionada()
         Catch ex As Exception
             cboVersionContenido.DataSource = Nothing
