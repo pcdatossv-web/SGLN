@@ -90,6 +90,7 @@
     <Compile Include="Datos\Repositorios\EntidadRepositorio.vb" />
     <Compile Include="Datos\Repositorios\CasoRepositorio.vb" />
     <Compile Include="Datos\Repositorios\ProtocoloRepositorio.vb" />
+    <Compile Include="Datos\Repositorios\ContenidoInstrumentoRepositorio.vb" />
     <Compile Include="Datos\Repositorios\DocumentoRepositorio.vb" />
     <Compile Include="Datos\Repositorios\CumplimientoRepositorio.vb" />
     <Compile Include="Datos\Repositorios\AuditoriaRepositorio.vb" />
