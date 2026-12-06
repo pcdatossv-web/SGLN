@@ -1547,7 +1547,7 @@ Public Class FrmProtocolo
         End If
 
         Using vista As New FrmVistaPreviaProtocolo(
-            rtbContenido.Text,
+            rtbContenido.Rtf,
             Convert.ToInt32(nudNumeroEscritura.Value),
             _versionContenidoSeleccionada)
             vista.ShowDialog(Me)
