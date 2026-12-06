@@ -385,6 +385,58 @@ Public Class ServicioProtocolo
     End Function
 
     ' ------------------------------------------------------------------
+    ' Contenido versionado de instrumentos
+    ' ------------------------------------------------------------------
+
+    Private ReadOnly _contenidoInstrumento As New ContenidoInstrumentoRepositorio()
+
+    Public Function ObtenerContenidoInstrumento(idInstrumento As Integer) As DataTable
+        If idInstrumento <= 0 OrElse Not Permisos.TieneAccesoAlguno(
+            "protocolo.ver", "protocolo.gestionar", "protocolo.testimonios") Then Return New DataTable()
+        Return _contenidoInstrumento.ObtenerUltimaVersion(idInstrumento)
+    End Function
+
+    Public Function ObtenerVersionesContenidoInstrumento(idInstrumento As Integer) As DataTable
+        If idInstrumento <= 0 OrElse Not Permisos.TieneAccesoAlguno(
+            "protocolo.ver", "protocolo.gestionar", "protocolo.testimonios") Then Return New DataTable()
+        Return _contenidoInstrumento.ObtenerVersiones(idInstrumento)
+    End Function
+
+    Public Function GuardarContenidoInstrumento(idInstrumento As Integer,
+                                                contenido As String,
+                                                versionEsperada As Integer) As Respuesta
+        If Not Permisos.TieneAcceso("protocolo.gestionar") Then
+            Return Respuesta.Fallo("No tiene permiso para redactar instrumentos notariales.")
+        End If
+        Try
+            Dim nuevaVersion As Integer = 0
+            Dim motivo As String = String.Empty
+            If Not _contenidoInstrumento.GuardarNuevaVersion(
+                idInstrumento, contenido, versionEsperada, nuevaVersion, motivo) Then
+                Return Respuesta.Fallo(motivo)
+            End If
+            Return New Respuesta With {
+                .Exito = True,
+                .Mensaje = "Contenido guardado como versión " & nuevaVersion.ToString() & ".",
+                .ID = idInstrumento
+            }
+        Catch ex As UnauthorizedAccessException
+            Return Respuesta.Fallo("La sesión o los permisos cambiaron. Inicie sesión nuevamente o solicite el acceso correspondiente.")
+        Catch ex As ArgumentException
+            Return Respuesta.Fallo(ex.Message)
+        Catch ex As MySqlException When ManejoErroresMySql.EsConflictoTransitorio(ex)
+            RegistroErrores.Escribir("Protocolo - GuardarContenidoInstrumento - conflicto transitorio", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeReintento("No se pudo guardar el contenido de la escritura"))
+        Catch ex As ResultadoTransaccionInciertoException
+            RegistroErrores.Escribir("Protocolo - GuardarContenidoInstrumento - resultado incierto", ex)
+            Return Respuesta.Fallo(ManejoErroresMySql.MensajeResultadoIncierto())
+        Catch ex As Exception
+            RegistroErrores.Escribir("Protocolo - GuardarContenidoInstrumento", ex)
+            Return Respuesta.Fallo("No se pudo guardar el contenido de la escritura. Verifique la conexión.")
+        End Try
+    End Function
+
+    ' ------------------------------------------------------------------
     ' Comparecientes
     ' ------------------------------------------------------------------
 
