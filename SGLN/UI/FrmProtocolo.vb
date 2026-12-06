@@ -25,6 +25,12 @@ Public Class FrmProtocolo
     Private _objetoActoOriginal As String
     Private _comparecientesDisponibles As Boolean
     Private _permisosInicializados As Boolean
+    Private _versionesContenido As DataTable
+    Private _versionContenidoActual As Integer
+    Private _versionContenidoSeleccionada As Integer
+    Private _cargandoContenido As Boolean
+    Private _contenidoModificado As Boolean
+    Private _restaurandoSeleccion As Boolean
 
     Private Sub FrmProtocolo_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         If Not Permisos.TieneAccesoAlguno("protocolo.ver", "protocolo.gestionar", "protocolo.cerrar_libro", "protocolo.entregar", "protocolo.testimonios") Then
@@ -539,7 +545,13 @@ Public Class FrmProtocolo
     End Sub
 
     Private Sub dgvInstrumentos_SelectionChanged(sender As Object, e As EventArgs) Handles dgvInstrumentos.SelectionChanged
-        If _cargando Then Return
+        If _cargando OrElse _restaurandoSeleccion Then Return
+        If Not ConfirmarCambiosContenido() Then
+            _restaurandoSeleccion = True
+            If _idInstrumento > 0 Then SeleccionarInstrumento(_idInstrumento)
+            _restaurandoSeleccion = False
+            Return
+        End If
         Dim fila As DataRow = UtileriasUI.FilaActual(dgvInstrumentos)
         If fila Is Nothing Then
             ' No mantener el instrumento anterior si la selección queda vacía.
@@ -573,6 +585,7 @@ Public Class FrmProtocolo
             SeleccionarTexto(cboEstadoInstrumento, UtileriasUI.Texto(fila, "Estado"))
 
             CargarComparecientes()
+            CargarContenidoInstrumento(id)
             ActualizarEstadoAccionesContextuales()
             If _comparecientesDisponibles Then MostrarMensaje("", True)
         Catch ex As Exception
@@ -583,6 +596,7 @@ Public Class FrmProtocolo
     End Sub
 
     Private Sub LimpiarInstrumento()
+        LimpiarContenidoInstrumento()
         _idInstrumento = 0
         _numeroEscrituraOriginal = Nothing
         _fechaOtorgamientoOriginal = Nothing
@@ -1345,6 +1359,177 @@ Public Class FrmProtocolo
         btnGenerarIndice.Enabled = puedeGestionar AndAlso (libroCerrado OrElse libroEntregado)
         btnExportarIndice.Enabled = indiceDisponible AndAlso
             (Permisos.Puede("protocolo.ver") OrElse puedeGestionar)
+
+        Dim puedeEditarContenido As Boolean = puedeGestionar AndAlso libroVigente AndAlso instrumentoVigente
+        rtbContenido.ReadOnly = Not puedeEditarContenido OrElse
+            _versionContenidoSeleccionada <> _versionContenidoActual
+        cboVersionContenido.Enabled = instrumentoSeleccionado AndAlso
+            _versionesContenido IsNot Nothing AndAlso _versionesContenido.Rows.Count > 0
+        btnGuardarContenido.Enabled = puedeEditarContenido AndAlso
+            _versionContenidoSeleccionada = _versionContenidoActual AndAlso _contenidoModificado
+        btnRecargarContenido.Enabled = instrumentoSeleccionado
+    End Sub
+
+    ' ------------------------------------------------------------------
+    ' Redacción versionada de instrumentos
+    ' ------------------------------------------------------------------
+
+    Private Sub CargarContenidoInstrumento(id As Integer)
+        _cargandoContenido = True
+        Try
+            _versionContenidoActual = 0
+            _versionContenidoSeleccionada = 0
+            _contenidoModificado = False
+            _versionesContenido = _servicio.ObtenerVersionesContenidoInstrumento(id)
+
+            If _versionesContenido Is Nothing OrElse _versionesContenido.Rows.Count = 0 Then
+                cboVersionContenido.DataSource = Nothing
+                rtbContenido.Clear()
+                rtbContenido.ReadOnly = Not Permisos.Puede("protocolo.gestionar")
+                lblContenidoEstado.Text = "Esta escritura aún no tiene contenido redactado."
+                Return
+            End If
+
+            If Not _versionesContenido.Columns.Contains("Etiqueta") Then
+                _versionesContenido.Columns.Add("Etiqueta", GetType(String))
+            End If
+            For Each fila As DataRow In _versionesContenido.Rows
+                fila("Etiqueta") = "Versión " & Convert.ToInt32(fila("Numero_Version")).ToString()
+            Next
+
+            _versionContenidoActual = Convert.ToInt32(_versionesContenido.Rows(0)("Numero_Version"))
+            cboVersionContenido.DataSource = _versionesContenido
+            cboVersionContenido.DisplayMember = "Etiqueta"
+            cboVersionContenido.ValueMember = "Numero_Version"
+            cboVersionContenido.SelectedValue = _versionContenido.Rows(0)("Numero_Version")
+            CargarVersionSeleccionada()
+        Catch ex As Exception
+            cboVersionContenido.DataSource = Nothing
+            rtbContenido.Clear()
+            lblContenidoEstado.Text = "No se pudo cargar el contenido de la escritura."
+            RegistroErrores.Escribir("Protocolo - cargar contenido versionado", ex)
+        Finally
+            _cargandoContenido = False
+            ActualizarEstadoAccionesContextuales()
+        End Try
+    End Sub
+
+    Private Sub CargarVersionSeleccionada()
+        Dim fila As DataRowView = TryCast(cboVersionContenido.SelectedItem, DataRowView)
+        If fila Is Nothing Then
+            _versionContenidoSeleccionada = 0
+            rtbContenido.Clear()
+            rtbContenido.ReadOnly = Not Permisos.Puede("protocolo.gestionar")
+            _contenidoModificado = False
+            Return
+        End If
+
+        _cargandoContenido = True
+        Try
+            _versionContenidoSeleccionada = Convert.ToInt32(fila("Numero_Version"))
+            Dim contenido As String = Convert.ToString(fila("Contenido"))
+            If contenido.StartsWith("{\rtf", StringComparison.OrdinalIgnoreCase) Then
+                rtbContenido.Rtf = contenido
+            Else
+                rtbContenido.Text = contenido
+            End If
+            _contenidoModificado = False
+            Dim hash As String = Convert.ToString(fila("Hash_SHA256"))
+            lblContenidoEstado.Text = "Versión " & _versionContenidoSeleccionada.ToString() &
+                If(_versionContenidoSeleccionada = _versionContenidoActual, " (actual)", " (histórica, solo lectura)") &
+                " | SHA-256: " & hash
+        Catch ex As Exception
+            rtbContenido.Clear()
+            lblContenidoEstado.Text = "La versión seleccionada no se puede mostrar. Verifique su integridad."
+            RegistroErrores.Escribir("Protocolo - mostrar versión de contenido", ex)
+        Finally
+            _cargandoContenido = False
+            ActualizarEstadoAccionesContextuales()
+        End Try
+    End Sub
+
+    Private Sub LimpiarContenidoInstrumento()
+        _cargandoContenido = True
+        Try
+            _versionesContenido = Nothing
+            _versionContenidoActual = 0
+            _versionContenidoSeleccionada = 0
+            _contenidoModificado = False
+            cboVersionContenido.DataSource = Nothing
+            rtbContenido.Clear()
+            rtbContenido.ReadOnly = True
+            lblContenidoEstado.Text = "Seleccione una escritura vigente para redactar su contenido."
+        Finally
+            _cargandoContenido = False
+        End Try
+    End Sub
+
+    Private Function ConfirmarCambiosContenido() As Boolean
+        If Not _contenidoModificado Then Return True
+        Dim decision As DialogResult = MessageBox.Show(
+            "Hay cambios sin guardar en el contenido de esta escritura. ¿Desea guardarlos antes de continuar?",
+            "Contenido notarial sin guardar", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning)
+        If decision = DialogResult.Cancel Then Return False
+        If decision = DialogResult.No Then Return True
+        Return GuardarContenidoActual()
+    End Function
+
+    Private Function GuardarContenidoActual() As Boolean
+        If _idInstrumento <= 0 Then
+            UtileriasUI.MostrarError("Seleccione y guarde primero una escritura.")
+            Return False
+        End If
+        If Not Permisos.ExigirAccion("protocolo.gestionar") Then Return False
+        If _versionContenidoSeleccionada <> _versionContenidoActual Then
+            UtileriasUI.MostrarError("La versión histórica es de solo lectura. Seleccione la versión actual para continuar.")
+            Return False
+        End If
+        If String.IsNullOrWhiteSpace(rtbContenido.Text) Then
+            UtileriasUI.MostrarError("El contenido de la escritura no puede estar vacío.")
+            Return False
+        End If
+
+        Dim respuesta As Respuesta = _servicio.GuardarContenidoInstrumento(
+            _idInstrumento, rtbContenido.Rtf, _versionContenidoActual)
+        If Not respuesta.Exito Then
+            MostrarMensaje(respuesta.Mensaje, False)
+            Return False
+        End If
+
+        CargarContenidoInstrumento(_idInstrumento)
+        MostrarMensaje(respuesta.Mensaje, True)
+        Return True
+    End Function
+
+    Private Sub rtbContenido_TextChanged(sender As Object, e As EventArgs) Handles rtbContenido.TextChanged
+        If _cargandoContenido Then Return
+        _contenidoModificado = True
+        lblContenidoEstado.Text = "Hay cambios sin guardar."
+        ActualizarEstadoAccionesContextuales()
+    End Sub
+
+    Private Sub cboVersionContenido_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboVersionContenido.SelectedIndexChanged
+        If _cargandoContenido Then Return
+        If Not ConfirmarCambiosContenido() Then
+            _cargandoContenido = True
+            cboVersionContenido.SelectedValue = _versionContenidoSeleccionada
+            _cargandoContenido = False
+            Return
+        End If
+        CargarVersionSeleccionada()
+    End Sub
+
+    Private Sub btnGuardarContenido_Click(sender As Object, e As EventArgs) Handles btnGuardarContenido.Click
+        UtileriasUI.EjecutarUnaVez(btnGuardarContenido, Sub() GuardarContenidoActual())
+    End Sub
+
+    Private Sub btnRecargarContenido_Click(sender As Object, e As EventArgs) Handles btnRecargarContenido.Click
+        If Not ConfirmarCambiosContenido() Then Return
+        If _idInstrumento > 0 Then
+            CargarContenidoInstrumento(_idInstrumento)
+        Else
+            LimpiarContenidoInstrumento()
+        End If
     End Sub
 
     Private Sub dgvComparecientes_SelectionChanged(sender As Object, e As EventArgs) Handles dgvComparecientes.SelectionChanged
@@ -1415,6 +1600,7 @@ Public Class FrmProtocolo
     End Sub
 
     Private Sub btnNuevoInstrumento_Click(sender As Object, e As EventArgs) Handles btnNuevoInstrumento.Click
+        If Not ConfirmarCambiosContenido() Then Return
         LimpiarInstrumento()
         nudNumeroEscritura.Focus()
     End Sub
