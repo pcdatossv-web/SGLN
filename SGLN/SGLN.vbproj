@@ -109,6 +109,7 @@
     <Compile Include="Servicios\ServicioCasos.vb" />
     <Compile Include="Servicios\ServicioPlazos.vb" />
     <Compile Include="Servicios\ServicioProtocolo.vb" />
+    <Compile Include="Servicios\PerfilPapelProtocolo.vb" />
     <Compile Include="Servicios\ServicioDocumentos.vb" />
     <Compile Include="Servicios\ServicioIA.vb" />
     <Compile Include="Servicios\ServicioCumplimiento.vb" />
