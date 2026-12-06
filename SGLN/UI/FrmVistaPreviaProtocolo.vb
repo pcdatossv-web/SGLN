@@ -3,6 +3,7 @@ Imports System.Drawing
 Imports System.Drawing.Drawing2D
 Imports System.Drawing.Imaging
 Imports System.Runtime.InteropServices
+Imports System.Collections.Generic
 Imports System.Windows.Forms
 
 ''' <summary>
@@ -43,6 +44,8 @@ Public Class FrmVistaPreviaProtocolo
 
     Private ReadOnly _numeroEscritura As Integer
     Private ReadOnly _version As Integer
+    Private ReadOnly _iniciosPagina As New List(Of Integer)()
+    Private _paginaActual As Integer
 
     Public Sub New(contenidoRtf As String, numeroEscritura As Integer, version As Integer)
         InitializeComponent()
@@ -63,6 +66,10 @@ Public Class FrmVistaPreviaProtocolo
         End Try
 
         AddHandler pnlHoja.Paint, AddressOf pnlHoja_Paint
+        AddHandler btnPaginaAnterior.Click, AddressOf btnPaginaAnterior_Click
+        AddHandler btnPaginaSiguiente.Click, AddressOf btnPaginaSiguiente_Click
+        CalcularPaginacion()
+        ActualizarNavegacion()
     End Sub
 
     Private Sub pnlHoja_Paint(sender As Object, e As PaintEventArgs)
@@ -124,13 +131,9 @@ Public Class FrmVistaPreviaProtocolo
                 End Using
             End Using
 
-            Dim siguienteCaracter As Integer = DibujarContenidoRtf(superficie)
-            If siguienteCaracter < rtbRenderizador.TextLength Then
-                Using fuenteAviso As New Font("Segoe UI", 9.0F, FontStyle.Bold, GraphicsUnit.Pixel)
-                    superficie.DrawString("El contenido continúa en folios posteriores.",
-                                          fuenteAviso, Brushes.DarkRed, 95.0F, 746.0F)
-                End Using
-            ElseIf rtbRenderizador.TextLength = 0 Then
+            Dim inicioCaracter As Integer = If(_iniciosPagina.Count > 0, _iniciosPagina(_paginaActual), 0)
+            DibujarContenidoRtf(superficie, inicioCaracter)
+            If rtbRenderizador.TextLength = 0 Then
                 Using fuenteVacia As New Font("Segoe UI", 10.0F, FontStyle.Italic, GraphicsUnit.Pixel)
                     superficie.DrawString("No hay contenido redactado para previsualizar.",
                                           fuenteVacia, Brushes.Gray, 96.0F, yInicio - 15.0F)
@@ -145,7 +148,7 @@ Public Class FrmVistaPreviaProtocolo
     ''' Usa el motor nativo de RichTextBox para respetar formato, fuentes y párrafos RTF.
     ''' El bitmap temporal contiene solo texto; no incluye las líneas del papel.
     ''' </summary>
-    Private Function DibujarContenidoRtf(superficie As Graphics) As Integer
+    Private Function DibujarContenidoRtf(superficie As Graphics, inicioCaracter As Integer) As Integer
         Using pagina As New Bitmap(638, 800, PixelFormat.Format32bppRgb)
             pagina.SetResolution(96.0F, 96.0F)
             Dim siguiente As Integer = 0
@@ -169,7 +172,7 @@ Public Class FrmVistaPreviaProtocolo
                         .Right = PixelesATwips(638),
                         .Bottom = PixelesATwips(800)
                     }
-                    formato.chrg = New CHARRANGE With {.cpMin = 0, .cpMax = -1}
+                    formato.chrg = New CHARRANGE With {.cpMin = inicioCaracter, .cpMax = -1}
 
                     memoria = Marshal.AllocHGlobal(Marshal.SizeOf(GetType(FORMATRANGE)))
                     Marshal.StructureToPtr(formato, memoria, False)
@@ -187,6 +190,54 @@ Public Class FrmVistaPreviaProtocolo
         End Using
     End Function
 
+    Private Sub CalcularPaginacion()
+        _iniciosPagina.Clear()
+        _iniciosPagina.Add(0)
+
+        If rtbRenderizador.TextLength <= 0 Then Return
+
+        Dim inicio As Integer = 0
+        Dim intentos As Integer = 0
+        While inicio < rtbRenderizador.TextLength AndAlso intentos < 1000
+            Dim siguiente As Integer
+            Using prueba As New Bitmap(638, 800, PixelFormat.Format32bppRgb)
+                prueba.SetResolution(96.0F, 96.0F)
+                Using lienzo As Graphics = Graphics.FromImage(prueba)
+                    siguiente = DibujarContenidoRtf(lienzo, inicio)
+                End Using
+            End Using
+
+            If siguiente <= inicio Then Exit While
+            If siguiente < rtbRenderizador.TextLength Then _iniciosPagina.Add(siguiente)
+            inicio = siguiente
+            intentos += 1
+        End While
+
+        If inicio < rtbRenderizador.TextLength Then
+            lblNota.Text = "No se pudo calcular toda la paginación del contenido. Revise el formato RTF antes de imprimir."
+        End If
+    End Sub
+
+    Private Sub ActualizarNavegacion()
+        Dim total As Integer = Math.Max(1, _iniciosPagina.Count)
+        lblPagina.Text = "Folio " & (_paginaActual + 1).ToString() & " de " & total.ToString()
+        btnPaginaAnterior.Enabled = _paginaActual > 0
+        btnPaginaSiguiente.Enabled = _paginaActual < total - 1
+    End Sub
+
+    Private Sub btnPaginaAnterior_Click(sender As Object, e As EventArgs)
+        If _paginaActual <= 0 Then Return
+        _paginaActual -= 1
+        ActualizarNavegacion()
+        pnlHoja.Invalidate()
+    End Sub
+
+    Private Sub btnPaginaSiguiente_Click(sender As Object, e As EventArgs)
+        If _paginaActual >= _iniciosPagina.Count - 1 Then Return
+        _paginaActual += 1
+        ActualizarNavegacion()
+        pnlHoja.Invalidate()
+    End Sub
     Private Shared Function PixelesATwips(valor As Integer) As Integer
         Return CInt(Math.Round(CDbl(valor) * 15.0R))
     End Function
