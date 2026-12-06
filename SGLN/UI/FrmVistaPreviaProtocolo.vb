@@ -1,26 +1,67 @@
 Imports System
-Imports System.Collections.Generic
 Imports System.Drawing
 Imports System.Drawing.Drawing2D
+Imports System.Drawing.Imaging
+Imports System.Runtime.InteropServices
 Imports System.Windows.Forms
-Imports System.Text.RegularExpressions
 
 ''' <summary>
-''' Vista de referencia del papel protocolo. No contiene código de impresión:
-''' las líneas dibujadas aquí son exclusivamente una guía visual.
+''' Vista previa tipográfica del contenido RTF sobre una hoja esquemática.
+''' Las líneas son exclusivamente una guía de pantalla y nunca se imprimen.
 ''' </summary>
 Public Class FrmVistaPreviaProtocolo
 
-    Private ReadOnly _contenido As String
+    Private Const EM_FORMATRANGE As Integer = &H439
+
+    <StructLayout(LayoutKind.Sequential)>
+    Private Structure RECT
+        Public Left As Integer
+        Public Top As Integer
+        Public Right As Integer
+        Public Bottom As Integer
+    End Structure
+
+    <StructLayout(LayoutKind.Sequential)>
+    Private Structure CHARRANGE
+        Public cpMin As Integer
+        Public cpMax As Integer
+    End Structure
+
+    <StructLayout(LayoutKind.Sequential)>
+    Private Structure FORMATRANGE
+        Public hdc As IntPtr
+        Public hdcTarget As IntPtr
+        Public rc As RECT
+        Public rcPage As RECT
+        Public chrg As CHARRANGE
+    End Structure
+
+    <DllImport("user32.dll", CharSet:=CharSet.Auto)>
+    Private Shared Function SendMessage(hWnd As IntPtr, msg As Integer,
+                                         wParam As IntPtr, lParam As IntPtr) As IntPtr
+    End Function
+
     Private ReadOnly _numeroEscritura As Integer
     Private ReadOnly _version As Integer
 
-    Public Sub New(contenido As String, numeroEscritura As Integer, version As Integer)
+    Public Sub New(contenidoRtf As String, numeroEscritura As Integer, version As Integer)
         InitializeComponent()
-        _contenido = If(contenido, String.Empty)
         _numeroEscritura = numeroEscritura
         _version = version
         Text = "Vista previa de protocolo - Escritura " & numeroEscritura.ToString()
+
+        Try
+            If String.IsNullOrWhiteSpace(contenidoRtf) Then
+                rtbRenderizador.Clear()
+            Else
+                rtbRenderizador.Rtf = contenidoRtf
+            End If
+        Catch ex As ArgumentException
+            rtbRenderizador.Text = contenidoRtf
+            lblNota.Text = "El contenido almacenado no contiene RTF válido; se muestra como texto plano. " &
+                           "La vista sigue siendo referencial y no habilita impresión."
+        End Try
+
         AddHandler pnlHoja.Paint, AddressOf pnlHoja_Paint
     End Sub
 
@@ -41,104 +82,112 @@ Public Class FrmVistaPreviaProtocolo
         Dim hoja As New RectangleF(xHoja, yHoja, anchoHoja, altoHoja)
 
         Using sombra As New SolidBrush(Color.FromArgb(35, 0, 0, 0))
-            superficie.FillRectangle(sombra, hoja.X + 5.0F * escala, hoja.Y + 6.0F * escala, hoja.Width, hoja.Height)
+            superficie.FillRectangle(sombra, hoja.X + 5.0F * escala,
+                                      hoja.Y + 6.0F * escala, hoja.Width, hoja.Height)
         End Using
         superficie.FillRectangle(Brushes.White, hoja)
         superficie.DrawRectangle(Pens.Gray, hoja.X, hoja.Y, hoja.Width, hoja.Height)
 
-        Dim estadoAnterior As System.Drawing.Drawing2D.GraphicsState = superficie.Save()
-        superficie.TranslateTransform(hoja.X, hoja.Y)
-        superficie.ScaleTransform(escala, escala)
+        Dim estadoAnterior As GraphicsState = superficie.Save()
+        Try
+            superficie.TranslateTransform(hoja.X, hoja.Y)
+            superficie.ScaleTransform(escala, escala)
 
-        Using fuenteTitulo As New Font("Segoe UI", 10.0F, FontStyle.Bold, GraphicsUnit.Pixel)
-            Using formato As New StringFormat()
-                formato.Alignment = StringAlignment.Center
-                superficie.DrawString("PAPEL PARA PROTOCOLO", fuenteTitulo, Brushes.RoyalBlue,
-                                      New RectangleF(100.0F, 18.0F, 438.0F, 24.0F), formato)
+            Using fuenteTitulo As New Font("Segoe UI", 10.0F, FontStyle.Bold, GraphicsUnit.Pixel)
+                Using formato As New StringFormat()
+                    formato.Alignment = StringAlignment.Center
+                    superficie.DrawString("PAPEL PARA PROTOCOLO", fuenteTitulo, Brushes.RoyalBlue,
+                                          New RectangleF(100.0F, 18.0F, 438.0F, 24.0F), formato)
+                End Using
             End Using
-        End Using
 
-        Using fuenteDatos As New Font("Segoe UI", 8.0F, FontStyle.Regular, GraphicsUnit.Pixel)
-            superficie.DrawString("Escritura N.º " & _numeroEscritura.ToString() &
-                                  "    |    Versión " & If(_version > 0, _version.ToString(), "borrador"),
-                                  fuenteDatos, Brushes.DimGray, 92.0F, 120.0F)
-        End Using
-
-        Const xInicio As Single = 90.0F
-        Const xFin As Single = 600.0F
-        Const yInicio As Single = 153.0F
-        Const yFin As Single = 731.0F
-        Dim separacion As Single = (yFin - yInicio) / 23.0F
-
-        Using lapizGuia As New Pen(Color.FromArgb(125, 65, 95, 190), 0.8F)
-            Using fuenteNumero As New Font("Segoe UI", 8.0F, FontStyle.Regular, GraphicsUnit.Pixel)
-                For indice As Integer = 0 To 23
-                    Dim y As Single = yInicio + indice * separacion
-                    superficie.DrawLine(lapizGuia, xInicio, y, xFin, y)
-                    superficie.DrawString((indice + 1).ToString(), fuenteNumero,
-                                          Brushes.RoyalBlue, 78.0F, y - 6.0F)
-                Next
+            Using fuenteDatos As New Font("Segoe UI", 8.0F, FontStyle.Regular, GraphicsUnit.Pixel)
+                superficie.DrawString("Escritura N.º " & _numeroEscritura.ToString() &
+                                      "    |    Versión " & If(_version > 0, _version.ToString(), "borrador"),
+                                      fuenteDatos, Brushes.DimGray, 92.0F, 120.0F)
             End Using
-        End Using
 
-        Dim lineas As List(Of String) = AjustarTexto(_contenido, 488.0F)
-        Using fuenteContenido As New Font("Times New Roman", 13.0F, FontStyle.Regular, GraphicsUnit.Pixel)
-            Dim cantidad As Integer = Math.Min(24, lineas.Count)
-            For indice As Integer = 0 To cantidad - 1
-                Dim y As Single = yInicio + indice * separacion - fuenteContenido.GetHeight(superficie) + 2.0F
-                superficie.DrawString(lineas(indice), fuenteContenido, Brushes.Black,
-                                      New PointF(96.0F, y))
-            Next
-        End Using
+            Const xInicio As Single = 90.0F
+            Const xFin As Single = 600.0F
+            Const yInicio As Single = 153.0F
+            Const yFin As Single = 731.0F
+            Dim separacion As Single = (yFin - yInicio) / 23.0F
 
-        If lineas.Count > 24 Then
-            Using fuenteAviso As New Font("Segoe UI", 9.0F, FontStyle.Bold, GraphicsUnit.Pixel)
-                superficie.DrawString("El contenido continúa en folios posteriores.",
-                                      fuenteAviso, Brushes.DarkRed, 95.0F, 746.0F)
+            Using lapizGuia As New Pen(Color.FromArgb(125, 65, 95, 190), 0.8F)
+                Using fuenteNumero As New Font("Segoe UI", 8.0F, FontStyle.Regular, GraphicsUnit.Pixel)
+                    For indice As Integer = 0 To 23
+                        Dim y As Single = yInicio + indice * separacion
+                        superficie.DrawLine(lapizGuia, xInicio, y, xFin, y)
+                        superficie.DrawString((indice + 1).ToString(), fuenteNumero,
+                                              Brushes.RoyalBlue, 78.0F, y - 6.0F)
+                    Next
+                End Using
             End Using
-        ElseIf lineas.Count = 0 Then
-            Using fuenteVacia As New Font("Segoe UI", 10.0F, FontStyle.Italic, GraphicsUnit.Pixel)
-                superficie.DrawString("No hay contenido redactado para previsualizar.",
-                                      fuenteVacia, Brushes.Gray, 96.0F, yInicio - 15.0F)
-            End Using
-        End If
 
-        superficie.Restore(estadoAnterior)
+            Dim siguienteCaracter As Integer = DibujarContenidoRtf(superficie)
+            If siguienteCaracter < rtbRenderizador.TextLength Then
+                Using fuenteAviso As New Font("Segoe UI", 9.0F, FontStyle.Bold, GraphicsUnit.Pixel)
+                    superficie.DrawString("El contenido continúa en folios posteriores.",
+                                          fuenteAviso, Brushes.DarkRed, 95.0F, 746.0F)
+                End Using
+            ElseIf rtbRenderizador.TextLength = 0 Then
+                Using fuenteVacia As New Font("Segoe UI", 10.0F, FontStyle.Italic, GraphicsUnit.Pixel)
+                    superficie.DrawString("No hay contenido redactado para previsualizar.",
+                                          fuenteVacia, Brushes.Gray, 96.0F, yInicio - 15.0F)
+                End Using
+            End If
+        Finally
+            superficie.Restore(estadoAnterior)
+        End Try
     End Sub
 
-    Private Shared Function AjustarTexto(contenido As String,
-                                         anchoMaximo As Single) As List(Of String)
-        Dim resultado As New List(Of String)()
-        If String.IsNullOrWhiteSpace(contenido) Then Return resultado
+    ''' <summary>
+    ''' Usa el motor nativo de RichTextBox para respetar formato, fuentes y párrafos RTF.
+    ''' El bitmap temporal contiene solo texto; no incluye las líneas del papel.
+    ''' </summary>
+    Private Function DibujarContenidoRtf(superficie As Graphics) As Integer
+        Using pagina As New Bitmap(638, 800, PixelFormat.Format32bppPArgb)
+            pagina.SetResolution(96.0F, 96.0F)
+            Using lienzo As Graphics = Graphics.FromImage(pagina)
+                lienzo.Clear(Color.Transparent)
+                Dim hdc As IntPtr = lienzo.GetHdc()
+                Dim siguiente As Integer = 0
+                Dim memoria As IntPtr = IntPtr.Zero
+                Try
+                    Dim formato As New FORMATRANGE()
+                    formato.hdc = hdc
+                    formato.hdcTarget = hdc
+                    formato.rc = New RECT With {
+                        .Left = PixelesATwips(96),
+                        .Top = PixelesATwips(137),
+                        .Right = PixelesATwips(596),
+                        .Bottom = PixelesATwips(731)
+                    }
+                    formato.rcPage = New RECT With {
+                        .Left = 0,
+                        .Top = 0,
+                        .Right = PixelesATwips(638),
+                        .Bottom = PixelesATwips(800)
+                    }
+                    formato.chrg = New CHARRANGE With {.cpMin = 0, .cpMax = -1}
 
-        Using fuenteMedida As New Font("Times New Roman", 13.0F, FontStyle.Regular, GraphicsUnit.Pixel)
-            Dim textoNormalizado As String = Regex.Replace(contenido, "\r\n?", "\n")
-            Dim parrafos As String() = textoNormalizado.Split(New Char() {Convert.ToChar(10)}, StringSplitOptions.None)
-            For Each parrafo As String In parrafos
-                If String.IsNullOrWhiteSpace(parrafo) Then
-                    resultado.Add(String.Empty)
-                    Continue For
-                End If
-
-                Dim actual As String = String.Empty
-                Dim palabras As String() = parrafo.Split(New Char() {" "c, Convert.ToChar(9)}, StringSplitOptions.RemoveEmptyEntries)
-                For Each palabra As String In palabras
-                    Dim candidato As String = If(actual.Length = 0, palabra, actual & " " & palabra)
-                    If actual.Length > 0 AndAlso
-                       TextRenderer.MeasureText(candidato, fuenteMedida,
-                           New Size(CInt(anchoMaximo), 1000),
-                           TextFormatFlags.NoPadding Or TextFormatFlags.SingleLine).Width > anchoMaximo Then
-                        resultado.Add(actual)
-                        actual = palabra
-                    Else
-                        actual = candidato
-                    End If
-                Next
-                If actual.Length > 0 Then resultado.Add(actual)
-            Next
+                    memoria = Marshal.AllocHGlobal(Marshal.SizeOf(GetType(FORMATRANGE)))
+                    Marshal.StructureToPtr(formato, memoria, False)
+                    siguiente = CInt(SendMessage(rtbRenderizador.Handle, EM_FORMATRANGE,
+                                                 New IntPtr(1), memoria).ToInt64())
+                Finally
+                    If memoria <> IntPtr.Zero Then Marshal.FreeHGlobal(memoria)
+                    lienzo.ReleaseHdc(hdc)
+                    SendMessage(rtbRenderizador.Handle, EM_FORMATRANGE, IntPtr.Zero, IntPtr.Zero)
+                End Try
+            End Using
+            superficie.DrawImage(pagina, 0.0F, 0.0F)
+            Return siguiente
         End Using
+    End Function
 
-        Return resultado
+    Private Shared Function PixelesATwips(valor As Integer) As Integer
+        Return CInt(Math.Round(CDbl(valor) * 15.0R))
     End Function
 
 End Class
