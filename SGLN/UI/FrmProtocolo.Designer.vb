@@ -93,6 +93,13 @@ Partial Class FrmProtocolo
         Me.btnGenerarIndice = New System.Windows.Forms.Button()
         Me.btnExportarIndice = New System.Windows.Forms.Button()
         Me.lblIndiceInfo = New System.Windows.Forms.Label()
+        Me.tabContenido = New System.Windows.Forms.TabPage()
+        Me.lblVersionContenido = New System.Windows.Forms.Label()
+        Me.cboVersionContenido = New System.Windows.Forms.ComboBox()
+        Me.lblContenidoEstado = New System.Windows.Forms.Label()
+        Me.rtbContenido = New System.Windows.Forms.RichTextBox()
+        Me.btnGuardarContenido = New System.Windows.Forms.Button()
+        Me.btnRecargarContenido = New System.Windows.Forms.Button()
         Me.tabPrincipal.SuspendLayout()
         Me.tabLibros.SuspendLayout()
         CType(Me.dgvLibros, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -156,6 +163,7 @@ Partial Class FrmProtocolo
         Me.tabPrincipal.Controls.Add(Me.tabInstrumentos)
         Me.tabPrincipal.Controls.Add(Me.tabTestimonios)
         Me.tabPrincipal.Controls.Add(Me.tabIndice)
+        Me.tabPrincipal.Controls.Add(Me.tabContenido)
         Me.tabPrincipal.Location = New System.Drawing.Point(12, 52)
         Me.tabPrincipal.Name = "tabPrincipal"
         Me.tabPrincipal.SelectedIndex = 0
@@ -920,6 +928,81 @@ Partial Class FrmProtocolo
         Me.lblIndiceInfo.Size = New System.Drawing.Size(825, 25)
         Me.lblIndiceInfo.TabIndex = 3
         '
+        '
+        ' tabContenido
+        '
+        Me.tabContenido.Controls.Add(Me.lblVersionContenido)
+        Me.tabContenido.Controls.Add(Me.cboVersionContenido)
+        Me.tabContenido.Controls.Add(Me.lblContenidoEstado)
+        Me.tabContenido.Controls.Add(Me.rtbContenido)
+        Me.tabContenido.Controls.Add(Me.btnGuardarContenido)
+        Me.tabContenido.Controls.Add(Me.btnRecargarContenido)
+        Me.tabContenido.Location = New System.Drawing.Point(4, 24)
+        Me.tabContenido.Name = "tabContenido"
+        Me.tabContenido.Padding = New System.Windows.Forms.Padding(3)
+        Me.tabContenido.Size = New System.Drawing.Size(1192, 632)
+        Me.tabContenido.TabIndex = 4
+        Me.tabContenido.Text = "Redacción de escritura"
+        Me.tabContenido.UseVisualStyleBackColor = True
+        '
+        ' lblVersionContenido
+        '
+        Me.lblVersionContenido.AutoSize = True
+        Me.lblVersionContenido.Location = New System.Drawing.Point(12, 15)
+        Me.lblVersionContenido.Name = "lblVersionContenido"
+        Me.lblVersionContenido.Size = New System.Drawing.Size(48, 15)
+        Me.lblVersionContenido.TabIndex = 0
+        Me.lblVersionContenido.Text = "Versión:"
+        '
+        ' cboVersionContenido
+        '
+        Me.cboVersionContenido.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cboVersionContenido.FormattingEnabled = True
+        Me.cboVersionContenido.Location = New System.Drawing.Point(70, 11)
+        Me.cboVersionContenido.Name = "cboVersionContenido"
+        Me.cboVersionContenido.Size = New System.Drawing.Size(150, 23)
+        Me.cboVersionContenido.TabIndex = 1
+        '
+        ' lblContenidoEstado
+        '
+        Me.lblContenidoEstado.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
+        Me.lblContenidoEstado.AutoEllipsis = True
+        Me.lblContenidoEstado.Location = New System.Drawing.Point(240, 14)
+        Me.lblContenidoEstado.Name = "lblContenidoEstado"
+        Me.lblContenidoEstado.Size = New System.Drawing.Size(930, 20)
+        Me.lblContenidoEstado.TabIndex = 2
+        Me.lblContenidoEstado.Text = "Seleccione una escritura vigente para redactar su contenido."
+        '
+        ' rtbContenido
+        '
+        Me.rtbContenido.Anchor = CType((((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Bottom) Or System.Windows.Forms.AnchorStyles.Left) Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.rtbContenido.DetectUrls = False
+        Me.rtbContenido.Font = New System.Drawing.Font("Times New Roman", 12.0!)
+        Me.rtbContenido.Location = New System.Drawing.Point(12, 45)
+        Me.rtbContenido.Name = "rtbContenido"
+        Me.rtbContenido.Size = New System.Drawing.Size(1165, 520)
+        Me.rtbContenido.TabIndex = 3
+        Me.rtbContenido.Text = ""
+        '
+        ' btnGuardarContenido
+        '
+        Me.btnGuardarContenido.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
+        Me.btnGuardarContenido.Location = New System.Drawing.Point(12, 578)
+        Me.btnGuardarContenido.Name = "btnGuardarContenido"
+        Me.btnGuardarContenido.Size = New System.Drawing.Size(160, 30)
+        Me.btnGuardarContenido.TabIndex = 4
+        Me.btnGuardarContenido.Text = "Guardar nueva versión"
+        Me.btnGuardarContenido.UseVisualStyleBackColor = True
+        '
+        ' btnRecargarContenido
+        '
+        Me.btnRecargarContenido.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
+        Me.btnRecargarContenido.Location = New System.Drawing.Point(182, 578)
+        Me.btnRecargarContenido.Name = "btnRecargarContenido"
+        Me.btnRecargarContenido.Size = New System.Drawing.Size(140, 30)
+        Me.btnRecargarContenido.TabIndex = 5
+        Me.btnRecargarContenido.Text = "Recargar versión"
+        Me.btnRecargarContenido.UseVisualStyleBackColor = True
         ' FrmProtocolo
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(7.0!, 15.0!)
@@ -958,6 +1041,7 @@ Partial Class FrmProtocolo
         Me.grpTestimonio.PerformLayout()
         Me.tabIndice.ResumeLayout(False)
         CType(Me.dgvIndice, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.tabContenido.ResumeLayout(False)
         Me.ResumeLayout(False)
         Me.PerformLayout()
     End Sub
@@ -1038,4 +1122,11 @@ Partial Class FrmProtocolo
     Friend WithEvents btnGenerarIndice As System.Windows.Forms.Button
     Friend WithEvents btnExportarIndice As System.Windows.Forms.Button
     Friend WithEvents lblIndiceInfo As System.Windows.Forms.Label
+    Friend WithEvents tabContenido As System.Windows.Forms.TabPage
+    Friend WithEvents lblVersionContenido As System.Windows.Forms.Label
+    Friend WithEvents cboVersionContenido As System.Windows.Forms.ComboBox
+    Friend WithEvents lblContenidoEstado As System.Windows.Forms.Label
+    Friend WithEvents rtbContenido As System.Windows.Forms.RichTextBox
+    Friend WithEvents btnGuardarContenido As System.Windows.Forms.Button
+    Friend WithEvents btnRecargarContenido As System.Windows.Forms.Button
 End Class
