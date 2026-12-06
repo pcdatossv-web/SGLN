@@ -29,7 +29,7 @@ Partial Class FrmVistaPreviaProtocolo
         Me.lblNota.Name = "lblNota"
         Me.lblNota.Size = New System.Drawing.Size(860, 36)
         Me.lblNota.TabIndex = 0
-        Me.lblNota.Text = "Vista referencial: las líneas azules son una guía visual y no se enviarán a impresión. La escala y posición aún requieren calibración con el papel físico."
+        Me.lblNota.Text = "Vista esquemática basada en la referencia de 24 líneas. No reproduce el sello ni medidas oficiales; las líneas no se imprimirán. El texto usa formato tipográfico de referencia y requiere calibración física."
         '
         ' pnlHoja
         '
