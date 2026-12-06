@@ -56,7 +56,7 @@ Partial Class FrmVistaPreviaProtocolo
         '
         ' btnPaginaAnterior
         Me.btnPaginaAnterior.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
-        Me.btnPaginaAnterior.Location = New System.Drawing.Point(520, 684)
+        Me.btnPaginaAnterior.Location = New System.Drawing.Point(12, 684)
         Me.btnPaginaAnterior.Name = "btnPaginaAnterior"
         Me.btnPaginaAnterior.Size = New System.Drawing.Size(100, 30)
         Me.btnPaginaAnterior.TabIndex = 2
@@ -65,7 +65,7 @@ Partial Class FrmVistaPreviaProtocolo
         '
         ' lblPagina
         Me.lblPagina.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
-        Me.lblPagina.Location = New System.Drawing.Point(625, 689)
+        Me.lblPagina.Location = New System.Drawing.Point(117, 689)
         Me.lblPagina.Name = "lblPagina"
         Me.lblPagina.Size = New System.Drawing.Size(90, 20)
         Me.lblPagina.TabIndex = 3
@@ -74,7 +74,7 @@ Partial Class FrmVistaPreviaProtocolo
         '
         ' btnPaginaSiguiente
         Me.btnPaginaSiguiente.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
-        Me.btnPaginaSiguiente.Location = New System.Drawing.Point(715, 684)
+        Me.btnPaginaSiguiente.Location = New System.Drawing.Point(207, 684)
         Me.btnPaginaSiguiente.Name = "btnPaginaSiguiente"
         Me.btnPaginaSiguiente.Size = New System.Drawing.Size(100, 30)
         Me.btnPaginaSiguiente.TabIndex = 4
