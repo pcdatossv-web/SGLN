@@ -148,10 +148,10 @@ Public Class FrmVistaPreviaProtocolo
     Private Function DibujarContenidoRtf(superficie As Graphics) As Integer
         Using pagina As New Bitmap(638, 800, PixelFormat.Format32bppRgb)
             pagina.SetResolution(96.0F, 96.0F)
+            Dim siguiente As Integer = 0
             Using lienzo As Graphics = Graphics.FromImage(pagina)
                 lienzo.Clear(Color.White)
                 Dim hdc As IntPtr = lienzo.GetHdc()
-                Dim siguiente As Integer = 0
                 Dim memoria As IntPtr = IntPtr.Zero
                 Try
                     Dim formato As New FORMATRANGE()
