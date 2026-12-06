@@ -21,6 +21,9 @@ Partial Class FrmVistaPreviaProtocolo
         Me.rtbRenderizador = New System.Windows.Forms.RichTextBox()
         Me.pnlHoja = New PanelVistaProtocolo()
         Me.btnCerrar = New System.Windows.Forms.Button()
+        Me.btnPaginaAnterior = New System.Windows.Forms.Button()
+        Me.btnPaginaSiguiente = New System.Windows.Forms.Button()
+        Me.lblPagina = New System.Windows.Forms.Label()
         Me.SuspendLayout()
         '
         ' rtbRenderizador
@@ -51,6 +54,33 @@ Partial Class FrmVistaPreviaProtocolo
         Me.pnlHoja.Size = New System.Drawing.Size(860, 620)
         Me.pnlHoja.TabIndex = 1
         '
+        ' btnPaginaAnterior
+        Me.btnPaginaAnterior.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
+        Me.btnPaginaAnterior.Location = New System.Drawing.Point(520, 684)
+        Me.btnPaginaAnterior.Name = "btnPaginaAnterior"
+        Me.btnPaginaAnterior.Size = New System.Drawing.Size(100, 30)
+        Me.btnPaginaAnterior.TabIndex = 2
+        Me.btnPaginaAnterior.Text = "Anterior"
+        Me.btnPaginaAnterior.UseVisualStyleBackColor = True
+        '
+        ' lblPagina
+        Me.lblPagina.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
+        Me.lblPagina.Location = New System.Drawing.Point(625, 689)
+        Me.lblPagina.Name = "lblPagina"
+        Me.lblPagina.Size = New System.Drawing.Size(90, 20)
+        Me.lblPagina.TabIndex = 3
+        Me.lblPagina.Text = "Folio 1 de 1"
+        Me.lblPagina.TextAlign = System.Drawing.ContentAlignment.MiddleCenter
+        '
+        ' btnPaginaSiguiente
+        Me.btnPaginaSiguiente.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
+        Me.btnPaginaSiguiente.Location = New System.Drawing.Point(715, 684)
+        Me.btnPaginaSiguiente.Name = "btnPaginaSiguiente"
+        Me.btnPaginaSiguiente.Size = New System.Drawing.Size(100, 30)
+        Me.btnPaginaSiguiente.TabIndex = 4
+        Me.btnPaginaSiguiente.Text = "Siguiente"
+        Me.btnPaginaSiguiente.UseVisualStyleBackColor = True
+        '
         ' btnCerrar
         '
         Me.btnCerrar.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
@@ -70,6 +100,9 @@ Partial Class FrmVistaPreviaProtocolo
         Me.CancelButton = Me.btnCerrar
         Me.ClientSize = New System.Drawing.Size(884, 726)
         Me.Controls.Add(Me.rtbRenderizador)
+        Me.Controls.Add(Me.btnPaginaSiguiente)
+        Me.Controls.Add(Me.lblPagina)
+        Me.Controls.Add(Me.btnPaginaAnterior)
         Me.Controls.Add(Me.btnCerrar)
         Me.Controls.Add(Me.pnlHoja)
         Me.Controls.Add(Me.lblNota)
@@ -85,4 +118,7 @@ Partial Class FrmVistaPreviaProtocolo
     Friend WithEvents rtbRenderizador As System.Windows.Forms.RichTextBox
     Friend WithEvents pnlHoja As PanelVistaProtocolo
     Friend WithEvents btnCerrar As System.Windows.Forms.Button
+    Friend WithEvents btnPaginaAnterior As System.Windows.Forms.Button
+    Friend WithEvents btnPaginaSiguiente As System.Windows.Forms.Button
+    Friend WithEvents lblPagina As System.Windows.Forms.Label
 End Class
