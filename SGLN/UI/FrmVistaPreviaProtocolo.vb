@@ -146,10 +146,10 @@ Public Class FrmVistaPreviaProtocolo
     ''' El bitmap temporal contiene solo texto; no incluye las líneas del papel.
     ''' </summary>
     Private Function DibujarContenidoRtf(superficie As Graphics) As Integer
-        Using pagina As New Bitmap(638, 800, PixelFormat.Format32bppPArgb)
+        Using pagina As New Bitmap(638, 800, PixelFormat.Format32bppRgb)
             pagina.SetResolution(96.0F, 96.0F)
             Using lienzo As Graphics = Graphics.FromImage(pagina)
-                lienzo.Clear(Color.Transparent)
+                lienzo.Clear(Color.White)
                 Dim hdc As IntPtr = lienzo.GetHdc()
                 Dim siguiente As Integer = 0
                 Dim memoria As IntPtr = IntPtr.Zero
@@ -181,6 +181,7 @@ Public Class FrmVistaPreviaProtocolo
                     SendMessage(rtbRenderizador.Handle, EM_FORMATRANGE, IntPtr.Zero, IntPtr.Zero)
                 End Try
             End Using
+            pagina.MakeTransparent(Color.White)
             superficie.DrawImage(pagina, 0.0F, 0.0F)
             Return siguiente
         End Using
