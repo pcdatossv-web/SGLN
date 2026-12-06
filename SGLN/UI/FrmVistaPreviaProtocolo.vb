@@ -3,6 +3,7 @@ Imports System.Collections.Generic
 Imports System.Drawing
 Imports System.Drawing.Drawing2D
 Imports System.Windows.Forms
+Imports System.Text.RegularExpressions
 
 ''' <summary>
 ''' Vista de referencia del papel protocolo. No contiene código de impresión:
@@ -111,8 +112,8 @@ Public Class FrmVistaPreviaProtocolo
         If String.IsNullOrWhiteSpace(contenido) Then Return resultado
 
         Using fuenteMedida As New Font("Times New Roman", 13.0F, FontStyle.Regular, GraphicsUnit.Pixel)
-            Dim textoNormalizado As String = contenido.Replace(vbCrLf, vbLf).Replace(vbCr, vbLf)
-            Dim parrafos As String() = textoNormalizado.Split(New Char() {ChrW(10)}, StringSplitOptions.None)
+            Dim textoNormalizado As String = Regex.Replace(contenido, "\r\n?", "\n")
+            Dim parrafos As String() = textoNormalizado.Split(New Char() {Convert.ToChar(10)}, StringSplitOptions.None)
             For Each parrafo As String In parrafos
                 If String.IsNullOrWhiteSpace(parrafo) Then
                     resultado.Add(String.Empty)
@@ -120,7 +121,7 @@ Public Class FrmVistaPreviaProtocolo
                 End If
 
                 Dim actual As String = String.Empty
-                Dim palabras As String() = parrafo.Split(New Char() {" "c, ChrW(9)}, StringSplitOptions.RemoveEmptyEntries)
+                Dim palabras As String() = parrafo.Split(New Char() {" "c, Convert.ToChar(9)}, StringSplitOptions.RemoveEmptyEntries)
                 For Each palabra As String In palabras
                     Dim candidato As String = If(actual.Length = 0, palabra, actual & " " & palabra)
                     If actual.Length > 0 AndAlso
