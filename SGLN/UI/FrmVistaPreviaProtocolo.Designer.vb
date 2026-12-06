@@ -18,9 +18,20 @@ Partial Class FrmVistaPreviaProtocolo
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
         Me.lblNota = New System.Windows.Forms.Label()
+        Me.rtbRenderizador = New System.Windows.Forms.RichTextBox()
         Me.pnlHoja = New PanelVistaProtocolo()
         Me.btnCerrar = New System.Windows.Forms.Button()
         Me.SuspendLayout()
+        '
+        ' rtbRenderizador
+        '
+        Me.rtbRenderizador.BorderStyle = System.Windows.Forms.BorderStyle.None
+        Me.rtbRenderizador.DetectUrls = False
+        Me.rtbRenderizador.Location = New System.Drawing.Point(0, 0)
+        Me.rtbRenderizador.Name = "rtbRenderizador"
+        Me.rtbRenderizador.Size = New System.Drawing.Size(1, 1)
+        Me.rtbRenderizador.TabStop = False
+        Me.rtbRenderizador.Visible = False
         '
         ' lblNota
         '
@@ -58,6 +69,7 @@ Partial Class FrmVistaPreviaProtocolo
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
         Me.CancelButton = Me.btnCerrar
         Me.ClientSize = New System.Drawing.Size(884, 726)
+        Me.Controls.Add(Me.rtbRenderizador)
         Me.Controls.Add(Me.btnCerrar)
         Me.Controls.Add(Me.pnlHoja)
         Me.Controls.Add(Me.lblNota)
@@ -70,6 +82,7 @@ Partial Class FrmVistaPreviaProtocolo
     End Sub
 
     Friend WithEvents lblNota As System.Windows.Forms.Label
+    Friend WithEvents rtbRenderizador As System.Windows.Forms.RichTextBox
     Friend WithEvents pnlHoja As PanelVistaProtocolo
     Friend WithEvents btnCerrar As System.Windows.Forms.Button
 End Class
