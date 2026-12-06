@@ -45,6 +45,7 @@ Public Class FrmProtocolo
         AddHandler cboVersionContenido.SelectedIndexChanged, AddressOf cboVersionContenido_SelectedIndexChanged
         AddHandler btnGuardarContenido.Click, AddressOf btnGuardarContenido_Click
         AddHandler btnRecargarContenido.Click, AddressOf btnRecargarContenido_Click
+        AddHandler btnVistaPreviaContenido.Click, AddressOf btnVistaPreviaContenido_Click
 
         ' Reflejar en la captura las mismas restricciones temporales del servicio.
         ' El control incluye hora; limitarlo a Date.Today (00:00) impedía cargar o capturar
@@ -1373,6 +1374,8 @@ Public Class FrmProtocolo
         btnGuardarContenido.Enabled = puedeEditarContenido AndAlso
             _versionContenidoSeleccionada = _versionContenidoActual AndAlso _contenidoModificado
         btnRecargarContenido.Enabled = instrumentoSeleccionado
+        btnVistaPreviaContenido.Enabled = instrumentoSeleccionado AndAlso
+            Not String.IsNullOrWhiteSpace(rtbContenido.Text)
     End Sub
 
     ' ------------------------------------------------------------------
@@ -1535,6 +1538,20 @@ Public Class FrmProtocolo
         Else
             LimpiarContenidoInstrumento()
         End If
+    End Sub
+
+    Private Sub btnVistaPreviaContenido_Click(sender As Object, e As EventArgs)
+        If _idInstrumento <= 0 OrElse String.IsNullOrWhiteSpace(rtbContenido.Text) Then
+            UtileriasUI.MostrarError("Seleccione una escritura con contenido redactado.")
+            Return
+        End If
+
+        Using vista As New FrmVistaPreviaProtocolo(
+            rtbContenido.Text,
+            Convert.ToInt32(nudNumeroEscritura.Value),
+            _versionContenidoSeleccionada)
+            vista.ShowDialog(Me)
+        End Using
     End Sub
 
     Private Sub dgvComparecientes_SelectionChanged(sender As Object, e As EventArgs) Handles dgvComparecientes.SelectionChanged
