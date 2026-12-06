@@ -183,6 +183,12 @@
     <Compile Include="UI\FrmProtocolo.Designer.vb">
       <DependentUpon>FrmProtocolo.vb</DependentUpon>
     </Compile>
+    <Compile Include="UI\FrmVistaPreviaProtocolo.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\FrmVistaPreviaProtocolo.Designer.vb">
+      <DependentUpon>FrmVistaPreviaProtocolo.vb</DependentUpon>
+    </Compile>
     <Compile Include="UI\FrmDocumentos.vb">
       <SubType>Form</SubType>
     </Compile>
