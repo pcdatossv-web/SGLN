@@ -41,6 +41,11 @@ Public Class FrmProtocolo
 
         AplicarPermisosInterfaz()
 
+        AddHandler rtbContenido.TextChanged, AddressOf rtbContenido_TextChanged
+        AddHandler cboVersionContenido.SelectedIndexChanged, AddressOf cboVersionContenido_SelectedIndexChanged
+        AddHandler btnGuardarContenido.Click, AddressOf btnGuardarContenido_Click
+        AddHandler btnRecargarContenido.Click, AddressOf btnRecargarContenido_Click
+
         ' Reflejar en la captura las mismas restricciones temporales del servicio.
         ' El control incluye hora; limitarlo a Date.Today (00:00) impedía cargar o capturar
         ' escrituras otorgadas hoy después de medianoche.
@@ -1501,14 +1506,14 @@ Public Class FrmProtocolo
         Return True
     End Function
 
-    Private Sub rtbContenido_TextChanged(sender As Object, e As EventArgs) Handles rtbContenido.TextChanged
+    Private Sub rtbContenido_TextChanged(sender As Object, e As EventArgs)
         If _cargandoContenido Then Return
         _contenidoModificado = True
         lblContenidoEstado.Text = "Hay cambios sin guardar."
         ActualizarEstadoAccionesContextuales()
     End Sub
 
-    Private Sub cboVersionContenido_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboVersionContenido.SelectedIndexChanged
+    Private Sub cboVersionContenido_SelectedIndexChanged(sender As Object, e As EventArgs)
         If _cargandoContenido Then Return
         If Not ConfirmarCambiosContenido() Then
             _cargandoContenido = True
@@ -1519,11 +1524,11 @@ Public Class FrmProtocolo
         CargarVersionSeleccionada()
     End Sub
 
-    Private Sub btnGuardarContenido_Click(sender As Object, e As EventArgs) Handles btnGuardarContenido.Click
+    Private Sub btnGuardarContenido_Click(sender As Object, e As EventArgs)
         UtileriasUI.EjecutarUnaVez(btnGuardarContenido, Sub() GuardarContenidoActual())
     End Sub
 
-    Private Sub btnRecargarContenido_Click(sender As Object, e As EventArgs) Handles btnRecargarContenido.Click
+    Private Sub btnRecargarContenido_Click(sender As Object, e As EventArgs)
         If Not ConfirmarCambiosContenido() Then Return
         If _idInstrumento > 0 Then
             CargarContenidoInstrumento(_idInstrumento)
