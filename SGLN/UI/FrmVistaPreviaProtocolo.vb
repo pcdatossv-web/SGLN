@@ -80,7 +80,7 @@ Public Class FrmVistaPreviaProtocolo
             End Using
         End Using
 
-        Dim lineas As List(Of String) = AjustarTexto(superficie, _contenido, 488.0F)
+        Dim lineas As List(Of String) = AjustarTexto(_contenido, 488.0F)
         Using fuenteContenido As New Font("Times New Roman", 13.0F, FontStyle.Regular, GraphicsUnit.Pixel)
             Dim cantidad As Integer = Math.Min(24, lineas.Count)
             For indice As Integer = 0 To cantidad - 1
@@ -105,8 +105,7 @@ Public Class FrmVistaPreviaProtocolo
         superficie.Restore(estadoAnterior)
     End Sub
 
-    Private Shared Function AjustarTexto(superficie As Graphics,
-                                         contenido As String,
+    Private Shared Function AjustarTexto(contenido As String,
                                          anchoMaximo As Single) As List(Of String)
         Dim resultado As New List(Of String)()
         If String.IsNullOrWhiteSpace(contenido) Then Return resultado
@@ -124,7 +123,10 @@ Public Class FrmVistaPreviaProtocolo
                 Dim palabras As String() = parrafo.Split(New Char() {" "c, ChrW(9)}, StringSplitOptions.RemoveEmptyEntries)
                 For Each palabra As String In palabras
                     Dim candidato As String = If(actual.Length = 0, palabra, actual & " " & palabra)
-                    If actual.Length > 0 AndAlso superficie.MeasureString(candidato, fuenteMedida).Width > anchoMaximo Then
+                    If actual.Length > 0 AndAlso
+                       TextRenderer.MeasureText(candidato, fuenteMedida,
+                           New Size(CInt(anchoMaximo), 1000),
+                           TextFormatFlags.NoPadding Or TextFormatFlags.SingleLine).Width > anchoMaximo Then
                         resultado.Add(actual)
                         actual = palabra
                     Else
