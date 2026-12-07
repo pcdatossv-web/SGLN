@@ -117,9 +117,9 @@ Partial Class FrmCalibracionProtocolo
             control.Minimum = New Decimal(New Integer() {100, 0, 0, 0})
             control.Size = New System.Drawing.Size(110, 23)
         Next
-        Me.nudAncho.Value = New Decimal(New Integer() {216, 0, 0, 0})
+        Me.nudAncho.Value = New Decimal(New Integer() {100, 0, 0, 0})
         Me.nudAlto.Maximum = New Decimal(New Integer() {600, 0, 0, 0})
-        Me.nudAlto.Value = New Decimal(New Integer() {356, 0, 0, 0})
+        Me.nudAlto.Value = New Decimal(New Integer() {100, 0, 0, 0})
         For Each control As System.Windows.Forms.NumericUpDown In New System.Windows.Forms.NumericUpDown() {Me.nudIzquierdo, Me.nudSuperior, Me.nudDerecho, Me.nudInferior}
             control.DecimalPlaces = 2
             control.Maximum = New Decimal(New Integer() {100, 0, 0, 0})
