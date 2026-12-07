@@ -25,7 +25,9 @@ Public Class FrmCalibracionProtocolo
     End Sub
 
     Private Sub cboImpresora_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboImpresora.SelectedIndexChanged
+        LimpiarCamposMedidas()
         If cboImpresora.SelectedItem Is Nothing Then Return
+
         Try
             Dim perfil As PerfilPapelProtocolo = PerfilPapelProtocolo.Cargar(cboImpresora.SelectedItem.ToString())
             txtNombrePapel.Text = perfil.NombrePapel
@@ -37,11 +39,25 @@ Public Class FrmCalibracionProtocolo
             nudInferior.Value = Limitar(perfil.MargenInferiorMm, nudInferior)
             nudOffsetX.Value = Limitar(perfil.DesplazamientoXmm, nudOffsetX)
             nudOffsetY.Value = Limitar(perfil.DesplazamientoYmm, nudOffsetY)
-            nudInterlineado.Value = Limitar(If(perfil.InterlineadoMm > 0D, perfil.InterlineadoMm, 6D), nudInterlineado)
-            lblEstado.Text = If(perfil.Calibrado, "Existe un perfil calibrado. Al guardar cambios se conservará como borrador hasta repetir la prueba física.", "Perfil sin calibrar. La impresión permanece deshabilitada.")
+            ' No proponer un interlineado estándar: debe medirse en el papel físico.
+            nudInterlineado.Value = Limitar(perfil.InterlineadoMm, nudInterlineado)
+            lblEstado.Text = If(perfil.Calibrado, "Existe un perfil calibrado. Al guardar cambios se conservará como borrador hasta repetir la prueba física.", "Perfil sin calibrar. Introduzca únicamente medidas verificadas en la hoja física. La impresión permanece deshabilitada.")
         Catch ex As Exception
             lblEstado.Text = "No se pudo cargar el perfil: " & ex.Message
         End Try
+    End Sub
+
+    Private Sub LimpiarCamposMedidas()
+        txtNombrePapel.Clear()
+        nudAncho.Value = 0D
+        nudAlto.Value = 0D
+        nudIzquierdo.Value = 0D
+        nudSuperior.Value = 0D
+        nudDerecho.Value = 0D
+        nudInferior.Value = 0D
+        nudOffsetX.Value = 0D
+        nudOffsetY.Value = 0D
+        nudInterlineado.Value = 0D
     End Sub
 
     Private Shared Function Limitar(valor As Decimal, control As NumericUpDown) As Decimal
