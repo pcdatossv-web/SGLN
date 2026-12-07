@@ -101,6 +101,7 @@ Partial Class FrmProtocolo
         Me.btnGuardarContenido = New System.Windows.Forms.Button()
         Me.btnRecargarContenido = New System.Windows.Forms.Button()
         Me.btnVistaPreviaContenido = New System.Windows.Forms.Button()
+        Me.btnCalibrarPapel = New System.Windows.Forms.Button()
         Me.tabPrincipal.SuspendLayout()
         Me.tabLibros.SuspendLayout()
         CType(Me.dgvLibros, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -939,6 +940,7 @@ Partial Class FrmProtocolo
         Me.tabContenido.Controls.Add(Me.btnGuardarContenido)
         Me.tabContenido.Controls.Add(Me.btnRecargarContenido)
         Me.tabContenido.Controls.Add(Me.btnVistaPreviaContenido)
+        Me.tabContenido.Controls.Add(Me.btnCalibrarPapel)
         Me.tabContenido.Location = New System.Drawing.Point(4, 24)
         Me.tabContenido.Name = "tabContenido"
         Me.tabContenido.Padding = New System.Windows.Forms.Padding(3)
@@ -1015,6 +1017,16 @@ Partial Class FrmProtocolo
         Me.btnVistaPreviaContenido.TabIndex = 6
         Me.btnVistaPreviaContenido.Text = "Vista previa protocolo"
         Me.btnVistaPreviaContenido.UseVisualStyleBackColor = True
+        '
+        ' btnCalibrarPapel
+        '
+        Me.btnCalibrarPapel.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
+        Me.btnCalibrarPapel.Location = New System.Drawing.Point(512, 578)
+        Me.btnCalibrarPapel.Name = "btnCalibrarPapel"
+        Me.btnCalibrarPapel.Size = New System.Drawing.Size(175, 30)
+        Me.btnCalibrarPapel.TabIndex = 7
+        Me.btnCalibrarPapel.Text = "Configurar papel protocolo"
+        Me.btnCalibrarPapel.UseVisualStyleBackColor = True
         ' FrmProtocolo
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(7.0!, 15.0!)
@@ -1142,4 +1154,5 @@ Partial Class FrmProtocolo
     Friend WithEvents btnGuardarContenido As System.Windows.Forms.Button
     Friend WithEvents btnRecargarContenido As System.Windows.Forms.Button
     Friend WithEvents btnVistaPreviaContenido As System.Windows.Forms.Button
+    Friend WithEvents btnCalibrarPapel As System.Windows.Forms.Button
 End Class
