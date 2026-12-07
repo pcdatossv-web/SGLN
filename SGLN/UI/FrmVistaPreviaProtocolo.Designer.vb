@@ -43,7 +43,7 @@ Partial Class FrmVistaPreviaProtocolo
         Me.lblNota.Name = "lblNota"
         Me.lblNota.Size = New System.Drawing.Size(860, 36)
         Me.lblNota.TabIndex = 0
-        Me.lblNota.Text = "Vista esquemática basada en la referencia de 24 líneas. No reproduce el sello ni medidas oficiales; las líneas no se imprimirán. El texto usa formato tipográfico de referencia y requiere calibración física."
+        Me.lblNota.Text = "Vista previa referencial. Las líneas son una guía visual y nunca se imprimen. Si existe un perfil, la hoja se adapta a sus medidas y márgenes; la impresión requiere calibración física."
         '
         ' pnlHoja
         '
