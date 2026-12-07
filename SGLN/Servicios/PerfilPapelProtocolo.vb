@@ -37,7 +37,7 @@ Public Class PerfilPapelProtocolo
         FechaCalibracion = DateTime.MinValue
     End Sub
 
-    Public Function Validar() As String
+    Public Function ValidarConfiguracion() As String
         If String.IsNullOrWhiteSpace(NombreImpresora) Then Return "Seleccione una impresora."
         If NombreImpresora.Trim().Length > 255 Then Return "El nombre de impresora no es válido."
         If String.IsNullOrWhiteSpace(NombrePapel) Then Return "Indique el tipo o nombre del papel protocolo."
@@ -61,6 +61,12 @@ Public Class PerfilPapelProtocolo
            DpiVertical < 72 OrElse DpiVertical > 1200 Then
             Return "La resolución de impresión debe estar entre 72 y 1200 DPI."
         End If
+        Return ""
+    End Function
+
+    Public Function Validar() As String
+        Dim errorConfiguracion As String = ValidarConfiguracion()
+        If errorConfiguracion <> "" Then Return errorConfiguracion
         If Not Calibrado Then Return "El perfil todavía no está calibrado con una hoja física."
         If FechaCalibracion = DateTime.MinValue OrElse FechaCalibracion > DateTime.Now.AddMinutes(5) Then
             Return "La fecha de calibración no es válida."
@@ -97,12 +103,26 @@ Public Class PerfilPapelProtocolo
     End Function
 
     ''' <summary>
-    ''' Guarda atómicamente el perfil validado en el perfil local del usuario.
+    ''' Guarda medidas como borrador. Un borrador nunca se considera calibrado ni habilita impresión.
+    ''' </summary>
+    Public Sub GuardarBorrador()
+        Dim errorValidacion As String = ValidarConfiguracion()
+        If errorValidacion <> "" Then Throw New InvalidOperationException(errorValidacion)
+        Calibrado = False
+        FechaCalibracion = DateTime.MinValue
+        GuardarArchivo()
+    End Sub
+
+    ''' <summary>
+    ''' Guarda atómicamente un perfil que ya fue calibrado físicamente.
     ''' </summary>
     Public Sub Guardar()
         Dim errorValidacion As String = Validar()
         If errorValidacion <> "" Then Throw New InvalidOperationException(errorValidacion)
+        GuardarArchivo()
+    End Sub
 
+    Private Sub GuardarArchivo()
         Dim carpeta As String = Path.GetDirectoryName(ObtenerRuta(NombreImpresora))
         Directory.CreateDirectory(carpeta)
         Dim destino As String = ObtenerRuta(NombreImpresora)
