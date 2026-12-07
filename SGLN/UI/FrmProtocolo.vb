@@ -1138,13 +1138,23 @@ Public Class FrmProtocolo
         End Select
     End Sub
 
+    Private Sub EstablecerAnchoMinimoSeguro(columna As DataGridViewColumn, anchoMinimo As Integer)
+        If columna Is Nothing Then Return
+
+        Dim ancho As Integer = Math.Max(2, anchoMinimo)
+        ' WinForms exige que MinimumWidth no supere Width. En grids Fill,
+        ' las columnas recién enlazadas pueden medir menos que el mínimo pedido.
+        If columna.Width < ancho Then columna.Width = ancho
+        If columna.MinimumWidth <> ancho Then columna.MinimumWidth = ancho
+    End Sub
+
     Private Sub ConfigurarPresentacionGrid(grid As DataGridView)
         If grid Is Nothing OrElse grid.Columns.Count = 0 Then Return
 
         For Each columna As DataGridViewColumn In grid.Columns
             columna.SortMode = DataGridViewColumnSortMode.Automatic
             columna.HeaderText = columna.HeaderText.Replace("_", " ")
-            columna.MinimumWidth = 55
+            EstablecerAnchoMinimoSeguro(columna, 55)
             columna.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft
             columna.DefaultCellStyle.Padding = New Padding(3, 2, 3, 2)
         Next
@@ -1154,30 +1164,30 @@ Public Class FrmProtocolo
         If grid.Columns.Contains("Objeto_Acto") Then
             With grid.Columns("Objeto_Acto")
                 .FillWeight = 210
-                .MinimumWidth = 220
+                EstablecerAnchoMinimoSeguro(grid.Columns("Objeto_Acto"), 220)
                 .DefaultCellStyle.WrapMode = DataGridViewTriState.True
             End With
         End If
         If grid.Columns.Contains("Destinatario") Then
             With grid.Columns("Destinatario")
                 .FillWeight = 170
-                .MinimumWidth = 150
+                EstablecerAnchoMinimoSeguro(grid.Columns("Destinatario"), 150)
                 .DefaultCellStyle.WrapMode = DataGridViewTriState.True
             End With
         End If
         If grid.Columns.Contains("Otorgantes") Then
             With grid.Columns("Otorgantes")
                 .FillWeight = 180
-                .MinimumWidth = 170
+                EstablecerAnchoMinimoSeguro(grid.Columns("Otorgantes"), 170)
                 .DefaultCellStyle.WrapMode = DataGridViewTriState.True
             End With
         End If
         If grid.Columns.Contains("Fecha_Hora_Otorgamiento") Then
-            grid.Columns("Fecha_Hora_Otorgamiento").MinimumWidth = 145
+            EstablecerAnchoMinimoSeguro(grid.Columns("Fecha_Hora_Otorgamiento"), 145)
             grid.Columns("Fecha_Hora_Otorgamiento").FillWeight = 105
         End If
         If grid.Columns.Contains("Estado") Then
-            grid.Columns("Estado").MinimumWidth = 85
+            EstablecerAnchoMinimoSeguro(grid.Columns("Estado"), 85)
             grid.Columns("Estado").FillWeight = 65
             grid.Columns("Estado").DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
         End If
