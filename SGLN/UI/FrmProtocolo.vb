@@ -1141,11 +1141,30 @@ Public Class FrmProtocolo
     Private Sub EstablecerAnchoMinimoSeguro(columna As DataGridViewColumn, anchoMinimo As Integer)
         If columna Is Nothing Then Return
 
-        Dim ancho As Integer = Math.Max(2, anchoMinimo)
-        ' WinForms exige que MinimumWidth no supere Width. En grids Fill,
-        ' las columnas recién enlazadas pueden medir menos que el mínimo pedido.
-        If columna.Width < ancho Then columna.Width = ancho
-        If columna.MinimumWidth <> ancho Then columna.MinimumWidth = ancho
+        ' No modificar Width aquí: hacerlo durante el enlace o el ajuste automático
+        ' puede reentrar en el cálculo de diseño del DataGridView.
+        ' MinimumWidth debe ser menor o igual al ancho real que ya tiene la columna.
+        Dim anchoActual As Integer
+        Try
+            anchoActual = columna.Width
+        Catch ex As InvalidOperationException
+            Return
+        Catch ex As ObjectDisposedException
+            Return
+        End Try
+
+        If anchoActual < 2 Then Return
+
+        Dim minimoSeguro As Integer = Math.Max(2, Math.Min(anchoMinimo, anchoActual))
+        Try
+            If columna.MinimumWidth <> minimoSeguro Then
+                columna.MinimumWidth = minimoSeguro
+            End If
+        Catch ex As InvalidOperationException
+            ' La columna puede estar siendo desvinculada durante un refresco del grid.
+        Catch ex As ObjectDisposedException
+            ' No continuar modificando una columna cuyo grid ya se está cerrando.
+        End Try
     End Sub
 
     Private Sub ConfigurarPresentacionGrid(grid As DataGridView)
@@ -1153,7 +1172,7 @@ Public Class FrmProtocolo
 
         For Each columna As DataGridViewColumn In grid.Columns
             columna.SortMode = DataGridViewColumnSortMode.Automatic
-            columna.HeaderText = columna.HeaderText.Replace("_", " ")
+            columna.HeaderText = If(columna.HeaderText, String.Empty).Replace("_", " ")
             EstablecerAnchoMinimoSeguro(columna, 55)
             columna.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft
             columna.DefaultCellStyle.Padding = New Padding(3, 2, 3, 2)
