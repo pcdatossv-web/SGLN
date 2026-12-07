@@ -1147,9 +1147,9 @@ Public Class FrmProtocolo
         Dim anchoActual As Integer
         Try
             anchoActual = columna.Width
-        Catch ex As InvalidOperationException
-            Return
         Catch ex As ObjectDisposedException
+            Return
+        Catch ex As InvalidOperationException
             Return
         End Try
 
@@ -1160,10 +1160,10 @@ Public Class FrmProtocolo
             If columna.MinimumWidth <> minimoSeguro Then
                 columna.MinimumWidth = minimoSeguro
             End If
-        Catch ex As InvalidOperationException
-            ' La columna puede estar siendo desvinculada durante un refresco del grid.
         Catch ex As ObjectDisposedException
             ' No continuar modificando una columna cuyo grid ya se está cerrando.
+        Catch ex As InvalidOperationException
+            ' La columna puede estar siendo desvinculada durante un refresco del grid.
         End Try
     End Sub
 
