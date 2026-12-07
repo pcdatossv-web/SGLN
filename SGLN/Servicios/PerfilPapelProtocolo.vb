@@ -1,4 +1,5 @@
 Imports System
+Imports System.Drawing.Printing
 Imports System.Globalization
 Imports System.IO
 Imports System.Security.Cryptography
@@ -156,6 +157,117 @@ Public Class PerfilPapelProtocolo
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "PCDatosSV", "SGLN", "PerfilesProtocolo")
         Return Path.Combine(carpeta, hash & ".xml")
+    End Function
+
+End Class
+
+
+''' <summary>
+''' Verifica que el perfil calibrado corresponda exactamente con la impresora,
+''' el papel y el área imprimible que informa el controlador de Windows.
+''' No imprime ni modifica el perfil.
+''' </summary>
+Public NotInheritable Class ValidadorImpresionProtocolo
+
+    Private Sub New()
+    End Sub
+
+    Public Shared Function Validar(
+        perfil As PerfilPapelProtocolo,
+        configuracion As PrinterSettings,
+        pagina As PageSettings) As List(Of String)
+
+        Dim errores As New List(Of String)()
+
+        If perfil Is Nothing Then
+            errores.Add("No existe un perfil de papel protocolo.")
+            Return errores
+        End If
+
+        Dim errorPerfil As String = perfil.Validar()
+        If Not String.IsNullOrWhiteSpace(errorPerfil) Then errores.Add(errorPerfil)
+
+        If configuracion Is Nothing Then
+            errores.Add("No se recibió la configuración de la impresora.")
+            Return errores
+        End If
+
+        If Not configuracion.IsValid Then
+            errores.Add("Windows informa que la impresora seleccionada no está disponible.")
+            Return errores
+        End If
+
+        If Not String.Equals(configuracion.PrinterName, perfil.NombreImpresora,
+                             StringComparison.OrdinalIgnoreCase) Then
+            errores.Add("El perfil calibrado pertenece a otra impresora.")
+        End If
+
+        If pagina Is Nothing Then
+            errores.Add("No se recibió la configuración de página.")
+            Return errores
+        End If
+
+        If pagina.PrinterSettings Is Nothing OrElse
+           Not String.Equals(pagina.PrinterSettings.PrinterName, configuracion.PrinterName,
+                             StringComparison.OrdinalIgnoreCase) Then
+            errores.Add("La configuración de página no corresponde a la impresora seleccionada.")
+            Return errores
+        End If
+
+        If pagina.Landscape Then
+            errores.Add("El perfil de papel protocolo está definido en orientación vertical; desactive la orientación horizontal.")
+        End If
+
+        Dim papel As PaperSize = pagina.PaperSize
+        If papel Is Nothing Then
+            errores.Add("El controlador no informó un tamaño de papel seleccionado.")
+            Return errores
+        End If
+
+        If Not String.Equals(papel.PaperName, perfil.NombrePapel, StringComparison.OrdinalIgnoreCase) Then
+            errores.Add("El papel seleccionado en Windows no coincide con el nombre guardado en el perfil.")
+        End If
+
+        Dim anchoRealMm As Double = CDbl(papel.Width) * 25.4R / 100.0R
+        Dim altoRealMm As Double = CDbl(papel.Height) * 25.4R / 100.0R
+        If Math.Abs(anchoRealMm - CDbl(perfil.AnchoPapelMm)) > 0.5R OrElse
+           Math.Abs(altoRealMm - CDbl(perfil.AltoPapelMm)) > 0.5R Then
+            errores.Add("Las dimensiones que informa el controlador no coinciden con las medidas físicas guardadas (tolerancia máxima 0.5 mm).")
+        End If
+
+        Try
+            Dim resolucion As PrinterResolution = pagina.PrinterResolution
+            If resolucion Is Nothing OrElse resolucion.X < 72 OrElse resolucion.Y < 72 Then
+                errores.Add("El controlador no informa una resolución de impresión verificable.")
+            ElseIf resolucion.X <> perfil.DpiHorizontal OrElse resolucion.Y <> perfil.DpiVertical Then
+                errores.Add("La resolución actual de la impresora cambió respecto de la resolución usada para calibrar el perfil.")
+            End If
+        Catch ex As Exception
+            errores.Add("No se pudo consultar la resolución actual de la impresora.")
+        End Try
+
+        Try
+            Dim area As RectangleF = pagina.PrintableArea
+            Dim escalaMm As Double = 25.4R / 100.0R
+            Dim izquierdaImprimible As Double = CDbl(area.Left) * escalaMm
+            Dim superiorImprimible As Double = CDbl(area.Top) * escalaMm
+            Dim derechaImprimible As Double = CDbl(area.Right) * escalaMm
+            Dim inferiorImprimible As Double = CDbl(area.Bottom) * escalaMm
+
+            Dim izquierdaTexto As Double = CDbl(perfil.MargenIzquierdoMm) + CDbl(perfil.DesplazamientoXmm)
+            Dim superiorTexto As Double = CDbl(perfil.MargenSuperiorMm) + CDbl(perfil.DesplazamientoYmm)
+            Dim derechaTexto As Double = CDbl(perfil.AnchoPapelMm) - CDbl(perfil.MargenDerechoMm) + CDbl(perfil.DesplazamientoXmm)
+            Dim inferiorTexto As Double = CDbl(perfil.AltoPapelMm) - CDbl(perfil.MargenInferiorMm) + CDbl(perfil.DesplazamientoYmm)
+
+            If izquierdaTexto < izquierdaImprimible OrElse superiorTexto < superiorImprimible OrElse
+               derechaTexto > derechaImprimible OrElse inferiorTexto > inferiorImprimible Then
+                errores.Add("El área de texto configurada invade una zona que el controlador de la impresora no puede imprimir.")
+            End If
+        Catch ex As Exception
+            errores.Add("No se pudo determinar el área imprimible real del controlador.")
+        End Try
+
+        Return errores
     End Function
 
 End Class
