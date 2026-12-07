@@ -13,6 +13,7 @@ Imports System.Windows.Forms
 Public Class FrmVistaPreviaProtocolo
 
     Private Const EM_FORMATRANGE As Integer = &H439
+    Private Const AnchoLogico As Single = 638.0F
 
     <StructLayout(LayoutKind.Sequential)>
     Private Structure RECT
@@ -44,13 +45,19 @@ Public Class FrmVistaPreviaProtocolo
 
     Private ReadOnly _numeroEscritura As Integer
     Private ReadOnly _version As Integer
+    Private ReadOnly _perfil As PerfilPapelProtocolo
     Private ReadOnly _iniciosPagina As New List(Of Integer)()
     Private _paginaActual As Integer
+    Private _altoLogico As Single = 800.0F
+    Private _areaTexto As RectangleF = New RectangleF(96.0F, 137.0F, 500.0F, 594.0F)
 
-    Public Sub New(contenidoRtf As String, numeroEscritura As Integer, version As Integer)
+    Public Sub New(contenidoRtf As String, numeroEscritura As Integer, version As Integer,
+                   Optional perfil As PerfilPapelProtocolo = Nothing)
         InitializeComponent()
         _numeroEscritura = numeroEscritura
         _version = version
+        _perfil = perfil
+        ConfigurarGeometriaPerfil()
         Text = "Vista previa de protocolo - Escritura " & numeroEscritura.ToString()
 
         Try
@@ -72,18 +79,57 @@ Public Class FrmVistaPreviaProtocolo
         ActualizarNavegacion()
     End Sub
 
+    Private Sub ConfigurarGeometriaPerfil()
+        If _perfil Is Nothing Then
+            lblNota.Text = "Vista esquemática de referencia. Las líneas son solo una guía en pantalla; no se imprimirán. Configure y calibre la impresora antes de autorizar impresión."
+            Return
+        End If
+
+        Dim errorPerfil As String = _perfil.ValidarConfiguracion()
+        If errorPerfil <> String.Empty Then
+            lblNota.Text = "El perfil de la impresora no tiene medidas completas (" & errorPerfil &
+                           "). Se muestra la hoja esquemática; no se habilita impresión."
+            Return
+        End If
+
+        Dim ancho As Double = CDbl(_perfil.AnchoPapelMm)
+        Dim alto As Double = CDbl(_perfil.AltoPapelMm)
+        Dim escala As Double = CDbl(AnchoLogico) / ancho
+        Dim izquierda As Double = CDbl(_perfil.MargenIzquierdoMm) + CDbl(_perfil.DesplazamientoXmm)
+        Dim superior As Double = CDbl(_perfil.MargenSuperiorMm) + CDbl(_perfil.DesplazamientoYmm)
+        Dim derecha As Double = ancho - CDbl(_perfil.MargenDerechoMm) + CDbl(_perfil.DesplazamientoXmm)
+        Dim inferior As Double = alto - CDbl(_perfil.MargenInferiorMm) + CDbl(_perfil.DesplazamientoYmm)
+
+        If izquierda < 0R OrElse superior < 0R OrElse derecha > ancho OrElse inferior > alto OrElse
+           derecha <= izquierda OrElse inferior <= superior Then
+            lblNota.Text = "Los márgenes y desplazamientos del perfil dejan el área de texto fuera del papel. Corrija la configuración antes de continuar."
+            Return
+        End If
+
+        _altoLogico = CSng(alto * escala)
+        _areaTexto = New RectangleF(
+            CSng(izquierda * escala),
+            CSng(superior * escala),
+            CSng((derecha - izquierda) * escala),
+            CSng((inferior - superior) * escala))
+
+        lblNota.Text = "Vista previa ajustada al perfil guardado de " & _perfil.NombreImpresora &
+                       " (" & _perfil.NombrePapel & "). Las líneas son guía de pantalla, no se imprimen. " &
+                       If(_perfil.Calibrado, "Perfil marcado como calibrado.", "Perfil en borrador: impresión física bloqueada.")
+    End Sub
+
     Private Sub pnlHoja_Paint(sender As Object, e As PaintEventArgs)
         Dim superficie As Graphics = e.Graphics
         superficie.Clear(Color.FromArgb(238, 240, 243))
         superficie.SmoothingMode = SmoothingMode.AntiAlias
         superficie.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit
 
-        Const proporcionAnchoAlto As Single = 638.0F / 800.0F
+        Dim proporcionAnchoAlto As Single = AnchoLogico / _altoLogico
         Dim anchoDisponible As Single = Math.Max(100.0F, pnlHoja.ClientSize.Width - 50.0F)
         Dim altoDisponible As Single = Math.Max(100.0F, pnlHoja.ClientSize.Height - 50.0F)
         Dim anchoHoja As Single = Math.Min(anchoDisponible, altoDisponible * proporcionAnchoAlto)
         Dim altoHoja As Single = anchoHoja / proporcionAnchoAlto
-        Dim escala As Single = anchoHoja / 638.0F
+        Dim escala As Single = anchoHoja / AnchoLogico
         Dim xHoja As Single = (pnlHoja.ClientSize.Width - anchoHoja) / 2.0F
         Dim yHoja As Single = (pnlHoja.ClientSize.Height - altoHoja) / 2.0F
         Dim hoja As New RectangleF(xHoja, yHoja, anchoHoja, altoHoja)
@@ -104,29 +150,37 @@ Public Class FrmVistaPreviaProtocolo
                 Using formato As New StringFormat()
                     formato.Alignment = StringAlignment.Center
                     superficie.DrawString("PAPEL PARA PROTOCOLO", fuenteTitulo, Brushes.RoyalBlue,
-                                          New RectangleF(100.0F, 18.0F, 438.0F, 24.0F), formato)
+                                          New RectangleF(AnchoLogico * 0.15F, 14.0F,
+                                                         AnchoLogico * 0.7F, 22.0F), formato)
                 End Using
             End Using
 
             Using fuenteDatos As New Font("Segoe UI", 8.0F, FontStyle.Regular, GraphicsUnit.Pixel)
                 superficie.DrawString("Escritura N.º " & _numeroEscritura.ToString() &
                                       "    |    Versión " & If(_version > 0, _version.ToString(), "borrador"),
-                                      fuenteDatos, Brushes.DimGray, 92.0F, 120.0F)
+                                      fuenteDatos, Brushes.DimGray,
+                                      _areaTexto.Left, Math.Max(38.0F, _areaTexto.Top - 18.0F))
             End Using
 
-            Const xInicio As Single = 90.0F
-            Const xFin As Single = 600.0F
-            Const yInicio As Single = 153.0F
-            Const yFin As Single = 731.0F
-            Dim separacion As Single = (yFin - yInicio) / 23.0F
+            Dim cantidadLineas As Integer
+            Dim separacion As Single
+            If _perfil IsNot Nothing AndAlso _perfil.ValidarConfiguracion() = String.Empty Then
+                separacion = CSng(CDbl(_perfil.InterlineadoMm) * CDbl(AnchoLogico) /
+                                  CDbl(_perfil.AnchoPapelMm))
+                cantidadLineas = Math.Max(1, CInt(Math.Floor(_areaTexto.Height / separacion)))
+            Else
+                cantidadLineas = 24
+                separacion = _areaTexto.Height / CSng(Math.Max(1, cantidadLineas - 1))
+            End If
 
             Using lapizGuia As New Pen(Color.FromArgb(125, 65, 95, 190), 0.8F)
                 Using fuenteNumero As New Font("Segoe UI", 8.0F, FontStyle.Regular, GraphicsUnit.Pixel)
-                    For indice As Integer = 0 To 23
-                        Dim y As Single = yInicio + indice * separacion
-                        superficie.DrawLine(lapizGuia, xInicio, y, xFin, y)
+                    For indice As Integer = 0 To cantidadLineas
+                        Dim y As Single = _areaTexto.Top + indice * separacion
+                        If y > _areaTexto.Bottom Then Exit For
+                        superficie.DrawLine(lapizGuia, _areaTexto.Left, y, _areaTexto.Right, y)
                         superficie.DrawString((indice + 1).ToString(), fuenteNumero,
-                                              Brushes.RoyalBlue, 78.0F, y - 6.0F)
+                                              Brushes.RoyalBlue, Math.Max(2.0F, _areaTexto.Left - 18.0F), y - 6.0F)
                     Next
                 End Using
             End Using
@@ -136,7 +190,7 @@ Public Class FrmVistaPreviaProtocolo
             If rtbRenderizador.TextLength = 0 Then
                 Using fuenteVacia As New Font("Segoe UI", 10.0F, FontStyle.Italic, GraphicsUnit.Pixel)
                     superficie.DrawString("No hay contenido redactado para previsualizar.",
-                                          fuenteVacia, Brushes.Gray, 96.0F, yInicio - 15.0F)
+                                          fuenteVacia, Brushes.Gray, _areaTexto.Left, _areaTexto.Top - 15.0F)
                 End Using
             End If
         Finally
@@ -149,7 +203,7 @@ Public Class FrmVistaPreviaProtocolo
     ''' El bitmap temporal contiene solo texto; no incluye las líneas del papel.
     ''' </summary>
     Private Function DibujarContenidoRtf(superficie As Graphics, inicioCaracter As Integer) As Integer
-        Using pagina As New Bitmap(638, 800, PixelFormat.Format32bppRgb)
+        Using pagina As New Bitmap(CInt(AnchoLogico), CInt(Math.Ceiling(_altoLogico)), PixelFormat.Format32bppRgb)
             pagina.SetResolution(96.0F, 96.0F)
             Dim siguiente As Integer = 0
             Using lienzo As Graphics = Graphics.FromImage(pagina)
@@ -161,16 +215,16 @@ Public Class FrmVistaPreviaProtocolo
                     formato.hdc = hdc
                     formato.hdcTarget = hdc
                     formato.rc = New RECT With {
-                        .Left = PixelesATwips(96),
-                        .Top = PixelesATwips(137),
-                        .Right = PixelesATwips(596),
-                        .Bottom = PixelesATwips(731)
+                        .Left = PixelesATwips(CInt(Math.Floor(_areaTexto.Left))),
+                        .Top = PixelesATwips(CInt(Math.Floor(_areaTexto.Top))),
+                        .Right = PixelesATwips(CInt(Math.Ceiling(_areaTexto.Right))),
+                        .Bottom = PixelesATwips(CInt(Math.Floor(_areaTexto.Bottom)))
                     }
                     formato.rcPage = New RECT With {
                         .Left = 0,
                         .Top = 0,
-                        .Right = PixelesATwips(638),
-                        .Bottom = PixelesATwips(800)
+                        .Right = PixelesATwips(CInt(AnchoLogico)),
+                        .Bottom = PixelesATwips(CInt(Math.Ceiling(_altoLogico)))
                     }
                     formato.chrg = New CHARRANGE With {.cpMin = inicioCaracter, .cpMax = -1}
 
@@ -200,7 +254,7 @@ Public Class FrmVistaPreviaProtocolo
         Dim intentos As Integer = 0
         While inicio < rtbRenderizador.TextLength AndAlso intentos < 1000
             Dim siguiente As Integer
-            Using prueba As New Bitmap(638, 800, PixelFormat.Format32bppRgb)
+            Using prueba As New Bitmap(CInt(AnchoLogico), CInt(Math.Ceiling(_altoLogico)), PixelFormat.Format32bppRgb)
                 prueba.SetResolution(96.0F, 96.0F)
                 Using lienzo As Graphics = Graphics.FromImage(prueba)
                     siguiente = DibujarContenidoRtf(lienzo, inicio)
@@ -214,7 +268,7 @@ Public Class FrmVistaPreviaProtocolo
         End While
 
         If inicio < rtbRenderizador.TextLength Then
-            lblNota.Text = "No se pudo calcular toda la paginación del contenido. Revise el formato RTF antes de imprimir."
+            lblNota.Text &= " No se pudo calcular toda la paginación del contenido; revise el formato RTF."
         End If
     End Sub
 
@@ -238,6 +292,7 @@ Public Class FrmVistaPreviaProtocolo
         ActualizarNavegacion()
         pnlHoja.Invalidate()
     End Sub
+
     Private Shared Function PixelesATwips(valor As Integer) As Integer
         Return CInt(Math.Round(CDbl(valor) * 15.0R))
     End Function
