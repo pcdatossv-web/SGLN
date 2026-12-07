@@ -46,6 +46,7 @@ Public Class FrmProtocolo
         AddHandler btnGuardarContenido.Click, AddressOf btnGuardarContenido_Click
         AddHandler btnRecargarContenido.Click, AddressOf btnRecargarContenido_Click
         AddHandler btnVistaPreviaContenido.Click, AddressOf btnVistaPreviaContenido_Click
+        AddHandler btnCalibrarPapel.Click, AddressOf btnCalibrarPapel_Click
 
         ' Reflejar en la captura las mismas restricciones temporales del servicio.
         ' El control incluye hora; limitarlo a Date.Today (00:00) impedía cargar o capturar
@@ -147,6 +148,7 @@ Public Class FrmProtocolo
     ''' </summary>
     Private Sub AplicarPermisosInterfaz()
         Dim puedeGestionar As Boolean = Permisos.Puede("protocolo.gestionar")
+        btnCalibrarPapel.Enabled = puedeGestionar
         Dim puedeCerrar As Boolean = Permisos.Puede("protocolo.cerrar_libro")
         Dim puedeEntregar As Boolean = Permisos.Puede("protocolo.entregar")
         Dim puedeExpedirTestimonios As Boolean = Permisos.Puede("protocolo.testimonios")
@@ -1538,6 +1540,13 @@ Public Class FrmProtocolo
         Else
             LimpiarContenidoInstrumento()
         End If
+    End Sub
+
+    Private Sub btnCalibrarPapel_Click(sender As Object, e As EventArgs)
+        If Not Permisos.ExigirAccion("protocolo.gestionar") Then Return
+        Using formulario As New FrmCalibracionProtocolo()
+            formulario.ShowDialog(Me)
+        End Using
     End Sub
 
     Private Sub btnVistaPreviaContenido_Click(sender As Object, e As EventArgs)
