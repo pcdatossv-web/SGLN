@@ -129,9 +129,11 @@ Mantenga los archivos originales en ubicaciones autorizadas. No cambie manualmen
 ### 9.4 Vista previa
 
 1. Con el instrumento y versión correctos, seleccione **Vista previa**.
-2. Revise texto, acentos, párrafos, negritas, saltos y continuidad entre folios.
-3. Use **Anterior** y **Siguiente** para recorrer las páginas.
-4. La hoja dibujada y sus líneas son una guía visual en pantalla; no representan una medición oficial del papel físico.
+2. La vista intenta cargar el perfil de la impresora predeterminada de Windows. Si ese perfil contiene medidas válidas, adapta la proporción de la hoja, el área de texto, márgenes, desplazamientos e interlineado a esos valores.
+3. Revise texto, acentos, párrafos, negritas, saltos y continuidad entre folios.
+4. Use **Anterior** y **Siguiente** para recorrer las páginas.
+5. Si no existe un perfil válido, se muestra una hoja esquemática de referencia. Las líneas son guías de pantalla y nunca se imprimen.
+6. La vista previa no certifica la alineación física ni habilita por sí misma la impresión.
 
 ### 9.5 Calibración e impresión en papel protocolo
 
