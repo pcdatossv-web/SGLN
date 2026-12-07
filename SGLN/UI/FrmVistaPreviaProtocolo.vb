@@ -13,7 +13,7 @@ Imports System.Windows.Forms
 Public Class FrmVistaPreviaProtocolo
 
     Private Const EM_FORMATRANGE As Integer = &H439
-    Private Const AnchoLogico As Single = 638.0F
+    Private _anchoLogico As Single = 638.0F
 
     <StructLayout(LayoutKind.Sequential)>
     Private Structure RECT
@@ -95,7 +95,7 @@ Public Class FrmVistaPreviaProtocolo
 
         Dim ancho As Double = CDbl(_perfil.AnchoPapelMm)
         Dim alto As Double = CDbl(_perfil.AltoPapelMm)
-        Dim escala As Double = CDbl(AnchoLogico) / ancho
+        Dim escala As Double = 96.0R / 25.4R
         Dim izquierda As Double = CDbl(_perfil.MargenIzquierdoMm) + CDbl(_perfil.DesplazamientoXmm)
         Dim superior As Double = CDbl(_perfil.MargenSuperiorMm) + CDbl(_perfil.DesplazamientoYmm)
         Dim derecha As Double = ancho - CDbl(_perfil.MargenDerechoMm) + CDbl(_perfil.DesplazamientoXmm)
@@ -107,6 +107,7 @@ Public Class FrmVistaPreviaProtocolo
             Return
         End If
 
+        _anchoLogico = CSng(ancho * escala)
         _altoLogico = CSng(alto * escala)
         _areaTexto = New RectangleF(
             CSng(izquierda * escala),
@@ -126,12 +127,12 @@ Public Class FrmVistaPreviaProtocolo
         superficie.SmoothingMode = SmoothingMode.AntiAlias
         superficie.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit
 
-        Dim proporcionAnchoAlto As Single = AnchoLogico / _altoLogico
+        Dim proporcionAnchoAlto As Single = _anchoLogico / _altoLogico
         Dim anchoDisponible As Single = Math.Max(100.0F, pnlHoja.ClientSize.Width - 50.0F)
         Dim altoDisponible As Single = Math.Max(100.0F, pnlHoja.ClientSize.Height - 50.0F)
         Dim anchoHoja As Single = Math.Min(anchoDisponible, altoDisponible * proporcionAnchoAlto)
         Dim altoHoja As Single = anchoHoja / proporcionAnchoAlto
-        Dim escala As Single = anchoHoja / AnchoLogico
+        Dim escala As Single = anchoHoja / _anchoLogico
         Dim xHoja As Single = (pnlHoja.ClientSize.Width - anchoHoja) / 2.0F
         Dim yHoja As Single = (pnlHoja.ClientSize.Height - altoHoja) / 2.0F
         Dim hoja As New RectangleF(xHoja, yHoja, anchoHoja, altoHoja)
@@ -152,8 +153,8 @@ Public Class FrmVistaPreviaProtocolo
                 Using formato As New StringFormat()
                     formato.Alignment = StringAlignment.Center
                     superficie.DrawString("PAPEL PARA PROTOCOLO", fuenteTitulo, Brushes.RoyalBlue,
-                                          New RectangleF(AnchoLogico * 0.15F, 14.0F,
-                                                         AnchoLogico * 0.7F, 22.0F), formato)
+                                          New RectangleF(_anchoLogico * 0.15F, 14.0F,
+                                                         _anchoLogico * 0.7F, 22.0F), formato)
                 End Using
             End Using
 
@@ -167,8 +168,7 @@ Public Class FrmVistaPreviaProtocolo
             Dim cantidadLineas As Integer
             Dim separacion As Single
             If _perfilAplicado AndAlso _perfil IsNot Nothing Then
-                separacion = CSng(CDbl(_perfil.InterlineadoMm) * CDbl(AnchoLogico) /
-                                  CDbl(_perfil.AnchoPapelMm))
+                separacion = CSng(CDbl(_perfil.InterlineadoMm) * 96.0R / 25.4R)
                 cantidadLineas = Math.Max(1, CInt(Math.Floor(_areaTexto.Height / separacion)))
             Else
                 cantidadLineas = 24
@@ -205,7 +205,7 @@ Public Class FrmVistaPreviaProtocolo
     ''' El bitmap temporal contiene solo texto; no incluye las líneas del papel.
     ''' </summary>
     Private Function DibujarContenidoRtf(superficie As Graphics, inicioCaracter As Integer) As Integer
-        Using pagina As New Bitmap(CInt(AnchoLogico), CInt(Math.Ceiling(_altoLogico)), PixelFormat.Format32bppRgb)
+        Using pagina As New Bitmap(CInt(_anchoLogico), CInt(Math.Ceiling(_altoLogico)), PixelFormat.Format32bppRgb)
             pagina.SetResolution(96.0F, 96.0F)
             Dim siguiente As Integer = 0
             Using lienzo As Graphics = Graphics.FromImage(pagina)
@@ -225,7 +225,7 @@ Public Class FrmVistaPreviaProtocolo
                     formato.rcPage = New RECT With {
                         .Left = 0,
                         .Top = 0,
-                        .Right = PixelesATwips(CInt(AnchoLogico)),
+                        .Right = PixelesATwips(CInt(_anchoLogico)),
                         .Bottom = PixelesATwips(CInt(Math.Ceiling(_altoLogico)))
                     }
                     formato.chrg = New CHARRANGE With {.cpMin = inicioCaracter, .cpMax = -1}
@@ -256,7 +256,7 @@ Public Class FrmVistaPreviaProtocolo
         Dim intentos As Integer = 0
         While inicio < rtbRenderizador.TextLength AndAlso intentos < 1000
             Dim siguiente As Integer
-            Using prueba As New Bitmap(CInt(AnchoLogico), CInt(Math.Ceiling(_altoLogico)), PixelFormat.Format32bppRgb)
+            Using prueba As New Bitmap(CInt(_anchoLogico), CInt(Math.Ceiling(_altoLogico)), PixelFormat.Format32bppRgb)
                 prueba.SetResolution(96.0F, 96.0F)
                 Using lienzo As Graphics = Graphics.FromImage(prueba)
                     siguiente = DibujarContenidoRtf(lienzo, inicio)
