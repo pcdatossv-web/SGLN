@@ -31,8 +31,8 @@ Public Class PerfilPapelProtocolo
     Public Sub New()
         NombreImpresora = ""
         NombrePapel = ""
-        DpiHorizontal = 96
-        DpiVertical = 96
+        DpiHorizontal = 0
+        DpiVertical = 0
         Calibrado = False
         FechaCalibracion = DateTime.MinValue
     End Sub
@@ -43,8 +43,8 @@ Public Class PerfilPapelProtocolo
         If String.IsNullOrWhiteSpace(NombrePapel) Then Return "Indique el tipo o nombre del papel protocolo."
         If NombrePapel.Trim().Length > 100 Then Return "El nombre del papel no puede superar 100 caracteres."
 
-        If AnchoPapelMm < 100D OrElse AnchoPapelMm > 500D Then Return "El ancho del papel debe estar entre 100 y 500 mm."
-        If AltoPapelMm < 100D OrElse AltoPapelMm > 600D Then Return "El alto del papel debe estar entre 100 y 600 mm."
+        If AnchoPapelMm <= 100D OrElse AnchoPapelMm > 500D Then Return "El ancho del papel debe estar entre 100 y 500 mm."
+        If AltoPapelMm <= 100D OrElse AltoPapelMm > 600D Then Return "El alto del papel debe estar entre 100 y 600 mm."
 
         If MargenIzquierdoMm < 0D OrElse MargenSuperiorMm < 0D OrElse
            MargenDerechoMm < 0D OrElse MargenInferiorMm < 0D Then
@@ -57,10 +57,6 @@ Public Class PerfilPapelProtocolo
             Return "Los desplazamientos de calibración no pueden superar 30 mm."
         End If
         If InterlineadoMm < 2D OrElse InterlineadoMm > 20D Then Return "El interlineado debe estar entre 2 y 20 mm."
-        If DpiHorizontal < 72 OrElse DpiHorizontal > 1200 OrElse
-           DpiVertical < 72 OrElse DpiVertical > 1200 Then
-            Return "La resolución de impresión debe estar entre 72 y 1200 DPI."
-        End If
         Return ""
     End Function
 
@@ -68,6 +64,10 @@ Public Class PerfilPapelProtocolo
         Dim errorConfiguracion As String = ValidarConfiguracion()
         If errorConfiguracion <> "" Then Return errorConfiguracion
         If Not Calibrado Then Return "El perfil todavía no está calibrado con una hoja física."
+        If DpiHorizontal < 72 OrElse DpiHorizontal > 1200 OrElse
+           DpiVertical < 72 OrElse DpiVertical > 1200 Then
+            Return "La resolución real de la impresora no está registrada."
+        End If
         If FechaCalibracion = DateTime.MinValue OrElse FechaCalibracion > DateTime.Now.AddMinutes(5) Then
             Return "La fecha de calibración no es válida."
         End If
