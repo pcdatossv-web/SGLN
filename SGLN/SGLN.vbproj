@@ -190,6 +190,12 @@
     <Compile Include="UI\FrmVistaPreviaProtocolo.Designer.vb">
       <DependentUpon>FrmVistaPreviaProtocolo.vb</DependentUpon>
     </Compile>
+    <Compile Include="UI\FrmCalibracionProtocolo.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\FrmCalibracionProtocolo.Designer.vb">
+      <DependentUpon>FrmCalibracionProtocolo.vb</DependentUpon>
+    </Compile>
     <Compile Include="UI\FrmDocumentos.vb">
       <SubType>Form</SubType>
     </Compile>
