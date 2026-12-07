@@ -1234,27 +1234,27 @@ Public Class FrmProtocolo
         If grid.Columns.Contains("Destinatario") Then
             With grid.Columns("Destinatario")
                 .HeaderText = "Destinatario"
-                .MinimumWidth = 170
+                EstablecerAnchoMinimoSeguro(grid.Columns("Destinatario"), 170)
                 .FillWeight = 180
                 .DefaultCellStyle.WrapMode = DataGridViewTriState.True
             End With
         End If
         If grid.Columns.Contains("Usuario") Then
             With grid.Columns("Usuario")
-                .MinimumWidth = 120
+                EstablecerAnchoMinimoSeguro(grid.Columns("Usuario"), 120)
                 .FillWeight = 110
             End With
         End If
         If grid.Columns.Contains("Tipo_Testimonio") Then
             With grid.Columns("Tipo_Testimonio")
-                .MinimumWidth = 95
+                EstablecerAnchoMinimoSeguro(grid.Columns("Tipo_Testimonio"), 95)
                 .FillWeight = 75
                 .DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
             End With
         End If
         If grid.Columns.Contains("Fecha_Expedicion") Then
             With grid.Columns("Fecha_Expedicion")
-                .MinimumWidth = 105
+                EstablecerAnchoMinimoSeguro(grid.Columns("Fecha_Expedicion"), 105)
                 .FillWeight = 85
                 .DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
             End With
