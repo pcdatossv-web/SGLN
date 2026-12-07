@@ -48,6 +48,7 @@ Public Class FrmVistaPreviaProtocolo
     Private ReadOnly _perfil As PerfilPapelProtocolo
     Private ReadOnly _iniciosPagina As New List(Of Integer)()
     Private _paginaActual As Integer
+    Private _perfilAplicado As Boolean
     Private _altoLogico As Single = 800.0F
     Private _areaTexto As RectangleF = New RectangleF(96.0F, 137.0F, 500.0F, 594.0F)
 
@@ -112,6 +113,7 @@ Public Class FrmVistaPreviaProtocolo
             CSng(superior * escala),
             CSng((derecha - izquierda) * escala),
             CSng((inferior - superior) * escala))
+        _perfilAplicado = True
 
         lblNota.Text = "Vista previa ajustada al perfil guardado de " & _perfil.NombreImpresora &
                        " (" & _perfil.NombrePapel & "). Las líneas son guía de pantalla, no se imprimen. " &
@@ -164,7 +166,7 @@ Public Class FrmVistaPreviaProtocolo
 
             Dim cantidadLineas As Integer
             Dim separacion As Single
-            If _perfil IsNot Nothing AndAlso _perfil.ValidarConfiguracion() = String.Empty Then
+            If _perfilAplicado AndAlso _perfil IsNot Nothing Then
                 separacion = CSng(CDbl(_perfil.InterlineadoMm) * CDbl(AnchoLogico) /
                                   CDbl(_perfil.AnchoPapelMm))
                 cantidadLineas = Math.Max(1, CInt(Math.Floor(_areaTexto.Height / separacion)))
