@@ -114,12 +114,10 @@ Partial Class FrmCalibracionProtocolo
         For Each control As System.Windows.Forms.NumericUpDown In New System.Windows.Forms.NumericUpDown() {Me.nudAncho, Me.nudAlto}
             control.DecimalPlaces = 2
             control.Maximum = New Decimal(New Integer() {500, 0, 0, 0})
-            control.Minimum = New Decimal(New Integer() {100, 0, 0, 0})
+            control.Minimum = New Decimal(New Integer() {0, 0, 0, 0})
             control.Size = New System.Drawing.Size(110, 23)
         Next
-        Me.nudAncho.Value = New Decimal(New Integer() {100, 0, 0, 0})
         Me.nudAlto.Maximum = New Decimal(New Integer() {600, 0, 0, 0})
-        Me.nudAlto.Value = New Decimal(New Integer() {100, 0, 0, 0})
         For Each control As System.Windows.Forms.NumericUpDown In New System.Windows.Forms.NumericUpDown() {Me.nudIzquierdo, Me.nudSuperior, Me.nudDerecho, Me.nudInferior}
             control.DecimalPlaces = 2
             control.Maximum = New Decimal(New Integer() {100, 0, 0, 0})
@@ -132,9 +130,8 @@ Partial Class FrmCalibracionProtocolo
             control.Size = New System.Drawing.Size(110, 23)
         Next
         Me.nudInterlineado.DecimalPlaces = 2
-        Me.nudInterlineado.Minimum = New Decimal(New Integer() {2, 0, 0, 0})
+        Me.nudInterlineado.Minimum = New Decimal(New Integer() {0, 0, 0, 0})
         Me.nudInterlineado.Maximum = New Decimal(New Integer() {20, 0, 0, 0})
-        Me.nudInterlineado.Value = New Decimal(New Integer() {6, 0, 0, 0})
         Me.nudInterlineado.Size = New System.Drawing.Size(110, 23)
         '
         ' status and buttons
@@ -142,7 +139,7 @@ Partial Class FrmCalibracionProtocolo
         Me.lblEstado.Anchor = CType(((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Left) Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.lblEstado.Location = New System.Drawing.Point(20, 320)
         Me.lblEstado.Size = New System.Drawing.Size(570, 48)
-        Me.lblEstado.Text = "Las medidas deben obtenerse de la hoja física. Guardar aquí solo crea un borrador; no habilita impresión."
+        Me.lblEstado.Text = "Introduzca medidas tomadas de la hoja física. Los campos inician vacíos; guardar solo crea un borrador y no habilita impresión."
         Me.btnGuardar.Location = New System.Drawing.Point(370, 390)
         Me.btnGuardar.Size = New System.Drawing.Size(105, 32)
         Me.btnGuardar.Text = "Guardar borrador"
