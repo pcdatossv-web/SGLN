@@ -1,6 +1,7 @@
 Imports System
 Imports System.Data
 Imports System.Drawing
+Imports System.Drawing.Printing
 Imports System.Windows.Forms
 
 Public Class FrmProtocolo
@@ -1584,10 +1585,24 @@ Public Class FrmProtocolo
             Return
         End If
 
+        Dim perfil As PerfilPapelProtocolo = Nothing
+        Try
+            If PrinterSettings.InstalledPrinters.Count > 0 Then
+                Dim impresoraPredeterminada As String = New PrinterSettings().PrinterName
+                If Not String.IsNullOrWhiteSpace(impresoraPredeterminada) Then
+                    perfil = PerfilPapelProtocolo.Cargar(impresoraPredeterminada)
+                End If
+            End If
+        Catch ex As Exception
+            RegistroErrores.Escribir("Protocolo - cargar perfil para vista previa", ex)
+            perfil = Nothing
+        End Try
+
         Using vista As New FrmVistaPreviaProtocolo(
             rtbContenido.Rtf,
             Convert.ToInt32(nudNumeroEscritura.Value),
-            _versionContenidoSeleccionada)
+            _versionContenidoSeleccionada,
+            perfil)
             vista.ShowDialog(Me)
         End Using
     End Sub
