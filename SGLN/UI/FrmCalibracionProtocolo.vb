@@ -66,8 +66,8 @@ Public Class FrmCalibracionProtocolo
             .DesplazamientoXmm = nudOffsetX.Value,
             .DesplazamientoYmm = nudOffsetY.Value,
             .InterlineadoMm = nudInterlineado.Value,
-            .DpiHorizontal = 96,
-            .DpiVertical = 96,
+            .DpiHorizontal = 0,
+            .DpiVertical = 0,
             .Calibrado = False
         }
 
