@@ -228,6 +228,28 @@ Public NotInheritable Class ValidadorImpresionProtocolo
             errores.Add("El papel seleccionado en Windows no coincide con el nombre guardado en el perfil.")
         End If
 
+        ' PageSettings puede contener un PaperSize asignado manualmente. Exigir
+        ' que el controlador lo publique en PrinterSettings.PaperSizes evita
+        ' aceptar un tamaño que Windows termine sustituyendo al imprimir.
+        Dim papelPublicadoPorControlador As Boolean = False
+        Try
+            For Each papelDisponible As PaperSize In configuracion.PaperSizes
+                If String.Equals(papelDisponible.PaperName, papel.PaperName,
+                                 StringComparison.OrdinalIgnoreCase) AndAlso
+                   papelDisponible.Width = papel.Width AndAlso
+                   papelDisponible.Height = papel.Height Then
+                    papelPublicadoPorControlador = True
+                    Exit For
+                End If
+            Next
+        Catch ex As Exception
+            errores.Add("No se pudo verificar que el tamaño de papel esté disponible en el controlador.")
+        End Try
+
+        If Not papelPublicadoPorControlador Then
+            errores.Add("El tamaño de papel seleccionado no aparece entre los formatos que admite el controlador. Configure primero el tamaño en las propiedades de Windows.")
+        End If
+
         Dim anchoRealMm As Double = CDbl(papel.Width) * 25.4R / 100.0R
         Dim altoRealMm As Double = CDbl(papel.Height) * 25.4R / 100.0R
         If Math.Abs(anchoRealMm - CDbl(perfil.AnchoPapelMm)) > 0.5R OrElse
