@@ -87,6 +87,8 @@ Module PruebaValidadorIdentidad
         Dim docxValido As String = CrearDocxTemporal("")
         Dim docxConRutaPeligrosa As String = CrearDocxTemporal("../archivo_fuera.txt")
         Dim docxConMacro As String = CrearDocxTemporal("word/vbaProject.bin")
+        Dim docxConSeparadorDuplicado As String = CrearDocxTemporal("word//archivo.xml")
+        Dim docxConUnidadAbsoluta As String = CrearDocxTemporal("C:/archivo.xml")
         Try
             Dim metodoDocx As MethodInfo = GetType(ServicioDocumentos).GetMethod(
                 "ValidarPaqueteDocx", BindingFlags.NonPublic Or BindingFlags.Static)
@@ -99,9 +101,15 @@ Module PruebaValidadorIdentidad
                           "Se rechaza un paquete DOCX con rutas relativas peligrosas")
                 Verificar(Not CBool(metodoDocx.Invoke(Nothing, New Object() {docxConMacro})),
                           "Se rechaza un paquete DOCX que contiene macros")
+                Verificar(Not CBool(metodoDocx.Invoke(Nothing, New Object() {docxConSeparadorDuplicado})),
+                          "Se rechazan rutas DOCX con segmentos vacíos ambiguos")
+                Verificar(Not CBool(metodoDocx.Invoke(Nothing, New Object() {docxConUnidadAbsoluta})),
+                          "Se rechazan nombres DOCX con prefijo de unidad de Windows")
             End If
         Finally
-            For Each rutaTemporal As String In New String() {docxValido, docxConRutaPeligrosa, docxConMacro}
+            For Each rutaTemporal As String In New String() {
+                docxValido, docxConRutaPeligrosa, docxConMacro,
+                docxConSeparadorDuplicado, docxConUnidadAbsoluta}
                 If File.Exists(rutaTemporal) Then File.Delete(rutaTemporal)
             Next
         End Try
