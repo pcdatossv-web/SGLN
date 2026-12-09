@@ -90,6 +90,8 @@ Module PruebaValidadorIdentidad
         Dim docxConSeparadorDuplicado As String = CrearDocxTemporal("word//archivo.xml")
         Dim docxConUnidadAbsoluta As String = CrearDocxTemporal("C:/archivo.xml")
         Dim docxConXmlMalformado As String = CrearDocxTemporal("", "<document>")
+        Dim docxConDtd As String = CrearDocxTemporal("",
+            "<!DOCTYPE document [<!ENTITY contenido 'no permitido'>]><document>&contenido;</document>")
         Try
             Dim metodoDocx As MethodInfo = GetType(ServicioDocumentos).GetMethod(
                 "ValidarPaqueteDocx", BindingFlags.NonPublic Or BindingFlags.Static)
@@ -108,11 +110,14 @@ Module PruebaValidadorIdentidad
                           "Se rechazan nombres DOCX con prefijo de unidad de Windows")
                 Verificar(Not CBool(metodoDocx.Invoke(Nothing, New Object() {docxConXmlMalformado})),
                           "Se rechazan partes XML obligatorias mal formadas")
+                Verificar(Not CBool(metodoDocx.Invoke(Nothing, New Object() {docxConDtd})),
+                          "Se rechazan DTD y declaraciones de entidades XML")
             End If
         Finally
             For Each rutaTemporal As String In New String() {
                 docxValido, docxConRutaPeligrosa, docxConMacro,
-                docxConSeparadorDuplicado, docxConUnidadAbsoluta, docxConXmlMalformado}
+                docxConSeparadorDuplicado, docxConUnidadAbsoluta, docxConXmlMalformado,
+                docxConDtd}
                 If File.Exists(rutaTemporal) Then File.Delete(rutaTemporal)
             Next
         End Try
