@@ -91,6 +91,50 @@ Public Class PerfilPapelProtocolo
         Return ""
     End Function
 
+    ''' <summary>
+    ''' Habilita el estado calibrado únicamente después de que el operador confirme
+    ''' que imprimió y midió la hoja de prueba en papel común de descarte.
+    ''' La persistencia se realiza después mediante Guardar().
+    ''' </summary>
+    Public Function ConfirmarCalibracionFisica(
+        confirmacionMedicionEnPapelComun As Boolean,
+        dpiHorizontalReal As Integer,
+        dpiVerticalReal As Integer) As String
+
+        If Not confirmacionMedicionEnPapelComun Then
+            Return "Debe confirmar que imprimió y midió la hoja de prueba en papel común de descarte."
+        End If
+
+        Dim errorConfiguracion As String = ValidarConfiguracion()
+        If errorConfiguracion <> "" Then Return errorConfiguracion
+
+        If dpiHorizontalReal < 72 OrElse dpiHorizontalReal > 1200 OrElse
+           dpiVerticalReal < 72 OrElse dpiVerticalReal > 1200 Then
+            Return "La resolución real debe estar entre 72 y 1200 DPI en ambos ejes."
+        End If
+
+        Dim dpiAnteriorX As Integer = DpiHorizontal
+        Dim dpiAnteriorY As Integer = DpiVertical
+        Dim estadoAnterior As Boolean = Calibrado
+        Dim fechaAnterior As DateTime = FechaCalibracion
+
+        DpiHorizontal = dpiHorizontalReal
+        DpiVertical = dpiVerticalReal
+        Calibrado = True
+        FechaCalibracion = DateTime.Now
+
+        Dim errorFinal As String = Validar()
+        If errorFinal <> "" Then
+            DpiHorizontal = dpiAnteriorX
+            DpiVertical = dpiAnteriorY
+            Calibrado = estadoAnterior
+            FechaCalibracion = fechaAnterior
+            Return errorFinal
+        End If
+
+        Return ""
+    End Function
+
     Public Shared Function CrearSinCalibrar(nombreImpresora As String) As PerfilPapelProtocolo
         Return New PerfilPapelProtocolo With {
             .NombreImpresora = If(nombreImpresora, "").Trim(),
