@@ -3,6 +3,7 @@ Imports System.Collections.Generic
 Imports System.Data
 Imports System.IO
 Imports System.IO.Compression
+Imports System.Xml
 Imports System.Security.Cryptography
 Imports System.Windows.Forms
 Imports MySql.Data.MySqlClient
@@ -685,9 +686,13 @@ Public Class ServicioDocumentos
                     End If
 
                     If String.Equals(nombre, "[Content_Types].xml", StringComparison.OrdinalIgnoreCase) Then
-                        tieneTiposContenido = entrada.Length > 0
+                        tieneTiposContenido = entrada.Length > 0 AndAlso
+                            ValidarXmlEntrada(entrada, MaximoEntradaBytes)
+                        If Not tieneTiposContenido Then Return False
                     ElseIf String.Equals(nombre, "word/document.xml", StringComparison.OrdinalIgnoreCase) Then
-                        tieneDocumentoPrincipal = entrada.Length > 0
+                        tieneDocumentoPrincipal = entrada.Length > 0 AndAlso
+                            ValidarXmlEntrada(entrada, MaximoEntradaBytes)
+                        If Not tieneDocumentoPrincipal Then Return False
                     ElseIf String.Equals(nombre, "word/vbaProject.bin", StringComparison.OrdinalIgnoreCase) Then
                         contieneMacros = True
                     End If
@@ -700,6 +705,41 @@ Public Class ServicioDocumentos
         Catch ex As IOException
             Return False
         Catch ex As NotSupportedException
+            Return False
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Lee por completo las partes XML obligatorias del paquete, sin permitir DTD
+    ''' ni resolución de entidades externas. Esto detecta XML truncado o mal formado;
+    ''' los límites de tamaño del paquete se aplican antes de abrir el flujo.
+    ''' </summary>
+    Private Shared Function ValidarXmlEntrada(entrada As ZipArchiveEntry,
+                                              maximoCaracteres As Long) As Boolean
+        Try
+            Dim configuracion As New XmlReaderSettings With {
+                .DtdProcessing = DtdProcessing.Prohibit,
+                .XmlResolver = Nothing,
+                .MaxCharactersInDocument = maximoCaracteres,
+                .MaxCharactersFromEntities = 0,
+                .IgnoreComments = True,
+                .IgnoreWhitespace = True
+            }
+            Using flujo As Stream = entrada.Open()
+                Using lector As XmlReader = XmlReader.Create(flujo, configuracion)
+                    While lector.Read()
+                        ' Consumir todo el documento para validar su estructura.
+                    End While
+                End Using
+            End Using
+            Return True
+        Catch ex As XmlException
+            Return False
+        Catch ex As InvalidDataException
+            Return False
+        Catch ex As IOException
+            Return False
+        Catch ex As InvalidOperationException
             Return False
         End Try
     End Function
