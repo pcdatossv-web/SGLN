@@ -95,6 +95,35 @@ Module PruebaValidadorIdentidad
         Verificar(ValidadorImpresionProtocolo.Validar(Nothing, Nothing, Nothing).Count > 0,
                   "El validador de impresión bloquea una configuración inexistente")
 
+        Dim areaCompleta As String = ValidadorImpresionProtocolo.ValidarAreaImprimible(
+            perfilBase, 0D, 0D, 216D, 330D)
+        Verificar(areaCompleta = "",
+                  "El área de texto se acepta dentro del área imprimible del controlador")
+
+        Dim areaIzquierdaInsuficiente As String = ValidadorImpresionProtocolo.ValidarAreaImprimible(
+            perfilBase, 16D, 0D, 216D, 330D)
+        Verificar(areaIzquierdaInsuficiente <> "",
+                  "Se rechaza un área imprimible que recorta el margen izquierdo del texto")
+
+        Dim areaSuperiorInsuficiente As String = ValidadorImpresionProtocolo.ValidarAreaImprimible(
+            perfilBase, 0D, 16D, 216D, 330D)
+        Verificar(areaSuperiorInsuficiente <> "",
+                  "Se rechaza un área imprimible que recorta el margen superior del texto")
+
+        Dim areaDerechaInsuficiente As String = ValidadorImpresionProtocolo.ValidarAreaImprimible(
+            perfilBase, 0D, 0D, 200D, 330D)
+        Verificar(areaDerechaInsuficiente <> "",
+                  "Se rechaza un área imprimible que recorta el margen derecho del texto")
+
+        Dim areaInferiorInsuficiente As String = ValidadorImpresionProtocolo.ValidarAreaImprimible(
+            perfilBase, 0D, 0D, 216D, 300D)
+        Verificar(areaInferiorInsuficiente <> "",
+                  "Se rechaza un área imprimible que recorta el margen inferior del texto")
+
+        Verificar(ValidadorImpresionProtocolo.ValidarAreaImprimible(
+                      perfilBase, 20D, 20D, 10D, 10D) <> "",
+                  "Se rechaza un área imprimible inválida")
+
         ' La inspección del paquete DOCX se prueba sin base de datos ni Office instalado.
         Dim docxValido As String = CrearDocxTemporal("")
         Dim docxConRutaPeligrosa As String = CrearDocxTemporal("../archivo_fuera.txt")
