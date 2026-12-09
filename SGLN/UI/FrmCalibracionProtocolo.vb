@@ -96,6 +96,30 @@ Public Class FrmCalibracionProtocolo
         End Try
     End Sub
 
+
+    Private Sub btnHojaPrueba_Click(sender As Object, e As EventArgs) Handles btnHojaPrueba.Click
+        If cboImpresora.SelectedItem Is Nothing Then
+            MessageBox.Show("Seleccione una impresora.", "Hoja de prueba", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
+
+        Try
+            Dim enviada As Boolean = ImpresionHojaPruebaProtocolo.Imprimir(
+                Me,
+                cboImpresora.SelectedItem.ToString(),
+                txtNombrePapel.Text.Trim(),
+                nudAncho.Value,
+                nudAlto.Value)
+
+            If enviada Then
+                lblEstado.Text = "Hoja de prueba enviada a la cola de impresión. Mida el resultado en papel de descarte; el perfil sigue sin calibrar."
+            End If
+        Catch ex As Exception
+            lblEstado.Text = "No se pudo imprimir la hoja de prueba."
+            MessageBox.Show(ex.Message, "Error de impresión de calibración", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        End Try
+    End Sub
+
     Private Sub btnCerrar_Click(sender As Object, e As EventArgs) Handles btnCerrar.Click
         Close()
     End Sub
