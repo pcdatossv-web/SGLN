@@ -650,13 +650,22 @@ Public Class ServicioDocumentos
                     If String.IsNullOrWhiteSpace(nombre) OrElse
                        nombre.IndexOf(Convert.ToChar(0)) >= 0 OrElse
                        nombre.IndexOf(Convert.ToChar(92)) >= 0 OrElse
+                       nombre.IndexOf(":"c) >= 0 OrElse
                        nombre.StartsWith("/", StringComparison.Ordinal) Then
                         Return False
                     End If
 
+                    ' Los nombres de partes OPC usan segmentos URI separados por "/".
+                    ' Se admite solo el segmento vacío final de una entrada de directorio;
+                    ' rutas con separadores repetidos son ambiguas y se rechazan.
                     Dim segmentos As String() = nombre.Split("/"c)
-                    For Each segmento As String In segmentos
+                    For indice As Integer = 0 To segmentos.Length - 1
+                        Dim segmento As String = segmentos(indice)
                         If segmento = "." OrElse segmento = ".." Then Return False
+                        If segmento.Length = 0 AndAlso
+                           (indice <> segmentos.Length - 1 OrElse Not nombre.EndsWith("/", StringComparison.Ordinal)) Then
+                            Return False
+                        End If
                     Next
 
                     If Not nombres.Add(nombre) Then Return False
