@@ -39,46 +39,46 @@ Module PruebaValidadorIdentidad
         ' El perfil del papel protocolo debe validar sus medidas sin depender
         ' de impresoras instaladas ni de disponer de papel físico.
         Dim perfilBase As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
-        Verificar("El perfil de protocolo acepta dimensiones y márgenes coherentes",
-                  perfilBase.ValidarConfiguracion() = "")
+        Verificar(perfilBase.ValidarConfiguracion() = "",
+                  "El perfil de protocolo acepta dimensiones y márgenes coherentes")
 
         Dim perfilSinCalibrar As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
         perfilSinCalibrar.Calibrado = False
-        Verificar("Un perfil sin prueba física nunca se considera listo para imprimir",
-                  perfilSinCalibrar.Validar() <> "")
+        Verificar(perfilSinCalibrar.Validar() <> "",
+                  "Un perfil sin prueba física nunca se considera listo para imprimir")
 
         Dim perfilCalibrado As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
-        Verificar("Un perfil con resolución y fecha válidas supera la validación lógica",
-                  perfilCalibrado.Validar() = "")
+        Verificar(perfilCalibrado.Validar() = "",
+                  "Un perfil con resolución y fecha válidas supera la validación lógica")
 
         Dim perfilSinResolucion As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
         perfilSinResolucion.DpiHorizontal = 0
-        Verificar("El perfil rechaza una resolución no registrada",
-                  perfilSinResolucion.Validar() <> "")
+        Verificar(perfilSinResolucion.Validar() <> "",
+                  "El perfil rechaza una resolución no registrada")
 
         Dim perfilAnchoInvalido As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
         perfilAnchoInvalido.AnchoPapelMm = 100D
-        Verificar("El perfil rechaza dimensiones fuera del rango permitido",
-                  perfilAnchoInvalido.ValidarConfiguracion() <> "")
+        Verificar(perfilAnchoInvalido.ValidarConfiguracion() <> "",
+                  "El perfil rechaza dimensiones fuera del rango permitido")
 
         Dim perfilMargenesInvalidos As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
         perfilMargenesInvalidos.MargenIzquierdoMm = 110D
         perfilMargenesInvalidos.MargenDerechoMm = 110D
-        Verificar("El perfil rechaza márgenes que consumen el ancho del papel",
-                  perfilMargenesInvalidos.ValidarConfiguracion() <> "")
+        Verificar(perfilMargenesInvalidos.ValidarConfiguracion() <> "",
+                  "El perfil rechaza márgenes que consumen el ancho del papel")
 
         Dim perfilDesplazamientoInvalido As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
         perfilDesplazamientoInvalido.DesplazamientoXmm = 30.1D
-        Verificar("El perfil rechaza desplazamientos excesivos",
-                  perfilDesplazamientoInvalido.ValidarConfiguracion() <> "")
+        Verificar(perfilDesplazamientoInvalido.ValidarConfiguracion() <> "",
+                  "El perfil rechaza desplazamientos excesivos")
 
         Dim perfilInterlineadoInvalido As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
         perfilInterlineadoInvalido.InterlineadoMm = 1.9D
-        Verificar("El perfil rechaza interlineados fuera del rango permitido",
-                  perfilInterlineadoInvalido.ValidarConfiguracion() <> "")
+        Verificar(perfilInterlineadoInvalido.ValidarConfiguracion() <> "",
+                  "El perfil rechaza interlineados fuera del rango permitido")
 
-        Verificar("El validador de impresión bloquea una configuración inexistente",
-                  ValidadorImpresionProtocolo.Validar(Nothing, Nothing, Nothing).Count > 0)
+        Verificar(ValidadorImpresionProtocolo.Validar(Nothing, Nothing, Nothing).Count > 0,
+                  "El validador de impresión bloquea una configuración inexistente")
 
         Console.WriteLine("Todas las pruebas puras de validación finalizaron correctamente.")
     End Sub
