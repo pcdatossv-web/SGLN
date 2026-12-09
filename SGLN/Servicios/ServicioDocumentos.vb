@@ -648,8 +648,8 @@ Public Class ServicioDocumentos
                 For Each entrada As ZipArchiveEntry In archivoZip.Entries
                     Dim nombre As String = entrada.FullName
                     If String.IsNullOrWhiteSpace(nombre) OrElse
-                       nombre.IndexOf(ChrW(0)) >= 0 OrElse
-                       nombre.IndexOf(ChrW(92)) >= 0 OrElse
+                       nombre.IndexOf(Convert.ToChar(0)) >= 0 OrElse
+                       nombre.IndexOf(Convert.ToChar(92)) >= 0 OrElse
                        nombre.StartsWith("/", StringComparison.Ordinal) Then
                         Return False
                     End If
