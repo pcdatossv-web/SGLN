@@ -75,6 +75,18 @@ Module PruebaValidadorIdentidad
         Verificar(perfilDesplazamientoInvalido.ValidarConfiguracion() <> "",
                   "El perfil rechaza desplazamientos excesivos")
 
+        Dim perfilFueraHojaX As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
+        perfilFueraHojaX.MargenDerechoMm = 5D
+        perfilFueraHojaX.DesplazamientoXmm = 6D
+        Verificar(perfilFueraHojaX.ValidarConfiguracion() <> "",
+                  "El perfil rechaza desplazamiento horizontal que rebasa el borde del papel")
+
+        Dim perfilFueraHojaY As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
+        perfilFueraHojaY.MargenInferiorMm = 5D
+        perfilFueraHojaY.DesplazamientoYmm = 6D
+        Verificar(perfilFueraHojaY.ValidarConfiguracion() <> "",
+                  "El perfil rechaza desplazamiento vertical que rebasa el borde del papel")
+
         Dim perfilInterlineadoInvalido As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
         perfilInterlineadoInvalido.InterlineadoMm = 1.9D
         Verificar(perfilInterlineadoInvalido.ValidarConfiguracion() <> "",
