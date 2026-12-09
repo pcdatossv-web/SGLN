@@ -89,6 +89,7 @@ Module PruebaValidadorIdentidad
         Dim docxConMacro As String = CrearDocxTemporal("word/vbaProject.bin")
         Dim docxConSeparadorDuplicado As String = CrearDocxTemporal("word//archivo.xml")
         Dim docxConUnidadAbsoluta As String = CrearDocxTemporal("C:/archivo.xml")
+        Dim docxConXmlMalformado As String = CrearDocxTemporal("", "<document>")
         Try
             Dim metodoDocx As MethodInfo = GetType(ServicioDocumentos).GetMethod(
                 "ValidarPaqueteDocx", BindingFlags.NonPublic Or BindingFlags.Static)
@@ -105,11 +106,13 @@ Module PruebaValidadorIdentidad
                           "Se rechazan rutas DOCX con segmentos vacíos ambiguos")
                 Verificar(Not CBool(metodoDocx.Invoke(Nothing, New Object() {docxConUnidadAbsoluta})),
                           "Se rechazan nombres DOCX con prefijo de unidad de Windows")
+                Verificar(Not CBool(metodoDocx.Invoke(Nothing, New Object() {docxConXmlMalformado})),
+                          "Se rechazan partes XML obligatorias mal formadas")
             End If
         Finally
             For Each rutaTemporal As String In New String() {
                 docxValido, docxConRutaPeligrosa, docxConMacro,
-                docxConSeparadorDuplicado, docxConUnidadAbsoluta}
+                docxConSeparadorDuplicado, docxConUnidadAbsoluta, docxConXmlMalformado}
                 If File.Exists(rutaTemporal) Then File.Delete(rutaTemporal)
             Next
         End Try
@@ -118,13 +121,14 @@ Module PruebaValidadorIdentidad
     End Sub
 
 
-    Private Function CrearDocxTemporal(entradaAdicional As String) As String
+    Private Function CrearDocxTemporal(entradaAdicional As String,
+                                       Optional documentoXml As String = "<document/>") As String
         Dim ruta As String = Path.Combine(Path.GetTempPath(), "SGLN_DOCX_" &
             Guid.NewGuid().ToString("N") & ".docx")
         Using flujo As New FileStream(ruta, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None)
             Using archivoZip As New ZipArchive(flujo, ZipArchiveMode.Create, True)
                 AgregarEntradaZip(archivoZip, "[Content_Types].xml", "<Types/>")
-                AgregarEntradaZip(archivoZip, "word/document.xml", "<document/>")
+                AgregarEntradaZip(archivoZip, "word/document.xml", documentoXml)
                 If Not String.IsNullOrWhiteSpace(entradaAdicional) Then
                     AgregarEntradaZip(archivoZip, entradaAdicional, "test")
                 End If
