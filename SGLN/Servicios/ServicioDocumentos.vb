@@ -616,18 +616,83 @@ Public Class ServicioDocumentos
                 End Using
 
             Case ".docx"
-                Try
-                    Using archivoZip As ZipArchive = ZipFile.OpenRead(ruta)
-                        Return archivoZip.GetEntry("[Content_Types].xml") IsNot Nothing AndAlso
-                               archivoZip.GetEntry("word/document.xml") IsNot Nothing AndAlso
-                               archivoZip.GetEntry("word/vbaProject.bin") Is Nothing
-                    End Using
-                Catch ex As InvalidDataException
-                    Return False
-                End Try
+                Return ValidarPaqueteDocx(ruta)
         End Select
 
         Return False
+    End Function
+
+
+    ''' <summary>
+    ''' Rechaza paquetes DOCX con estructura ZIP ambigua o potencialmente abusiva.
+    ''' No extrae archivos: limita cantidad, tamaño descomprimido y relación de compresión.
+    ''' </summary>
+    Private Shared Function ValidarPaqueteDocx(ruta As String) As Boolean
+        Const MaximoEntradas As Integer = 10000
+        Const MaximoEntradaBytes As Long = 100L * 1024L * 1024L
+        Const MaximoTotalBytes As Long = 200L * 1024L * 1024L
+        Const TamanoMinimoRatioBytes As Long = 1024L * 1024L
+        Const MaximaRelacionCompresion As Double = 200.0R
+
+        Try
+            Using archivoZip As ZipArchive = ZipFile.OpenRead(ruta)
+                If archivoZip.Entries.Count = 0 OrElse
+                   archivoZip.Entries.Count > MaximoEntradas Then Return False
+
+                Dim nombres As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                Dim totalDescomprimido As Long = 0
+                Dim tieneTiposContenido As Boolean = False
+                Dim tieneDocumentoPrincipal As Boolean = False
+                Dim contieneMacros As Boolean = False
+
+                For Each entrada As ZipArchiveEntry In archivoZip.Entries
+                    Dim nombre As String = entrada.FullName
+                    If String.IsNullOrWhiteSpace(nombre) OrElse
+                       nombre.IndexOf(ChrW(0)) >= 0 OrElse
+                       nombre.IndexOf(ChrW(92)) >= 0 OrElse
+                       nombre.StartsWith("/", StringComparison.Ordinal) Then
+                        Return False
+                    End If
+
+                    Dim segmentos As String() = nombre.Split("/"c)
+                    For Each segmento As String In segmentos
+                        If segmento = "." OrElse segmento = ".." Then Return False
+                    Next
+
+                    If Not nombres.Add(nombre) Then Return False
+
+                    If entrada.Length < 0 OrElse entrada.Length > MaximoEntradaBytes Then
+                        Return False
+                    End If
+                    If entrada.Length > MaximoTotalBytes - totalDescomprimido Then
+                        Return False
+                    End If
+                    totalDescomprimido += entrada.Length
+
+                    If entrada.Length >= TamanoMinimoRatioBytes Then
+                        If entrada.CompressedLength <= 0 Then Return False
+                        Dim relacion As Double = CDbl(entrada.Length) / CDbl(entrada.CompressedLength)
+                        If relacion > MaximaRelacionCompresion Then Return False
+                    End If
+
+                    If String.Equals(nombre, "[Content_Types].xml", StringComparison.OrdinalIgnoreCase) Then
+                        tieneTiposContenido = entrada.Length > 0
+                    ElseIf String.Equals(nombre, "word/document.xml", StringComparison.OrdinalIgnoreCase) Then
+                        tieneDocumentoPrincipal = entrada.Length > 0
+                    ElseIf String.Equals(nombre, "word/vbaProject.bin", StringComparison.OrdinalIgnoreCase) Then
+                        contieneMacros = True
+                    End If
+                Next
+
+                Return tieneTiposContenido AndAlso tieneDocumentoPrincipal AndAlso Not contieneMacros
+            End Using
+        Catch ex As InvalidDataException
+            Return False
+        Catch ex As IOException
+            Return False
+        Catch ex As NotSupportedException
+            Return False
+        End Try
     End Function
 
     ''' <summary>
