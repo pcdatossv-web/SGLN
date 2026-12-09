@@ -41,6 +41,7 @@ Partial Class FrmCalibracionProtocolo
         Me.lblEstado = New System.Windows.Forms.Label()
         Me.btnGuardar = New System.Windows.Forms.Button()
         Me.btnCerrar = New System.Windows.Forms.Button()
+        Me.btnHojaPrueba = New System.Windows.Forms.Button()
         CType(Me.nudAncho, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.nudAlto, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.nudIzquierdo, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -148,6 +149,10 @@ Partial Class FrmCalibracionProtocolo
         Me.btnCerrar.Size = New System.Drawing.Size(105, 32)
         Me.btnCerrar.Text = "Cerrar"
         Me.btnCerrar.UseVisualStyleBackColor = True
+        Me.btnHojaPrueba.Location = New System.Drawing.Point(20, 390)
+        Me.btnHojaPrueba.Size = New System.Drawing.Size(180, 32)
+        Me.btnHojaPrueba.Text = "Imprimir hoja de prueba"
+        Me.btnHojaPrueba.UseVisualStyleBackColor = True
         '
         ' FrmCalibracionProtocolo
         '
@@ -155,7 +160,7 @@ Partial Class FrmCalibracionProtocolo
         Me.AutoScaleDimensions = New System.Drawing.SizeF(7.0!, 15.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
         Me.ClientSize = New System.Drawing.Size(610, 440)
-        Me.Controls.AddRange(New System.Windows.Forms.Control() {Me.lblTitulo, Me.lblImpresora, Me.cboImpresora, Me.lblPapel, Me.txtNombrePapel, Me.lblAncho, Me.nudAncho, Me.lblAlto, Me.nudAlto, Me.lblIzquierdo, Me.nudIzquierdo, Me.lblSuperior, Me.nudSuperior, Me.lblDerecho, Me.nudDerecho, Me.lblInferior, Me.nudInferior, Me.lblOffsetX, Me.nudOffsetX, Me.lblOffsetY, Me.nudOffsetY, Me.lblInterlineado, Me.nudInterlineado, Me.lblEstado, Me.btnGuardar, Me.btnCerrar})
+        Me.Controls.AddRange(New System.Windows.Forms.Control() {Me.lblTitulo, Me.lblImpresora, Me.cboImpresora, Me.lblPapel, Me.txtNombrePapel, Me.lblAncho, Me.nudAncho, Me.lblAlto, Me.nudAlto, Me.lblIzquierdo, Me.nudIzquierdo, Me.lblSuperior, Me.nudSuperior, Me.lblDerecho, Me.nudDerecho, Me.lblInferior, Me.nudInferior, Me.lblOffsetX, Me.nudOffsetX, Me.lblOffsetY, Me.nudOffsetY, Me.lblInterlineado, Me.nudInterlineado, Me.lblEstado, Me.btnGuardar, Me.btnCerrar, Me.btnHojaPrueba})
         Me.Font = New System.Drawing.Font("Segoe UI", 9.0!)
         Me.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog
         Me.MaximizeBox = False
@@ -202,4 +207,5 @@ Partial Class FrmCalibracionProtocolo
     Friend WithEvents lblEstado As System.Windows.Forms.Label
     Friend WithEvents btnGuardar As System.Windows.Forms.Button
     Friend WithEvents btnCerrar As System.Windows.Forms.Button
+    Friend WithEvents btnHojaPrueba As System.Windows.Forms.Button
 End Class
