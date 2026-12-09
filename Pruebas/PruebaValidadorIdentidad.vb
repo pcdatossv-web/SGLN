@@ -54,6 +54,21 @@ Module PruebaValidadorIdentidad
         Verificar(perfilCalibrado.Validar() = "",
                   "Un perfil con resolución y fecha válidas supera la validación lógica")
 
+        Dim perfilPendienteConfirmacion As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
+        perfilPendienteConfirmacion.Calibrado = False
+        perfilPendienteConfirmacion.FechaCalibracion = DateTime.MinValue
+        Verificar(perfilPendienteConfirmacion.ConfirmarCalibracionFisica(False, 300, 300) <> "" AndAlso
+                  Not perfilPendienteConfirmacion.Calibrado,
+                  "La calibración no se activa sin confirmación explícita de medición en papel común")
+
+        Verificar(perfilPendienteConfirmacion.ConfirmarCalibracionFisica(True, 0, 300) <> "" AndAlso
+                  Not perfilPendienteConfirmacion.Calibrado,
+                  "La calibración rechaza una resolución real inválida sin alterar el estado")
+
+        Verificar(perfilPendienteConfirmacion.ConfirmarCalibracionFisica(True, 300, 300) = "" AndAlso
+                  perfilPendienteConfirmacion.Validar() = "",
+                  "La confirmación física válida registra DPI y fecha y habilita el perfil lógico")
+
         Dim perfilSinResolucion As PerfilPapelProtocolo = CrearPerfilProtocoloValido()
         perfilSinResolucion.DpiHorizontal = 0
         Verificar(perfilSinResolucion.Validar() <> "",
