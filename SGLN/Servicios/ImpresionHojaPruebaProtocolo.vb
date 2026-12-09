@@ -45,8 +45,8 @@ Public NotInheritable Class ImpresionHojaPruebaProtocolo
 
         If confirmacion <> DialogResult.Yes Then Return
 
-        Using configuracion As New PrinterSettings()
-            configuracion.PrinterName = nombreImpresora
+        Dim configuracion As New PrinterSettings()
+        configuracion.PrinterName = nombreImpresora
             If Not configuracion.IsValid Then
                 Throw New InvalidOperationException("La impresora seleccionada no está disponible en Windows.")
             End If
@@ -76,7 +76,6 @@ Public NotInheritable Class ImpresionHojaPruebaProtocolo
                     RemoveHandler documento.PrintPage, AddressOf DibujarHoja
                 End Try
             End Using
-        End Using
     End Sub
 
     Private Shared Function BuscarPapel(
