@@ -1,5 +1,8 @@
 ' Pruebas puras del validador de identidad; no requieren conexión MySQL.
 Imports System
+Imports System.IO
+Imports System.IO.Compression
+Imports System.Reflection
 Imports SGLN
 
 Module PruebaValidadorIdentidad
@@ -80,8 +83,55 @@ Module PruebaValidadorIdentidad
         Verificar(ValidadorImpresionProtocolo.Validar(Nothing, Nothing, Nothing).Count > 0,
                   "El validador de impresión bloquea una configuración inexistente")
 
+        ' La inspección del paquete DOCX se prueba sin base de datos ni Office instalado.
+        Dim docxValido As String = CrearDocxTemporal("")
+        Dim docxConRutaPeligrosa As String = CrearDocxTemporal("../archivo_fuera.txt")
+        Dim docxConMacro As String = CrearDocxTemporal("word/vbaProject.bin")
+        Try
+            Dim metodoDocx As MethodInfo = GetType(ServicioDocumentos).GetMethod(
+                "ValidarPaqueteDocx", BindingFlags.NonPublic Or BindingFlags.Static)
+            Verificar(metodoDocx IsNot Nothing,
+                      "El validador estructural DOCX está disponible para pruebas")
+            If metodoDocx IsNot Nothing Then
+                Verificar(CBool(metodoDocx.Invoke(Nothing, New Object() {docxValido})),
+                          "Se acepta un paquete DOCX mínimo y estructuralmente válido")
+                Verificar(Not CBool(metodoDocx.Invoke(Nothing, New Object() {docxConRutaPeligrosa})),
+                          "Se rechaza un paquete DOCX con rutas relativas peligrosas")
+                Verificar(Not CBool(metodoDocx.Invoke(Nothing, New Object() {docxConMacro})),
+                          "Se rechaza un paquete DOCX que contiene macros")
+            End If
+        Finally
+            For Each rutaTemporal As String In New String() {docxValido, docxConRutaPeligrosa, docxConMacro}
+                If File.Exists(rutaTemporal) Then File.Delete(rutaTemporal)
+            Next
+        End Try
+
         Console.WriteLine("Todas las pruebas puras de validación finalizaron correctamente.")
     End Sub
+
+
+    Private Function CrearDocxTemporal(entradaAdicional As String) As String
+        Dim ruta As String = Path.Combine(Path.GetTempPath(), "SGLN_DOCX_" &
+            Guid.NewGuid().ToString("N") & ".docx")
+        Using flujo As New FileStream(ruta, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None)
+            Using archivoZip As New ZipArchive(flujo, ZipArchiveMode.Create, True)
+                AgregarEntradaZip(archivoZip, "[Content_Types].xml", "<Types/>")
+                AgregarEntradaZip(archivoZip, "word/document.xml", "<document/>")
+                If Not String.IsNullOrWhiteSpace(entradaAdicional) Then
+                    AgregarEntradaZip(archivoZip, entradaAdicional, "test")
+                End If
+            End Using
+        End Using
+        Return ruta
+    End Function
+
+    Private Sub AgregarEntradaZip(archivoZip As ZipArchive, nombre As String, contenido As String)
+        Dim entrada As ZipArchiveEntry = archivoZip.CreateEntry(nombre)
+        Using escritor As New StreamWriter(entrada.Open())
+            escritor.Write(contenido)
+        End Using
+    End Sub
+
 
     Private Function CrearPerfilProtocoloValido() As PerfilPapelProtocolo
         Return New PerfilPapelProtocolo With {
