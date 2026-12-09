@@ -15,12 +15,12 @@ Public NotInheritable Class ImpresionHojaPruebaProtocolo
     Private Sub New()
     End Sub
 
-    Public Shared Sub Imprimir(
+    Public Shared Function Imprimir(
         propietario As IWin32Window,
         nombreImpresora As String,
         nombrePapel As String,
         anchoMm As Decimal,
-        altoMm As Decimal)
+        altoMm As Decimal) As Boolean
 
         If String.IsNullOrWhiteSpace(nombreImpresora) Then
             Throw New InvalidOperationException("Seleccione una impresora.")
@@ -43,7 +43,7 @@ Public NotInheritable Class ImpresionHojaPruebaProtocolo
             MessageBoxIcon.Warning,
             MessageBoxDefaultButton.Button2)
 
-        If confirmacion <> DialogResult.Yes Then Return
+        If confirmacion <> DialogResult.Yes Then Return False
 
         Dim configuracion As New PrinterSettings()
         configuracion.PrinterName = nombreImpresora
@@ -76,7 +76,8 @@ Public NotInheritable Class ImpresionHojaPruebaProtocolo
                     RemoveHandler documento.PrintPage, AddressOf DibujarHoja
                 End Try
             End Using
-    End Sub
+        Return True
+    End Function
 
     Private Shared Function BuscarPapel(
         configuracion As PrinterSettings,
