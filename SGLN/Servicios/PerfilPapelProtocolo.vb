@@ -287,25 +287,51 @@ Public NotInheritable Class ValidadorImpresionProtocolo
         Try
             Dim area As RectangleF = pagina.PrintableArea
             Dim escalaMm As Double = 25.4R / 100.0R
-            Dim izquierdaImprimible As Double = CDbl(area.Left) * escalaMm
-            Dim superiorImprimible As Double = CDbl(area.Top) * escalaMm
-            Dim derechaImprimible As Double = CDbl(area.Right) * escalaMm
-            Dim inferiorImprimible As Double = CDbl(area.Bottom) * escalaMm
-
-            Dim izquierdaTexto As Double = CDbl(perfil.MargenIzquierdoMm) + CDbl(perfil.DesplazamientoXmm)
-            Dim superiorTexto As Double = CDbl(perfil.MargenSuperiorMm) + CDbl(perfil.DesplazamientoYmm)
-            Dim derechaTexto As Double = CDbl(perfil.AnchoPapelMm) - CDbl(perfil.MargenDerechoMm) + CDbl(perfil.DesplazamientoXmm)
-            Dim inferiorTexto As Double = CDbl(perfil.AltoPapelMm) - CDbl(perfil.MargenInferiorMm) + CDbl(perfil.DesplazamientoYmm)
-
-            If izquierdaTexto < izquierdaImprimible OrElse superiorTexto < superiorImprimible OrElse
-               derechaTexto > derechaImprimible OrElse inferiorTexto > inferiorImprimible Then
-                errores.Add("El área de texto configurada invade una zona que el controlador de la impresora no puede imprimir.")
-            End If
+            Dim errorArea As String = ValidarAreaImprimible(
+                perfil,
+                CDec(CDbl(area.Left) * escalaMm),
+                CDec(CDbl(area.Top) * escalaMm),
+                CDec(CDbl(area.Right) * escalaMm),
+                CDec(CDbl(area.Bottom) * escalaMm))
+            If errorArea <> "" Then errores.Add(errorArea)
         Catch ex As Exception
             errores.Add("No se pudo determinar el área imprimible real del controlador.")
         End Try
 
         Return errores
+    End Function
+
+    ''' <summary>
+    ''' Comprueba el área efectiva del texto contra los límites físicos que
+    ''' comunica el controlador, en milímetros. Es independiente del hardware.
+    ''' </summary>
+    Public Shared Function ValidarAreaImprimible(
+        perfil As PerfilPapelProtocolo,
+        izquierdaImprimibleMm As Decimal,
+        superiorImprimibleMm As Decimal,
+        derechaImprimibleMm As Decimal,
+        inferiorImprimibleMm As Decimal) As String
+
+        If perfil Is Nothing Then Return "No existe un perfil de papel protocolo."
+        If perfil.ValidarConfiguracion() <> "" Then Return "El perfil de papel protocolo no tiene una geometría válida."
+        If derechaImprimibleMm <= izquierdaImprimibleMm OrElse
+           inferiorImprimibleMm <= superiorImprimibleMm Then
+            Return "El controlador informó un área imprimible vacía o inválida."
+        End If
+
+        Dim izquierdaTexto As Decimal = perfil.MargenIzquierdoMm + perfil.DesplazamientoXmm
+        Dim superiorTexto As Decimal = perfil.MargenSuperiorMm + perfil.DesplazamientoYmm
+        Dim derechaTexto As Decimal = perfil.AnchoPapelMm - perfil.MargenDerechoMm + perfil.DesplazamientoXmm
+        Dim inferiorTexto As Decimal = perfil.AltoPapelMm - perfil.MargenInferiorMm + perfil.DesplazamientoYmm
+
+        If izquierdaTexto < izquierdaImprimibleMm OrElse
+           superiorTexto < superiorImprimibleMm OrElse
+           derechaTexto > derechaImprimibleMm OrElse
+           inferiorTexto > inferiorImprimibleMm Then
+            Return "El área de texto configurada invade una zona que el controlador de la impresora no puede imprimir."
+        End If
+
+        Return ""
     End Function
 
 End Class
