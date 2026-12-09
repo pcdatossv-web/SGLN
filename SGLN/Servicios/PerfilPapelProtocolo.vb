@@ -57,6 +57,22 @@ Public Class PerfilPapelProtocolo
         If Math.Abs(DesplazamientoXmm) > 30D OrElse Math.Abs(DesplazamientoYmm) > 30D Then
             Return "Los desplazamientos de calibración no pueden superar 30 mm."
         End If
+
+        ' Validar el área resultante, no solo cada margen por separado.
+        ' Un desplazamiento puede empujar el texto fuera de la hoja aunque
+        ' los márgenes individuales sean correctos.
+        Dim inicioTextoX As Decimal = MargenIzquierdoMm + DesplazamientoXmm
+        Dim finTextoX As Decimal = AnchoPapelMm - MargenDerechoMm + DesplazamientoXmm
+        Dim inicioTextoY As Decimal = MargenSuperiorMm + DesplazamientoYmm
+        Dim finTextoY As Decimal = AltoPapelMm - MargenInferiorMm + DesplazamientoYmm
+
+        If inicioTextoX < 0D OrElse finTextoX > AnchoPapelMm OrElse finTextoX <= inicioTextoX Then
+            Return "Los márgenes y el desplazamiento horizontal sitúan el área de texto fuera del papel."
+        End If
+        If inicioTextoY < 0D OrElse finTextoY > AltoPapelMm OrElse finTextoY <= inicioTextoY Then
+            Return "Los márgenes y el desplazamiento vertical sitúan el área de texto fuera del papel."
+        End If
+
         If InterlineadoMm < 2D OrElse InterlineadoMm > 20D Then Return "El interlineado debe estar entre 2 y 20 mm."
         Return ""
     End Function
